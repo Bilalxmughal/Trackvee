@@ -1,7 +1,10 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconEyeOff, IconDownload, IconUsers } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconEyeOff, IconUsers } from '@tabler/icons-react';
 import type { DateRange } from '../components/DateRangePicker';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
+import { useTheme } from '../contexts/ThemeContext';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
 import { useToast } from '../contexts/ToastContext';
@@ -46,6 +49,7 @@ function handlePhone(val: string, set: (k: string, v: unknown) => void) {
 export default function ClientsPage() {
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { dark } = useTheme();
   const [clients, setClients] = useState<Client[]>([]);
   const [plateMap, setPlateMap] = useState<Map<string, string[]>>(new Map());
   const [userCountMap, setUserCountMap] = useState<Map<string, number>>(new Map());
@@ -166,16 +170,14 @@ export default function ClientsPage() {
     <div>
       <PageHeader title="Clients" count={clients.length} action={
         <div style={{ display: 'flex', gap: 8 }}>
-          <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', background: 'var(--bg2)', color: 'var(--text2)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Export
-          </button>
+          <ExportButton onClick={exportCSV} />
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add Client
           </button>
         </div>
       } />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search clients…" style={inp}
@@ -204,63 +206,60 @@ export default function ClientsPage() {
       </div>
 
       {loading ? <SkeletonTable cols={13} /> : (
-        <div className="tbl-wrap page-table">
-          <table>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                {['ID', 'Name', 'POC', 'Contact', 'Email', 'Type', 'Plates', 'Vehicles', 'Devices', 'Portal Users', 'Status', 'Added', 'Actions'].map(h => (
-                  <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {pagination.pagedItems.map(c => (
-                <tr key={c.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${c.isActive ? '#22c55e' : '#e5e7eb'}` }}>
-                  <td style={{ padding: '10px 14px', color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</td>
-                  <td style={{ padding: '10px 14px', fontWeight: 500, fontSize: 13 }}>{c.name}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.pocName ?? '—'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.contactNo ?? '—'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.email ?? '—'}</td>
-                  <td style={{ padding: '10px 14px' }}>{typeTag(c.type)}</td>
-                  <td style={{ padding: '10px 14px', fontSize: 12, color: 'var(--text2)' }}>
-                    {(() => {
-                      const plates = plateMap.get(c.id) ?? [];
-                      if (!plates.length) return <span style={{ color: '#ccc' }}>—</span>;
-                      return <span>{plates[0]}{plates.length > 1 ? <span style={{ color: 'var(--muted)', fontSize: 11 }}> +{plates.length - 1} more</span> : null}</span>;
-                    })()}
-                  </td>
-                  <td style={{ padding: '10px 14px', fontSize: 13, color: 'var(--text)' }}>{c.vehicleCount}</td>
-                  <td style={{ padding: '10px 14px', fontSize: 13, color: 'var(--text)' }}>{c.deviceCount}</td>
-                  <td style={{ padding: '10px 14px' }}>
-                    {(() => {
-                      const count = userCountMap.get(c.id) ?? 0;
-                      return (
-                        <button onClick={() => navigate(`/client-users?org=${c.id}`)} title="View portal users"
-                          style={{ display: 'flex', alignItems: 'center', gap: 4, border: 'none', background: count > 0 ? 'rgba(59,130,246,0.08)' : 'var(--bg2)', borderRadius: 4, padding: '2px 7px', cursor: 'pointer', color: count > 0 ? '#3b82f6' : 'var(--muted)' }}>
-                          <IconUsers size={11} />
-                          <span style={{ fontSize: 12, fontWeight: count > 0 ? 600 : 400 }}>{count}</span>
-                        </button>
-                      );
-                    })()}
-                  </td>
-                  <td style={{ padding: '10px 14px', color: c.isActive ? '#16a34a' : 'var(--muted)', fontSize: 12 }}>{c.isActive ? 'Active' : 'Inactive'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--muted)', fontSize: 12 }}>{fmtDate(c.createdAt)}</td>
-                  <td style={{ padding: '10px 14px' }}>
-                    <div style={{ display: 'flex', gap: 2 }}>
-                      <button onClick={() => navigate(`/clients/${c.id}`)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEye size={14} /></button>
-                      <button onClick={() => openEdit(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                      <button onClick={() => setDeleting(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {!filtered.length && <tr><td colSpan={13} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No clients found</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <TableCard>
+              <table>
+                <thead>
+                  <tr>
+                    {['ID', 'Name', 'POC', 'Contact', 'Email', 'Type', 'Plates', 'Vehicles', 'Devices', 'Portal Users', 'Status', 'Added', 'Actions'].map(h => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagination.pagedItems.map(c => (
+                    <tr key={c.id}>
+                      <td style={{ padding: '5px 14px', color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</td>
+                      <td style={{ padding: '5px 14px', fontWeight: 500, fontSize: 13 }}>{c.name}</td>
+                      <td style={{ padding: '5px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.pocName ?? '—'}</td>
+                      <td style={{ padding: '5px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.contactNo ?? '—'}</td>
+                      <td style={{ padding: '5px 14px', color: 'var(--text2)', fontSize: 12 }}>{c.email ?? '—'}</td>
+                      <td style={{ padding: '5px 14px' }}>{typeTag(c.type)}</td>
+                      <td style={{ padding: '5px 14px', fontSize: 12, color: 'var(--text2)' }}>
+                        {(() => {
+                          const plates = plateMap.get(c.id) ?? [];
+                          if (!plates.length) return <span style={{ color: '#ccc' }}>—</span>;
+                          return <span>{plates[0]}{plates.length > 1 ? <span style={{ color: 'var(--muted)', fontSize: 11 }}> +{plates.length - 1} more</span> : null}</span>;
+                        })()}
+                      </td>
+                      <td style={{ padding: '5px 14px', fontSize: 13, color: 'var(--text)' }}>{c.vehicleCount}</td>
+                      <td style={{ padding: '5px 14px', fontSize: 13, color: 'var(--text)' }}>{c.deviceCount}</td>
+                      <td style={{ padding: '5px 14px' }}>
+                        {(() => {
+                          const count = userCountMap.get(c.id) ?? 0;
+                          return (
+                            <button onClick={() => navigate(`/client-users?org=${c.id}`)} title="View portal users"
+                              style={{ display: 'flex', alignItems: 'center', gap: 4, border: 'none', background: count > 0 ? 'rgba(59,130,246,0.08)' : 'var(--bg2)', borderRadius: 4, padding: '2px 7px', cursor: 'pointer', color: count > 0 ? '#3b82f6' : 'var(--muted)' }}>
+                              <IconUsers size={11} />
+                              <span style={{ fontSize: 12, fontWeight: count > 0 ? 600 : 400 }}>{count}</span>
+                            </button>
+                          );
+                        })()}
+                      </td>
+                      <td style={{ padding: '5px 14px', color: c.isActive ? '#16a34a' : 'var(--muted)', fontSize: 12 }}>{c.isActive ? 'Active' : 'Inactive'}</td>
+                      <td style={{ padding: '5px 14px', color: 'var(--muted)', fontSize: 12 }}>{fmtDate(c.createdAt)}</td>
+                      <td style={{ padding: '5px 14px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                          <button onClick={() => navigate(`/clients/${c.id}`)} title="View" className="tbl-action"><IconEye size={14} /></button>
+                          <button onClick={() => openEdit(c)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>
+                          <button onClick={() => setDeleting(c)} title="Delete" className="tbl-action danger"><IconTrash size={14} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {!filtered.length && <tr><td colSpan={13} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No clients found</td></tr>}
+                </tbody>
+              </table>
+        </TableCard>
       )}
       {!loading && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filtered.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
 

@@ -1,5 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { IconSearch, IconDownload, IconRefresh } from '@tabler/icons-react';
+import { IconSearch, IconRefresh } from '@tabler/icons-react';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
 import { endOfDay } from 'date-fns';
 import api from '../api/client';
 import { fmtDate } from '../utils/date';
@@ -167,19 +169,16 @@ export default function AuditLogsPage() {
           <IconRefresh size={13} />
         </button>
 
-        <button onClick={handleExport} disabled={exporting} style={{ height: 34, padding: '0 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: '#dc2626', fontWeight: 500, marginLeft: 'auto' }}>
-          <IconDownload size={13} />
-          {exporting ? 'Exporting...' : 'Export CSV'}
-        </button>
+        <ExportButton onClick={handleExport} label={exporting ? 'Exporting...' : 'Export'} />
       </div>
 
       {/* Table */}
-      <div style={{ overflowX: 'auto', overflowY: 'auto', padding: '0 20px', maxHeight: 'calc(100vh - 310px)' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+      <TableCard maxHeight="calc(100vh - 310px)">
+        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
-            <tr style={{ borderBottom: '2px solid var(--table-border)' }}>
+            <tr>
               {['Timestamp', 'Action', 'Entity Type', 'Entity Name', 'User', 'Role', 'Client', 'IP', 'Status'].map(h => (
-                <th key={h} style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 600, fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', position: 'sticky', top: 0, background: 'var(--bg)', zIndex: 2 }}>{h}</th>
+                <th key={h} style={{ position: 'sticky', top: 0, background: 'var(--bg2)', zIndex: 2 }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -212,7 +211,7 @@ export default function AuditLogsPage() {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableCard>
 
       <TablePagination page={page + 1} pageSize={pageSize} total={total}
         onPageChange={nextPage => { void load(nextPage - 1); }} onPageSizeChange={setPageSize} />

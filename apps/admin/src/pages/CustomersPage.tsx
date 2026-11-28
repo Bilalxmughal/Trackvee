@@ -1,6 +1,7 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye } from '@tabler/icons-react';
+import TableCard from '../components/TableCard';
 import api from '../api/client';
 import SkeletonTable from '../components/SkeletonTable';
 import { fmtDate } from '../utils/date';
@@ -95,7 +96,7 @@ export default function CustomersPage() {
         </button>
       } />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Name or email…" style={inp}
@@ -112,34 +113,31 @@ export default function CustomersPage() {
       </div>
 
       {loading ? <SkeletonTable cols={9} /> : (
-        <div className="tbl-wrap page-table">
+        <TableCard>
           <table>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr>
                 {['ID', 'Name', 'Contact', 'Email', 'City', 'Vehicles', 'Status', 'Joined', 'Actions'].map(h => (
-                  <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {filtered.map(c => (
-                <tr key={c.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${c.isActive ? '#22c55e' : '#e5e7eb'}` }}>
-                  <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{c.displayId}</td>
-                  <td style={{ padding: '10px 14px', fontWeight: 500 }}>{c.name}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{c.contactNo ?? '—'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{c.email ?? '—'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{cityName(c.cityId)}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--text2)', textAlign: 'center' }}>{c.vehicleCount}</td>
-                  <td style={{ padding: '10px 14px', color: c.isActive ? '#16a34a' : 'var(--muted)' }}>{c.isActive ? 'Active' : 'Inactive'}</td>
-                  <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(c.createdAt)}</td>
-                  <td style={{ padding: '10px 14px' }}>
+                <tr key={c.id} style={{ borderBottom: '1px solid var(--border2)' }}>
+                  <td style={{ color: 'var(--muted)' }}>{c.displayId}</td>
+                  <td style={{ fontWeight: 500 }}>{c.name}</td>
+                  <td style={{ color: 'var(--text2)' }}>{c.contactNo ?? '—'}</td>
+                  <td style={{ color: 'var(--text2)' }}>{c.email ?? '—'}</td>
+                  <td style={{ color: 'var(--text2)' }}>{cityName(c.cityId)}</td>
+                  <td style={{ color: 'var(--text2)', textAlign: 'center' }}>{c.vehicleCount}</td>
+                  <td style={{ color: c.isActive ? '#16a34a' : 'var(--muted)' }}>{c.isActive ? 'Active' : 'Inactive'}</td>
+                  <td style={{ color: 'var(--muted)' }}>{fmtDate(c.createdAt)}</td>
+                  <td>
                     <div style={{ display: 'flex', gap: 2 }}>
-                      <button onClick={() => navigate(`/customers/${c.id}`)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEye size={14} /></button>
-                      <button onClick={() => openEdit(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                      <button onClick={() => setDeleting(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                      <button onClick={() => navigate(`/customers/${c.id}`)} className="tbl-action"><IconEye size={14} /></button>
+                      <button onClick={() => openEdit(c)} className="tbl-action"><IconEdit size={14} /></button>
+                      <button onClick={() => setDeleting(c)} className="tbl-action danger"><IconTrash size={14} /></button>
                     </div>
                   </td>
                 </tr>
@@ -147,7 +145,7 @@ export default function CustomersPage() {
               {!filtered.length && <tr><td colSpan={9} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No customers found</td></tr>}
             </tbody>
           </table>
-        </div>
+        </TableCard>
       )}
 
       <Modal open={modal} title={editing ? 'Edit Customer' : 'Add Customer'} onClose={closeModal}>

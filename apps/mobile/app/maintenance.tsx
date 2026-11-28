@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
 import { TablerIcon } from '../src/components/TablerIcon';
 import api from '../src/lib/api';
@@ -38,16 +38,27 @@ export default function MaintenanceScreen() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]); const [groups, setGroups] = useState<VehicleGroup[]>([]); const [rows, setRows] = useState<Row[]>([]); const [loading, setLoading] = useState(true); const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<'all'|'upcoming'|'overdue'>('all'); const [form, setForm] = useState<Form | null>(null); const [editing, setEditing] = useState<string | null>(null); const [saving, setSaving] = useState(false); const [serviceTypeOpen, setServiceTypeOpen] = useState(false); const [odometerPickerOpen, setOdometerPickerOpen] = useState(false); const [dateTarget, setDateTarget] = useState<'serviceDate'|'nextDueDate'|null>(null); const [vehicleSearch, setVehicleSearch] = useState(''); const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   useEffect(() => { if (!permissionsLoading && !canDo('maintenance')) router.replace('/map'); }, [canDo, permissionsLoading]);
+  const hasDataRef = useRef(false);
+  const busyRef = useRef(false);
+  const canView = !permissionsLoading && canDo('maintenance');
   const load = useCallback(async (refresh = false) => {
-    if (refresh) setRefreshing(true); else setLoading(true);
+    if (busyRef.current) return;
+    busyRef.current = true;
+    const silent = hasDataRef.current && !refresh;
+    if (!silent) { if (refresh) setRefreshing(true); else setLoading(true); }
     const [vehicleResult, groupResult, recordResult] = await Promise.allSettled([api.get<Vehicle[]>('/maintenance/vehicles'), api.get<VehicleGroup[]>('/vehicle-groups'), api.get<Row[]>('/maintenance')]);
     if (vehicleResult.status === 'fulfilled') setVehicles(vehicleResult.value.data); else setVehicles([]);
     setGroups(groupResult.status === 'fulfilled' ? groupResult.value.data : []);
-    if (recordResult.status === 'fulfilled') setRows(recordResult.value.data);
-    else Alert.alert('Maintenance unavailable', 'Service records could not be loaded. Please try again.');
-    setLoading(false); setRefreshing(false);
+    if (recordResult.status === 'fulfilled') {
+      setRows(recordResult.value.data);
+      hasDataRef.current = true;
+    } else if (!silent) {
+      Alert.alert('Maintenance unavailable', 'Service records could not be loaded. Please try again.');
+    }
+    if (!silent) { setLoading(false); setRefreshing(false); }
+    busyRef.current = false;
   }, []);
-  useEffect(() => { if (!permissionsLoading && canDo('maintenance')) void load(); }, [canDo, permissionsLoading, load]);
+  useFocusEffect(useCallback(() => { if (canView) void load(); }, [canView, load]));
   const closeForm = useCallback(() => { setForm(null); setEditing(null); }, []);
   const visible = useMemo(() => rows.filter(row => filter === 'all' || row.status === filter), [rows, filter]);
   const update = <K extends keyof Form>(key: K, value: Form[K]) => setForm(current => current ? { ...current, [key]: value } : current);

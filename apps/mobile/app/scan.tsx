@@ -474,35 +474,41 @@ export default function ScanScreen() {
             keyboardDismissMode="on-drag"
           >
             <Image source={logo} resizeMode="contain" style={s.loginLogo} accessibilityLabel="Trackvee" />
+
+            <View style={[s.loginBadge, { backgroundColor: `${t.red}14` }]}>
+              <TablerIcon name="nfc" size={26} color={t.red} />
+            </View>
             <Text style={s.loginTitle}>Driver Login</Text>
-            <Text style={s.loginSubtitle}>Enter your vehicle plate and PIN to start scanning.</Text>
+            <Text style={s.loginSubtitle}>Enter your vehicle number and PIN to begin scanning crew cards.</Text>
 
             {loginError ? <Text style={s.loginError}>{loginError}</Text> : null}
 
-            <Text style={s.loginLabel}>Vehicle Plate Number</Text>
-            <TextInput
-              style={s.loginInput}
-              value={plateInput}
-              onChangeText={v => setPlateInput(v.toUpperCase())}
-              placeholder="e.g. LEH-7985"
-              placeholderTextColor={t.muted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              returnKeyType="next"
-            />
+            <View style={[s.loginCard, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
+              <Text style={s.loginLabel}>Vehicle Number</Text>
+              <TextInput
+                style={[s.loginInput, { borderColor: t.border, color: t.ink, backgroundColor: t.inputBg }]}
+                value={plateInput}
+                onChangeText={v => setPlateInput(v.toUpperCase())}
+                placeholder="Enter vehicle number"
+                placeholderTextColor={t.muted}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="next"
+              />
 
-            <Text style={[s.loginLabel, { marginTop: 20 }]}>PIN</Text>
-            <PinInput value={pinInput} onChange={setPinInput} theme={t} />
+              <Text style={[s.loginLabel, { marginTop: 20 }]}>PIN</Text>
+              <PinInput value={pinInput} onChange={setPinInput} theme={t} />
 
-            <Pressable
-              onPress={vehicleLogin}
-              disabled={loginLoading || !plateInput.trim() || pinInput.length !== 4}
-              style={[s.loginBtn, (loginLoading || !plateInput.trim() || pinInput.length !== 4) && { opacity: 0.55 }]}
-            >
-              {loginLoading
-                ? <ActivityIndicator color="#fff" size="small" />
-                : <Text style={s.loginBtnText}>Sign in</Text>}
-            </Pressable>
+              <Pressable
+                onPress={vehicleLogin}
+                disabled={loginLoading || !plateInput.trim() || pinInput.length !== 4}
+                style={[s.loginBtn, (loginLoading || !plateInput.trim() || pinInput.length !== 4) && { opacity: 0.55 }]}
+              >
+                {loginLoading
+                  ? <ActivityIndicator color="#fff" size="small" />
+                  : <Text style={s.loginBtnText}>Sign In</Text>}
+              </Pressable>
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -685,15 +691,17 @@ function makeStyles(t: AppTheme) {
     // ── Login screen ──
     loginSafe:      { flex: 1, backgroundColor: t.bg },
     loginBack:      { height: 42, width: 42, justifyContent: 'center', marginLeft: 22 },
-    loginScroll:    { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 28, paddingTop: 12, paddingBottom: 40 },
-    loginLogo:      { width: 210, height: 60, alignSelf: 'center', marginBottom: 30 },
-    loginTitle:     { fontSize: 30, fontWeight: '700' as const, color: t.ink, letterSpacing: -0.6 },
-    loginSubtitle:  { fontSize: 15, color: t.secondary, marginTop: 8, marginBottom: 28 },
+    loginScroll:    { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 },
+    loginLogo:      { width: 160, height: 48, alignSelf: 'center', marginBottom: 24 },
+    loginBadge:     { width: 68, height: 68, borderRadius: 20, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 18 },
+    loginTitle:     { fontSize: 28, fontWeight: '800' as const, color: t.ink, letterSpacing: -0.5, textAlign: 'center' },
+    loginSubtitle:  { fontSize: 14, color: t.secondary, marginTop: 8, textAlign: 'center', lineHeight: 20 },
+    loginCard:      { borderRadius: 20, borderWidth: 1, padding: 20, marginTop: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 3 },
     loginLabel:     { fontSize: 13, fontWeight: '600' as const, color: t.ink, marginBottom: 8 },
-    loginInput:     { height: 52, borderColor: t.border, borderWidth: 1, borderRadius: 7, paddingHorizontal: 14, fontSize: 15, color: t.ink, backgroundColor: t.inputBg },
-    loginBtn:       { marginTop: 30, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: t.red, borderRadius: 8 },
+    loginInput:     { height: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontSize: 15 },
+    loginBtn:       { marginTop: 24, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: t.red, borderRadius: 12 },
     loginBtnText:   { color: '#fff', fontSize: 16, fontWeight: '700' as const },
-    loginError:     { color: t.red, fontSize: 13, marginBottom: 16 },
+    loginError:     { color: t.red, fontSize: 13, marginBottom: 8, textAlign: 'center' as const },
 
     // ── Scan screen ──
     container:      { flex: 1, backgroundColor: t.bg },

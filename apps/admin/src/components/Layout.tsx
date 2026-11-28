@@ -86,9 +86,20 @@ interface SearchResult {
 
 function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed: boolean }) {
   const [hovered, setHovered] = useState(false);
+  const [tooltipY, setTooltipY] = useState(0);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const { dark } = useTheme();
+
+  const handleMouseEnter = () => {
+    if (wrapperRef.current) {
+      const rect = wrapperRef.current.getBoundingClientRect();
+      setTooltipY(rect.top + rect.height / 2);
+    }
+    setHovered(true);
+  };
+
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={wrapperRef} style={{ position: 'relative' }}>
       <NavLink
         to={to}
         style={({ isActive }) => ({
@@ -107,7 +118,7 @@ function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed:
           width: collapsed ? 40 : 'auto',
           height: collapsed ? 40 : 'auto',
         })}
-        onMouseEnter={() => setHovered(true)}
+        onMouseEnter={handleMouseEnter}
         onMouseLeave={() => setHovered(false)}
       >
         <Icon size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} />
@@ -115,9 +126,9 @@ function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed:
       </NavLink>
       {collapsed && hovered && (
         <div style={{
-          position: 'absolute', left: 54, top: '50%', transform: 'translateY(-50%)',
+          position: 'fixed', left: 62, top: tooltipY, transform: 'translateY(-50%)',
           background: dark ? '#1f1f1f' : '#1a1a1a', color: '#fff', fontSize: 11.5, fontWeight: 500,
-          padding: '5px 11px', borderRadius: 7, whiteSpace: 'nowrap', zIndex: 1000,
+          padding: '5px 11px', borderRadius: 7, whiteSpace: 'nowrap', zIndex: 9999,
           pointerEvents: 'none', boxShadow: '0 6px 18px rgba(0,0,0,0.28)',
           letterSpacing: 0.1,
         }}>

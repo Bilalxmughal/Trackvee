@@ -54,6 +54,7 @@ export function useFleet() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const requestSequence = useRef(0);
+  const hasLoadedRef = useRef(false);
   const load = useCallback(async () => {
     const sequence = ++requestSequence.current;
     try {
@@ -75,9 +76,12 @@ export function useFleet() {
       if (sequence === requestSequence.current) {
         setItems(next);
         setError('');
+        hasLoadedRef.current = true;
       }
     } catch {
-      if (sequence === requestSequence.current) setError('Fleet data could not be loaded. Check your connection and try again.');
+      if (sequence === requestSequence.current && !hasLoadedRef.current) {
+        setError('Fleet data could not be loaded. Check your connection and try again.');
+      }
     } finally {
       if (sequence === requestSequence.current) setLoading(false);
     }

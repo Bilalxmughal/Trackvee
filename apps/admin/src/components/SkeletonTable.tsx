@@ -15,7 +15,7 @@ export default function SkeletonTable({ cols = 5, rows = 6 }: { cols?: number; r
         </thead>
         <tbody>
           {Array.from({ length: rows }).map((_, ri) => (
-            <tr key={ri} style={{ borderBottom: '1px solid var(--border2)', borderLeft: '3px solid #e5e7eb' }}>
+            <tr key={ri} style={{ borderBottom: '1px solid var(--border2)' }}>
               {Array.from({ length: cols }).map((_, ci) => (
                 <td key={ci} style={{ padding: '10px 14px' }}>
                   <span className="skeleton" style={{ height: 12, width: ci === cols - 1 ? 44 : WIDTHS[(ri * 3 + ci) % WIDTHS.length] }} />

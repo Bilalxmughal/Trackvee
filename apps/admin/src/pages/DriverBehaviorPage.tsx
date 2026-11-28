@@ -10,6 +10,7 @@ import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 import PageHeader from '../components/PageHeader';
+import TableCard from '../components/TableCard';
 import Spinner from '../components/Spinner';
 import SkeletonTable from '../components/SkeletonTable';
 import SearchableSelect from '../components/SearchableSelect';
@@ -616,12 +617,12 @@ export default function DriverBehaviorPage() {
             </div>
 
             {loading ? <SkeletonTable cols={isAdmin ? 10 : 9} /> : (
-              <div className="tbl-wrap">
+              <TableCard>
                 <table>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                    <tr>
                       {['#', 'Vehicle No', 'Vehicle Name', ...(isAdmin ? ['Client'] : []), 'Score', 'Harsh Brake', 'Rapid Accel', 'Sharp Turn', 'Overspeed', 'Actions'].map((h, idx) => (
-                        <th key={idx} style={{ padding: '10px 14px', textAlign: ['Score','Harsh Brake','Rapid Accel','Sharp Turn','Overspeed','Actions'].includes(h) ? 'center' : 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, whiteSpace: 'nowrap' }}>{h}</th>
+                        <th key={idx} style={['Score','Harsh Brake','Rapid Accel','Sharp Turn','Overspeed','Actions'].includes(h) ? { textAlign: 'center' } : undefined}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -629,7 +630,7 @@ export default function DriverBehaviorPage() {
                     {sortedRows.length === 0 ? (
                       <tr><td colSpan={isAdmin ? 10 : 9} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No driver behavior data yet. Data will appear as vehicles drive.</td></tr>
                     ) : sortedRows.map((row, i) => (
-                      <tr key={row.scoreId} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${scoreColor(row.score)}` }}>
+                      <tr key={row.scoreId} style={{ borderBottom: '1px solid var(--border2)' }}>
                         <td style={{ padding: '10px 14px', color: 'var(--muted)', fontSize: 12 }}>{i + 1}</td>
                         <td style={{ padding: '10px 14px', fontWeight: 500, fontSize: 13 }}>
                           {row.vehicleLicensePlate ?? <span style={{ color: 'var(--muted)' }}>—</span>}
@@ -667,7 +668,7 @@ export default function DriverBehaviorPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableCard>
             )}
           </>
         )}

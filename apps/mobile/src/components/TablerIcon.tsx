@@ -80,6 +80,8 @@ const PATHS: Record<string, string[]> = {
   bolt: ['M13 2L3 14h9l-1 8 10-12h-9l1-8z'],
   'map-off': ['M5 5l14 14', 'M9 18l-6 3V6', 'M15 6l-6-3m6 3v4', 'M18 11.5V5l-3 1.5'],
   database: ['M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0-16 0', 'M4 6v6a8 3 0 0 0 16 0V6', 'M4 12v6a8 3 0 0 0 16 0v-6'],
+  nfc: ['M6.5 12a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0', 'M8 9a3 3 0 0 1 0 6', 'M8 6a6 6 0 0 1 0 12', 'M8 3a9 9 0 0 1 0 18'],
+  scan: ['M4 7V5a1 1 0 0 1 1-1h2', 'M17 4h2a1 1 0 0 1 1 1v2', 'M4 17v2a1 1 0 0 0 1 1h2', 'M17 20h2a1 1 0 0 0 1-1v-2', 'M12 12h.01'],
 };
 
 export function TablerIcon({ name, size = 22, color = '#111827', strokeWidth = 1.8 }: { name: string; size?: number; color?: string; strokeWidth?: number }) {

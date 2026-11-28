@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState, FormEvent, useRef } from 'react';
 import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconHistory, IconDownload, IconFileImport, IconUpload } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
@@ -273,9 +275,7 @@ export default function VehiclesPage() {
     <div>
       <PageHeader title="Vehicles" count={vehicles.length} action={
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Export
-          </button>
+          <ExportButton onClick={exportCSV} />
           {canAdd && <button onClick={() => { setImportModal(true); setImportText(''); setImportResult(null); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #2563eb', borderRadius: 8, background: 'transparent', color: '#2563eb', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconFileImport size={13} /> Bulk Import
           </button>}
@@ -285,10 +285,10 @@ export default function VehiclesPage() {
         </div>
       } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(120px, 1fr))', gap: 12, padding: '14px 24px', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(120px, 1fr))', gap: 12, padding: '14px 24px' }}>
         {([['All Vehicles', 'all', '#374151'], ['Active', 'active', '#16a34a'], ['Expired', 'expired', '#dc2626'], ['Archived', 'archived', '#6b7280']] as const).map(([label, key, color]) => <div key={key} style={{ borderLeft: `3px solid ${color}`, padding: '8px 12px', background: 'var(--bg2)' }}><div style={{ color: 'var(--muted)', fontSize: 11 }}>{label}</div><div style={{ color, fontSize: 20, fontWeight: 700, marginTop: 3 }}>{countLifecycle(key)}</div></div>)}
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Plate, make, model…" style={inp}
@@ -306,18 +306,18 @@ export default function VehiclesPage() {
       </div>
 
       {loading ? <SkeletonTable cols={7} /> : (
-        <div className="tbl-wrap page-table">
+        <TableCard>
         <table>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)' }}>
+            <tr>
                 {['ID', 'Plate', 'Make / Model', 'Year', 'Odometer', 'Client', 'Status', 'Added', 'Tracking Expiry', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                <th key={h}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {pagination.pagedItems.map(v => (
-              <tr key={v.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${getLifecycle(v) === 'active' ? '#16a34a' : getLifecycle(v) === 'expired' ? '#dc2626' : '#9ca3af'}` }}>
+              <tr key={v.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{v.displayId}</td>
                 <td style={{ padding: '10px 14px', fontWeight: 500 }}>{v.licensePlate ?? '—'}</td>
                 <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
@@ -337,9 +337,9 @@ export default function VehiclesPage() {
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{v.expiresAt ? fmtDate(v.expiresAt) : '—'}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <button onClick={() => void openDetails(v)} title="View" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, borderRadius: 4, display: 'flex' }}><IconEye size={15}/></button>
-                    {canEdit && <button onClick={() => openEdit(v)} title="Edit" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, borderRadius: 4, display: 'flex' }}><IconEdit size={15}/></button>}
-                    {canDelete && <button onClick={() => setDeleting(v)} title="Delete" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#dc2626', padding: 4, borderRadius: 4, display: 'flex' }}><IconTrash size={15}/></button>}
+                    <button onClick={() => void openDetails(v)} title="View" className="tbl-action"><IconEye size={15}/></button>
+                    {canEdit && <button onClick={() => openEdit(v)} title="Edit" className="tbl-action"><IconEdit size={15}/></button>}
+                    {canDelete && <button onClick={() => setDeleting(v)} title="Delete" className="tbl-action danger"><IconTrash size={15}/></button>}
                   </div>
                 </td>
               </tr>
@@ -347,7 +347,7 @@ export default function VehiclesPage() {
             {!filtered.length && <tr><td colSpan={10} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No vehicles found</td></tr>}
           </tbody>
         </table>
-        </div>
+        </TableCard>
       )}
       {!loading && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filtered.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
 

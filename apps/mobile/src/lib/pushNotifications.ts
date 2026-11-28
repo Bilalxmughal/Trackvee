@@ -2,8 +2,20 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
-import api from './api';
+import api, { API_BASE } from './api';
 import { getDynamicNotificationSounds, installDynamicNotificationSounds, supportsDynamicNotificationSounds } from './dynamicNotificationSounds';
+
+// Push-token API calls use fetch() directly to bypass the global axios interceptor.
+// Push sync is a background/best-effort operation and must never corrupt global auth state.
+async function pushFetch(method: string, path: string, body?: unknown): Promise<Response | null> {
+  const token = await SecureStore.getItemAsync('yt_token').catch(() => null);
+  if (!token) return null;
+  return fetch(`${API_BASE}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  }).catch(() => null);
+}
 
 const TOKEN_KEY = 'yt_expo_push_token';
 const PUSH_ENABLED_KEY = 'yt_mobile_push_enabled';
@@ -96,8 +108,8 @@ export async function syncPushRegistration(requestPermission: boolean, preferred
   const token = result.data;
   const soundEnabled = preferredSoundEnabled ?? await getAlertSoundEnabled();
   const previous = await SecureStore.getItemAsync(TOKEN_KEY);
-  if (previous && previous !== token) await api.delete('/alerts/push-token', { data: { token: previous } }).catch(() => {});
-  await api.post('/alerts/push-token', { token, platform: Platform.OS, supportsCustomSounds: true, supportsDynamicSounds, dynamicSoundIds, soundEnabled });
+  if (previous && previous !== token) await pushFetch('DELETE', '/alerts/push-token', { token: previous });
+  await pushFetch('POST', '/alerts/push-token', { token, platform: Platform.OS, supportsCustomSounds: true, supportsDynamicSounds, dynamicSoundIds, soundEnabled });
   await SecureStore.setItemAsync(TOKEN_KEY, token);
   await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'true');
   return 'enabled';
@@ -109,7 +121,7 @@ export async function unregisterPushToken(requireServerConfirmation = false): Pr
   if (requireServerConfirmation) {
     await api.delete('/alerts/push-token', { data: { token } });
   } else {
-    await api.delete('/alerts/push-token', { data: { token } }).catch(() => {});
+    await pushFetch('DELETE', '/alerts/push-token', { token });
   }
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'false');

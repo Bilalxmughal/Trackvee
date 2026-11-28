@@ -112,7 +112,11 @@ export default function DriverBehaviorScreen() {
   }, []);
 
   useFocusEffect(useCallback(() => {
-    if (!permissionsLoading && canView) void loadLeaderboard();
+    if (!permissionsLoading && canView) {
+      void loadLeaderboard();
+      const timer = setInterval(() => { void loadLeaderboard(false); }, 60_000);
+      return () => { clearInterval(timer); };
+    }
   }, [canView, loadLeaderboard, permissionsLoading]));
 
   useEffect(() => {

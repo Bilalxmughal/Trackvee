@@ -16,6 +16,11 @@
     "orientation": "portrait",
     "icon": "./assets/trackvee-launcher-icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.trackvee.mobile",

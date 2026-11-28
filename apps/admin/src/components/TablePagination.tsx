@@ -44,7 +44,7 @@ export default function TablePagination({ page, pageSize, total, onPageChange, o
   );
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '12px 20px', borderTop: '1px solid var(--border2)', color: 'var(--text-muted)', fontSize: 11 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '12px 20px', color: 'var(--text-muted)', fontSize: 11 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <span>Showing {start.toLocaleString()}–{end.toLocaleString()} of {total.toLocaleString()}</span>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>

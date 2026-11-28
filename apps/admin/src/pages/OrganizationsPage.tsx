@@ -1,5 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { IconPlus, IconSearch, IconEdit, IconTrash } from '@tabler/icons-react';
+import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
@@ -92,34 +93,32 @@ export default function OrganizationsPage() {
       </div>
 
       {loading ? <SkeletonTable cols={5} /> : (
-        <div className="tbl-wrap page-table"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+        <TableCard><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid #f0f0f0' }}>
+            <tr>
               {['ID', 'Name', 'Status', 'Created', ''].map(h => (
-                <th key={h} style={{ padding: '10px 16px', textAlign: 'left', color: '#aaa', fontWeight: 500, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.4 }}>{h}</th>
+                <th key={h}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {filtered.map(o => (
-              <tr key={o.id} style={{ borderBottom: '1px solid #f8f8f8', borderLeft: `3px solid ${o.isActive ? '#22c55e' : '#e5e7eb'}` }}>
+              <tr key={o.id} style={{ borderBottom: '1px solid #f8f8f8' }}>
                 <td style={{ padding: '10px 16px', color: '#aaa' }}>#{o.displayId}</td>
                 <td style={{ padding: '10px 16px', fontWeight: 500 }}>{o.name}</td>
                 <td style={{ padding: '10px 16px', color: o.isActive ? '#16a34a' : '#aaa' }}>{o.isActive ? 'Active' : 'Inactive'}</td>
                 <td style={{ padding: '10px 16px', color: '#aaa' }}>{new Date(o.createdAt).toLocaleDateString()}</td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 4 }}>
-                    <button onClick={() => openEdit(o)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                    <button onClick={() => setDeleting(o)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                    <button onClick={() => openEdit(o)} className="tbl-action"><IconEdit size={14} /></button>
+                    <button onClick={() => setDeleting(o)} className="tbl-action danger"><IconTrash size={14} /></button>
                   </div>
                 </td>
               </tr>
             ))}
             {!filtered.length && <tr><td colSpan={5} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No organizations found</td></tr>}
           </tbody>
-        </table></div>
+        </table></TableCard>
       )}
 
       {/* Add/Edit Modal */}

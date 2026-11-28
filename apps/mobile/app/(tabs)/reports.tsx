@@ -313,39 +313,55 @@ export default function ReportsScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={{ flex: 1 }}>
         <View style={styles.header}>
-          <View style={{ flex: 1 }}><Text style={styles.title}>Reports</Text><Text style={styles.subtitle}>Fleet activity and trip summaries</Text></View>
+          <View style={{ flex: 1 }}><Text style={styles.title}>Reports</Text><Text style={styles.subtitle}>Build, review and share fleet reports</Text></View>
         </View>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <Text style={styles.label}>Report Type</Text>
-          <Pressable onPress={() => setPicker('type')} style={styles.select}><Text numberOfLines={1} style={styles.selectText}>{report.label}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
-
-          <Text style={styles.label}>Vehicles</Text>
-          <Pressable onPress={() => { setVehicleSearch(''); setPicker('vehicles'); }} style={styles.select}><Text style={styles.selectText}>{selectionLabel}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
-
-          <Text style={styles.label}>Period</Text>
-          <Pressable onPress={() => setPicker('period')} style={styles.select}><Text style={styles.selectText}>{period}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
-          <View style={styles.dateRow}>
-            <DateField label="From · PKT" value={from} onPress={() => setDateTarget('from')} />
-            <DateField label="To · PKT" value={to} onPress={() => setDateTarget('to')} />
+          <View style={styles.reportSummary}>
+            <View style={styles.reportIcon}><TablerIcon name="report" size={20} color={t.red} /></View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.summaryEyebrow}>CURRENT REPORT</Text>
+              <Text numberOfLines={1} style={styles.summaryTitle}>{report.label}</Text>
+              <Text style={styles.summaryMeta}>{report.group} · {chosen.length} vehicle{chosen.length === 1 ? '' : 's'} · {period}</Text>
+            </View>
           </View>
 
-          {report.options?.includes('speed') ? <FilterNumber label="Speed Limit (km/h)" value={speedLimit} placeholder="Default 80" onChange={value => changeFilters(() => setSpeedLimit(value))} min={1} max={300} /> : null}
-          {report.options?.includes('minStop') ? <FilterNumber label="Minimum Stop (min)" value={minStopMin} placeholder="1" onChange={value => changeFilters(() => setMinStopMin(value))} min={1} max={120} /> : null}
-          {report.options?.includes('minSpeed') ? <FilterNumber label="Minimum Speed (km/h)" value={minSpeedKmh} placeholder="Default 20" onChange={value => changeFilters(() => setMinSpeedKmh(value))} min={1} max={200} /> : null}
-          {report.options?.includes('geofence') ? <>
-            <Text style={styles.label}>Geofence</Text>
-            <Pressable onPress={() => setPicker('geofence')} style={styles.select}>
-              <Text style={styles.selectText}>{selectedGeofences.length ? geofences.filter(item => selectedGeofences.includes(item.id)).map(item => item.name).join(', ') || `${selectedGeofences.length} selected` : 'All Geofences'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} />
+          <View style={styles.builderCard}>
+            <View style={styles.sectionHeading}><View style={styles.step}><Text style={styles.stepText}>1</Text></View><View><Text style={styles.sectionTitle}>Report</Text><Text style={styles.sectionHint}>Choose the information you need</Text></View></View>
+            <Text style={styles.label}>Report Type</Text>
+            <Pressable onPress={() => setPicker('type')} style={styles.select}><Text numberOfLines={1} style={styles.selectText}>{report.label}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+
+            <View style={styles.sectionDivider} />
+            <View style={styles.sectionHeading}><View style={styles.step}><Text style={styles.stepText}>2</Text></View><View><Text style={styles.sectionTitle}>Scope</Text><Text style={styles.sectionHint}>Select vehicles and reporting period</Text></View></View>
+            <Text style={styles.label}>Vehicles</Text>
+            <Pressable onPress={() => { setVehicleSearch(''); setPicker('vehicles'); }} style={styles.select}><Text style={styles.selectText}>{selectionLabel}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+
+            <Text style={styles.label}>Period</Text>
+            <Pressable onPress={() => setPicker('period')} style={styles.select}><Text style={styles.selectText}>{period}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+            <View style={styles.dateRow}>
+              <DateField label="From · PKT" value={from} onPress={() => setDateTarget('from')} />
+              <DateField label="To · PKT" value={to} onPress={() => setDateTarget('to')} />
+            </View>
+
+            <View style={styles.sectionDivider} />
+            <View style={styles.sectionHeading}><View style={styles.step}><Text style={styles.stepText}>3</Text></View><View><Text style={styles.sectionTitle}>Options</Text><Text style={styles.sectionHint}>Refine how the report is calculated</Text></View></View>
+            {report.options?.includes('speed') ? <FilterNumber label="Speed Limit (km/h)" value={speedLimit} placeholder="Default 80" onChange={value => changeFilters(() => setSpeedLimit(value))} min={1} max={300} /> : null}
+            {report.options?.includes('minStop') ? <FilterNumber label="Minimum Stop (min)" value={minStopMin} placeholder="1" onChange={value => changeFilters(() => setMinStopMin(value))} min={1} max={120} /> : null}
+            {report.options?.includes('minSpeed') ? <FilterNumber label="Minimum Speed (km/h)" value={minSpeedKmh} placeholder="Default 20" onChange={value => changeFilters(() => setMinSpeedKmh(value))} min={1} max={200} /> : null}
+            {report.options?.includes('geofence') ? <>
+              <Text style={styles.label}>Geofence</Text>
+              <Pressable onPress={() => setPicker('geofence')} style={styles.select}>
+                <Text style={styles.selectText}>{selectedGeofences.length ? geofences.filter(item => selectedGeofences.includes(item.id)).map(item => item.name).join(', ') || `${selectedGeofences.length} selected` : 'All Geofences'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} />
+              </Pressable>
+            </> : null}
+
+            <Text style={styles.label}>Group By</Text>
+            <Pressable onPress={() => setPicker('groupBy')} style={styles.select}><Text style={styles.selectText}>{GROUP_BY_OPTIONS.find(item => item.id === groupBy)?.label ?? 'None'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+
+            <Pressable disabled={busy || !vehicleIds.length} onPress={generate} style={({ pressed }) => [styles.generate, pressed && styles.pressed, (busy || !vehicleIds.length) && styles.disabled]}>
+              {busy ? <ActivityIndicator color="#fff" /> : <><TablerIcon name="report" size={17} color="#fff" /><Text style={styles.generateText}>Generate Report</Text></>}
             </Pressable>
-          </> : null}
-
-          <Text style={styles.label}>Group By</Text>
-          <Pressable onPress={() => setPicker('groupBy')} style={styles.select}><Text style={styles.selectText}>{GROUP_BY_OPTIONS.find(item => item.id === groupBy)?.label ?? 'None'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
-
-          <Pressable disabled={busy || !vehicleIds.length} onPress={generate} style={({ pressed }) => [styles.generate, pressed && styles.pressed, (busy || !vehicleIds.length) && styles.disabled]}>
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.generateText}>Generate Report</Text>}
-          </Pressable>
-          {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+            {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+          </View>
 
           {result ? <View style={styles.preview}>
             <View style={styles.previewHeader}>
@@ -517,26 +533,38 @@ function DateTimePickerModal({ value, visible, onClose, onApply }: { value: stri
 
 function createStyles(t: AppTheme) { return StyleSheet.create({
   container: { flex: 1, backgroundColor: t.bg },
-  header: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10, flexDirection: 'row', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '800', color: t.ink, letterSpacing: -0.4 }, subtitle: { marginTop: 2, color: t.secondary, fontSize: 12 },
+  header: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 12, flexDirection: 'row', alignItems: 'center' },
+  title: { fontSize: 32, fontWeight: '700', color: t.ink, letterSpacing: -1.2 }, subtitle: { marginTop: 3, color: t.secondary, fontSize: 13 },
   headerIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  body: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 34 }, label: { color: t.ink, fontSize: 13, fontWeight: '600', marginTop: 16, marginBottom: 8 },
-  select: { minHeight: 46, borderWidth: 1, borderColor: t.border, borderRadius: 8, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.inputBg },
+  body: { paddingHorizontal: 14, paddingTop: 4, paddingBottom: 34 }, label: { color: t.secondary, fontSize: 11, fontWeight: '700', marginTop: 14, marginBottom: 7, textTransform: 'uppercase', letterSpacing: 0.45 },
+  reportSummary: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 15, borderRadius: 14, backgroundColor: t.ink, marginBottom: 12 },
+  reportIcon: { width: 42, height: 42, borderRadius: 11, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  summaryEyebrow: { color: '#cbd5e1', fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  summaryTitle: { color: '#fff', fontSize: 17, fontWeight: '700', marginTop: 2 },
+  summaryMeta: { color: '#cbd5e1', fontSize: 11, marginTop: 3 },
+  builderCard: { paddingHorizontal: 14, paddingTop: 15, paddingBottom: 16, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, borderRadius: 14 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
+  step: { width: 28, height: 28, borderRadius: 8, backgroundColor: `${t.red}14`, alignItems: 'center', justifyContent: 'center' },
+  stepText: { color: t.red, fontSize: 12, fontWeight: '800' },
+  sectionTitle: { color: t.ink, fontSize: 15, fontWeight: '700' },
+  sectionHint: { color: t.secondary, fontSize: 11, marginTop: 1 },
+  sectionDivider: { height: StyleSheet.hairlineWidth, backgroundColor: t.border, marginVertical: 18 },
+  select: { minHeight: 48, borderWidth: 1, borderColor: t.border, borderRadius: 9, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: t.inputBg },
   selectText: { flex: 1, fontSize: 14, color: t.ink, marginRight: 8 },
   dateRow: { flexDirection: 'row', gap: 10, marginTop: 8 }, dateBox: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: t.border, borderRadius: 8, padding: 11, backgroundColor: t.inputBg },
   dateLabel: { fontSize: 11, color: t.secondary, marginBottom: 4 }, dateValue: { fontSize: 13, color: t.ink, fontWeight: '600' },
   numberFilter: { marginTop: 0 }, numberInput: { minHeight: 46, borderWidth: 1, borderColor: t.border, borderRadius: 8, paddingHorizontal: 13, color: t.ink, fontSize: 14, backgroundColor: t.inputBg }, validationHint: { marginTop: 5, color: t.red, fontSize: 11 },
-  generate: { height: 50, backgroundColor: t.red, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginTop: 20 }, pressed: { opacity: 0.84 }, disabled: { opacity: 0.55 }, generateText: { color: '#fff', fontWeight: '700', fontSize: 15 }, error: { color: t.red, fontSize: 12, marginTop: 10 },
-  preview: { marginTop: 20, borderWidth: 1, borderColor: t.border, borderRadius: 10, overflow: 'hidden' },
-  previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 13, backgroundColor: t.bg2 },
+  generate: { height: 52, backgroundColor: t.red, borderRadius: 9, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 22 }, pressed: { opacity: 0.84 }, disabled: { opacity: 0.55 }, generateText: { color: '#fff', fontWeight: '700', fontSize: 15 }, error: { color: t.red, fontSize: 12, marginTop: 10 },
+  preview: { marginTop: 14, borderWidth: 1, borderColor: t.border, borderRadius: 14, overflow: 'hidden', backgroundColor: t.card },
+  previewHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, backgroundColor: t.bg2 },
   previewTitle: { color: t.ink, fontSize: 15, fontWeight: '700' }, previewMeta: { color: t.secondary, fontSize: 11, marginTop: 3 },
   exportButton: { minWidth: 62, height: 36, paddingHorizontal: 10, borderWidth: 1, borderColor: t.border, borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: t.bg }, exportText: { color: t.red, fontWeight: '700', fontSize: 12 },
   saveCurrent: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 13, paddingVertical: 10, borderBottomWidth: 1, borderColor: t.border }, saveCurrentText: { color: t.red, fontSize: 13, fontWeight: '600' },
   resultSearch: { height: 42, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderColor: t.border }, resultSearchInput: { flex: 1, padding: 0, fontSize: 13, color: t.ink },
   tableHeader: { flexDirection: 'row', borderBottomWidth: 1, borderColor: t.border, backgroundColor: t.bg2 }, cellHeader: { width: 132, paddingHorizontal: 8, paddingVertical: 10, color: t.secondary, fontSize: 11, fontWeight: '700' },
   tableRow: { flexDirection: 'row', borderBottomWidth: 1, borderColor: t.border }, cell: { width: 132, paddingHorizontal: 8, paddingVertical: 11, color: t.ink, fontSize: 12 }, summaryRow: { flexDirection: 'row', borderTopWidth: 2, borderColor: t.border, backgroundColor: t.bg2 }, summaryCell: { width: 132, paddingHorizontal: 8, paddingVertical: 10, color: t.ink, fontSize: 11, fontWeight: '700' }, noRows: { padding: 18, color: t.secondary, fontSize: 12 },
-  savedSection: { marginTop: 28, borderTopWidth: 1, borderColor: t.border, paddingTop: 16 }, savedHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }, savedTitle: { color: t.ink, fontSize: 15, fontWeight: '700' }, noSaved: { color: t.secondary, fontSize: 13, paddingVertical: 12 },
-  savedRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, borderBottomWidth: 1, borderColor: t.border, paddingVertical: 2 }, savedName: { color: t.ink, fontSize: 14, fontWeight: '600' }, savedMeta: { color: t.secondary, fontSize: 11, marginTop: 3 }, deleteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }, deleteActions: { flexDirection: 'row', gap: 12 }, deleteConfirm: { color: t.red, fontWeight: '700', fontSize: 12 }, cancelDelete: { color: t.secondary, fontSize: 12 },
+  savedSection: { marginTop: 14, borderWidth: 1, borderColor: t.border, borderRadius: 14, backgroundColor: t.card, padding: 14 }, savedHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }, savedTitle: { color: t.ink, fontSize: 16, fontWeight: '700' }, noSaved: { color: t.secondary, fontSize: 13, paddingVertical: 12 },
+  savedRow: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.border, paddingVertical: 5 }, savedName: { color: t.ink, fontSize: 14, fontWeight: '600' }, savedMeta: { color: t.secondary, fontSize: 11, marginTop: 3 }, deleteButton: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' }, deleteActions: { flexDirection: 'row', gap: 12 }, deleteConfirm: { color: t.red, fontWeight: '700', fontSize: 12 }, cancelDelete: { color: t.secondary, fontSize: 12 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.38)', justifyContent: 'flex-end' }, sheet: { maxHeight: '86%', backgroundColor: t.bg, borderTopLeftRadius: 14, borderTopRightRadius: 14, paddingBottom: 28 },
   sheetHeader: { height: 58, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: t.border }, sheetTitle: { fontSize: 16, fontWeight: '700', color: t.ink },
   vehicleTools: { flexDirection: 'row', justifyContent: 'flex-end', gap: 20, paddingHorizontal: 18, paddingVertical: 12 }, toolText: { color: t.red, fontSize: 13, fontWeight: '600' },

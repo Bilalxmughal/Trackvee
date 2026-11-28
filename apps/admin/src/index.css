@@ -172,3 +172,35 @@ input, select, button { font-family: inherit; }
 /* ── Other page tables: make sure they scroll on mobile ── */
 .page-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .page-table-wrap table { min-width: 600px; width: 100%; border-collapse: collapse; }
+
+/* ── Airlines-style table design (applied globally via tbl-wrap) ── */
+.tbl-wrap table th {
+  padding: 5px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border2);
+  vertical-align: middle;
+  text-align: left;
+  white-space: nowrap;
+}
+.tbl-wrap table td {
+  padding: 5px 14px !important;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border2);
+  vertical-align: middle;
+  color: var(--text);
+  text-align: left;
+}
+.tbl-wrap table tr:last-child td { border-bottom: none; }
+.tbl-wrap table tbody tr:hover { background: #fafafa; }
+[data-theme="dark"] .tbl-wrap table tbody tr:hover { background: #1a1a1a; }
+
+/* ── Flat action icon buttons ── */
+.tbl-action { border: none; background: none; cursor: pointer; color: #bbb; padding: 4px; border-radius: 3px; display: inline-flex; align-items: center; }
+.tbl-action:hover { color: #555; }
+[data-theme="dark"] .tbl-action:hover { color: #ccc; }
+.tbl-action.danger:hover { color: #dc2626; }

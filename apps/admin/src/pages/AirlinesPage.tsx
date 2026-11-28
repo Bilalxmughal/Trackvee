@@ -22,6 +22,7 @@ import Spinner from '../components/Spinner';
 import { useAuth } from '../contexts/AuthContext';
 import { canPerformAction } from '../config/roles';
 import { useCityFilter } from '../contexts/CityFilterContext';
+import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -537,8 +538,6 @@ export default function AirlinesPage() {
   });
 
   // ── Styles ────────────────────────────────────────────────────────────────
-  const td: React.CSSProperties = { padding: '10px 14px', fontSize: 13, borderBottom: `1px solid ${dark ? '#222' : '#f3f3f3'}`, verticalAlign: 'middle', color: 'var(--text)', textAlign: 'left' };
-  const th: React.CSSProperties = { ...td, fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 0.4, background: dark ? '#161616' : '#fafafa' };
   const badge = (color: string, bg: string): React.CSSProperties => ({ display: 'inline-block', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 500, color, background: bg });
   const tabBtn = (active: boolean): React.CSSProperties => ({ padding: '8px 18px', border: 'none', borderBottom: active ? '2px solid #dc2626' : '2px solid transparent', background: 'none', color: active ? '#dc2626' : 'var(--muted)', fontSize: 13, fontWeight: active ? 600 : 400, cursor: 'pointer' });
   const fmtDt = (s: string | null) => { if (!s) return '—'; const d = new Date(s); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
@@ -1275,32 +1274,32 @@ export default function AirlinesPage() {
                   {recentTrips.length === 0 ? (
                     <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14 }}>No trips recorded yet.</div>
                   ) : (
-                    <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                    <TableCard>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                         <thead>
                           <tr>
-                            <th style={th}>Crew</th>
-                            <th style={th}>Flight</th>
-                            <th style={th}>Check-in</th>
-                            <th style={th}>Check-out</th>
-                            <th style={th}>KM</th>
-                            <th style={th}>Status</th>
+                            <th>Crew</th>
+                            <th>Flight</th>
+                            <th>Check-in</th>
+                            <th>Check-out</th>
+                            <th>KM</th>
+                            <th>Status</th>
                           </tr>
                         </thead>
                         <tbody>
                           {recentTrips.map(t => (
                             <tr key={t.t_id}>
-                              <td style={td}><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_display_id}</div></td>
-                              <td style={td}>{t.t_flight_number || '—'}</td>
-                              <td style={td}><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div></td>
-                              <td style={td}><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkout_at)}</div></td>
-                              <td style={td}>{t.t_km_travelled ? <strong style={{ color: '#059669' }}>{Number(t.t_km_travelled).toFixed(1)} km</strong> : '—'}</td>
-                              <td style={td}>{t.t_status === 'in_progress' ? 'In Progress' : 'Completed'}</td>
+                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_display_id}</div></td>
+                              <td>{t.t_flight_number || '—'}</td>
+                              <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div></td>
+                              <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkout_at)}</div></td>
+                              <td>{t.t_km_travelled ? <strong style={{ color: '#059669' }}>{Number(t.t_km_travelled).toFixed(1)} km</strong> : '—'}</td>
+                              <td>{t.t_status === 'in_progress' ? 'In Progress' : 'Completed'}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableCard>
                   )}
                 </>
               )}
@@ -1333,39 +1332,37 @@ export default function AirlinesPage() {
               {loading ? <Spinner style={{ height: 300 }} /> : filteredAirlines.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No airlines found.</div>
               ) : (
-                <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>
-                        <th style={th}>ID</th><th style={th}>Logo</th><th style={th}>Airline Name</th><th style={th}>IATA Code</th><th style={th}>Contact Person</th>
-                        <th style={th}>Contact Phone</th><th style={th}>Crew</th><th style={th}>Vehicles</th>
-                        <th style={{ ...th, textAlign: 'right' }}>Actions</th>
+                        <th>ID</th><th>Logo</th><th>Airline Name</th><th>IATA Code</th><th>Contact Person</th>
+                        <th>Contact Phone</th><th>Crew</th><th>Vehicles</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {filteredAirlines.map(a => (
-                        <tr key={a.id}
-                          onMouseEnter={e => (e.currentTarget.style.background = dark ? '#1a1a1a' : '#fafafa')}
-                          onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                          <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{a.displayId}</span></td>
-                          <td style={td}>{a.logoData ? <img src={a.logoData} alt="logo" style={{ height: 28, maxWidth: 60, objectFit: 'contain' }} /> : <span style={{ color: 'var(--muted)', fontSize: 11 }}>—</span>}</td>
-                          <td style={td}><span style={{ fontWeight: 600 }}>{a.name}</span></td>
-                          <td style={td}>{a.iataCode || '—'}</td>
-                          <td style={td}>{a.contactPerson || '—'}</td>
-                          <td style={td}>{a.contactPhone || '—'}</td>
-                          <td style={td}>{a.crewCount}</td>
-                          <td style={td}>{a.vehicleCount}</td>
-                          <td style={{ ...td, textAlign: 'right' }}>
+                        <tr key={a.id}>
+                          <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{a.displayId}</span></td>
+                          <td>{a.logoData ? <img src={a.logoData} alt="logo" style={{ height: 28, maxWidth: 60, objectFit: 'contain' }} /> : <span style={{ color: 'var(--muted)', fontSize: 11 }}>—</span>}</td>
+                          <td><span style={{ fontWeight: 600 }}>{a.name}</span></td>
+                          <td>{a.iataCode || '—'}</td>
+                          <td>{a.contactPerson || '—'}</td>
+                          <td>{a.contactPhone || '—'}</td>
+                          <td>{a.crewCount}</td>
+                          <td>{a.vehicleCount}</td>
+                          <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                              {can('edit') && <button onClick={() => openAirlineEdit(a)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconPencil size={14} color="var(--muted)" /></button>}
-                              {can('delete') && <button onClick={() => deleteAirline(a)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconTrash size={14} color="#dc2626" /></button>}
+                              {can('edit') && <button onClick={() => openAirlineEdit(a)} className="tbl-action"><IconPencil size={14} /></button>}
+                              {can('delete') && <button onClick={() => deleteAirline(a)} className="tbl-action danger"><IconTrash size={14} /></button>}
                             </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableCard>
               )}
             </div>
             <Modal open={airlineModal} title={editingAirline ? 'Edit Airline' : 'Add Airline'} onClose={() => setAirlineModal(false)}>
@@ -1437,32 +1434,32 @@ export default function AirlinesPage() {
                     {can('add') && <button onClick={() => openCrewAdd(selected.id)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><IconPlus size={15} /> Add Crew</button>}
                   </div>
                   {crewLoading ? <Spinner style={{ height: 200 }} /> : crews.length === 0 ? <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14 }}>No crew members yet.</div> : (
-                    <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                    <TableCard>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead><tr><th style={th}>ID</th><th style={th}>Name</th><th style={th}>Designation</th><th style={th}>City</th><th style={th}>Stop Location</th><th style={th}>Coordinates</th><th style={th}>NFC Card</th><th style={th}>Status</th><th style={{ ...th, textAlign: 'right' }}>Actions</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>City</th><th>Stop Location</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                         <tbody>
                           {crews.map(c => (
                             <tr key={c.id}>
-                              <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
-                              <td style={td}><div style={{ fontWeight: 500 }}>{c.name}</div>{c.phone && <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.phone}</div>}</td>
-                              <td style={td}>{c.designation || '—'}</td>
-                              <td style={td}>{cities.find(ct => ct.id === c.cityId)?.name || '—'}</td>
-                              <td style={td}>{c.stopName ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconMapPin size={13} color="#dc2626" /><span style={{ fontSize: 12 }}>{c.stopName}</span></div> : '—'}</td>
-                              <td style={td}>{c.stopLat && c.stopLng ? <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>{Number(c.stopLat).toFixed(5)}, {Number(c.stopLng).toFixed(5)}</span> : '—'}</td>
-                              <td style={td}>{c.nfcCardUid ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconNfc size={13} color="#059669" /><code style={{ fontSize: 11 }}>{c.nfcCardUid}</code><button onClick={() => { navigator.clipboard.writeText(c.nfcCardUid!).catch(() => { const el = document.createElement('textarea'); el.value = c.nfcCardUid!; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); }); toast('NFC UID copied'); }} style={{ width: 22, height: 22, borderRadius: 6, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }} title="Copy NFC UID"><IconCopy size={12} color="var(--muted)" /></button></div> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>Not assigned</span>}</td>
-                              <td style={td}><span style={{ fontSize: 11, fontWeight: 500, color: c.status === 'inactive' ? '#dc2626' : '#059669' }}>{c.status === 'inactive' ? 'Inactive' : 'Active'}</span></td>
-                              <td style={{ ...td, textAlign: 'right' }}>
+                              <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
+                              <td><div style={{ fontWeight: 500 }}>{c.name}</div>{c.phone && <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.phone}</div>}</td>
+                              <td>{c.designation || '—'}</td>
+                              <td>{cities.find(ct => ct.id === c.cityId)?.name || '—'}</td>
+                              <td>{c.stopName ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconMapPin size={13} color="#dc2626" /><span style={{ fontSize: 12 }}>{c.stopName}</span></div> : '—'}</td>
+                              <td>{c.stopLat && c.stopLng ? <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>{Number(c.stopLat).toFixed(5)}, {Number(c.stopLng).toFixed(5)}</span> : '—'}</td>
+                              <td>{c.nfcCardUid ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconNfc size={13} color="#059669" /><code style={{ fontSize: 11 }}>{c.nfcCardUid}</code><button onClick={() => { navigator.clipboard.writeText(c.nfcCardUid!).catch(() => { const el = document.createElement('textarea'); el.value = c.nfcCardUid!; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); }); toast('NFC UID copied'); }} style={{ width: 22, height: 22, borderRadius: 6, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }} title="Copy NFC UID"><IconCopy size={12} color="var(--muted)" /></button></div> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>Not assigned</span>}</td>
+                              <td><span style={{ fontSize: 11, fontWeight: 500, color: c.status === 'inactive' ? '#dc2626' : '#059669' }}>{c.status === 'inactive' ? 'Inactive' : 'Active'}</span></td>
+                              <td style={{ textAlign: 'right' }}>
                                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                                  <button onClick={() => openCrewView(c)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="View"><IconEye size={14} color="var(--muted)" /></button>
-                                  {can('edit') && <button onClick={() => toggleCrewStatus(c)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title={c.status === 'inactive' ? 'Mark Active' : 'Mark Inactive'}>{c.status === 'inactive' ? <IconCircleCheck size={14} color="#059669" /> : <IconBan size={14} color="#f59e0b" />}</button>}
-                                  {can('delete') && <button onClick={() => { setDeleteConfirmCrew(c); setDeleteConfirmText(''); }} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="Delete"><IconTrash size={14} color="#dc2626" /></button>}
+                                  <button onClick={() => openCrewView(c)} className="tbl-action" title="View"><IconEye size={14} color="var(--muted)" /></button>
+                                  {can('edit') && <button onClick={() => toggleCrewStatus(c)} className="tbl-action" title={c.status === 'inactive' ? 'Mark Active' : 'Mark Inactive'}>{c.status === 'inactive' ? <IconCircleCheck size={14} color="#059669" /> : <IconBan size={14} color="#f59e0b" />}</button>}
+                                  {can('delete') && <button onClick={() => { setDeleteConfirmCrew(c); setDeleteConfirmText(''); }} className="tbl-action" title="Delete"><IconTrash size={14} color="#dc2626" /></button>}
                                 </div>
                               </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableCard>
                   )}
                 </>
               )}
@@ -1479,35 +1476,35 @@ export default function AirlinesPage() {
                     </div>
                   )}
                   {vehiclesLoading ? <Spinner style={{ height: 200 }} /> : assignedVehicles.length === 0 ? <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14 }}>No vehicles assigned yet.</div> : (
-                    <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                    <TableCard>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead><tr><th style={th}>ID</th><th style={th}>Vehicle</th><th style={th}>Make / Model</th><th style={th}>City</th><th style={th}>Type</th><th style={th}>Status</th><th style={th}>Tablet PIN</th><th style={th}>Login Status</th><th style={{ ...th, textAlign: 'right' }}>Actions</th></tr></thead>
+                        <thead><tr><th>ID</th><th>Vehicle</th><th>Make / Model</th><th>City</th><th>Type</th><th>Status</th><th>Tablet PIN</th><th>Login Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                         <tbody>
                           {assignedVehicles.map(v => {
                             const isLoggedIn = v.has_active_session === true;
                             return (
                             <tr key={v.id}>
-                              <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{v.display_id}</span></td>
-                              <td style={td}><div style={{ fontWeight: 600 }}>{v.license_plate || '—'}</div></td>
-                              <td style={td}>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
-                              <td style={td}>{cities.find(c => c.id === v.city_id)?.name || '—'}</td>
-                              <td style={td}>{v.type}</td>
-                              <td style={td}>{v.lifecycle_status}</td>
-                              <td style={td}>
+                              <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{v.display_id}</span></td>
+                              <td><div style={{ fontWeight: 600 }}>{v.license_plate || '—'}</div></td>
+                              <td>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
+                              <td>{cities.find(c => c.id === v.city_id)?.name || '—'}</td>
+                              <td>{v.type}</td>
+                              <td>{v.lifecycle_status}</td>
+                              <td>
                                 {v.has_pin
                                   ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#059669' }}><IconLock size={12} /> Set</span>
                                   : <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--muted)' }}><IconLock size={12} /> Not set</span>}
                               </td>
-                              <td style={td}>
+                              <td>
                                 {isLoggedIn
                                   ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#059669', fontWeight: 600 }}><IconCircleCheck size={12} /> Signed In</span>
                                   : <span style={{ fontSize: 11, color: 'var(--muted)' }}>{v.last_login_at ? 'Logged out' : 'Never'}</span>}
                               </td>
-                              <td style={{ ...td, textAlign: 'right' }}>
+                              <td style={{ textAlign: 'right' }}>
                                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                                   {can('edit') && isLoggedIn && <button onClick={() => forceLogoutVehicle(selected!.id, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
-                                  {can('edit') && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: selected!.id, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="Set PIN"><IconKey size={14} color="var(--muted)" /></button>}
-                                  {can('delete') && <button onClick={() => unassignVehicle(v.id)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="Unassign"><IconTrash size={14} color="#dc2626" /></button>}
+                                  {can('edit') && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: selected!.id, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
+                                  {can('delete') && <button onClick={() => unassignVehicle(v.id)} className="tbl-action" title="Unassign"><IconTrash size={14} color="#dc2626" /></button>}
                                 </div>
                               </td>
                             </tr>
@@ -1515,7 +1512,7 @@ export default function AirlinesPage() {
                           })}
                         </tbody>
                       </table>
-                    </div>
+                    </TableCard>
                   )}
                 </>
               )}
@@ -1526,24 +1523,24 @@ export default function AirlinesPage() {
                     <button onClick={() => loadTrips(selected.id)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}><IconRefresh size={14} /> Refresh</button>
                   </div>
                   {tripsLoading ? <Spinner style={{ height: 200 }} /> : trips.length === 0 ? <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14 }}>No trips recorded yet.</div> : (
-                    <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                    <TableCard>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead><tr><th style={th}>Crew</th><th style={th}>Flight</th><th style={th}>Vehicle</th><th style={th}>Check-in</th><th style={th}>Check-out</th><th style={th}>KM</th><th style={th}>Status</th></tr></thead>
+                        <thead><tr><th>Crew</th><th>Flight</th><th>Vehicle</th><th>Check-in</th><th>Check-out</th><th>KM</th><th>Status</th></tr></thead>
                         <tbody>
                           {trips.map(t => (
                             <tr key={t.t_id}>
-                              <td style={td}><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_designation || ''} · {t.crew_display_id}</div></td>
-                              <td style={td}>{t.t_flight_number || '—'}</td>
-                              <td style={td}>{t.vehicle_name}<br /><span style={{ fontSize: 11, color: 'var(--muted)' }}>{t.license_plate || ''}</span></td>
-                              <td style={td}><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div>{t.t_checkin_stop && <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><IconMapPin size={11} />{t.t_checkin_stop}</div>}</td>
-                              <td style={td}><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkout_at)}</div>{t.t_checkout_stop && <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><IconMapPin size={11} />{t.t_checkout_stop}</div>}</td>
-                              <td style={td}>{t.t_km_travelled ? <strong style={{ color: '#059669' }}>{Number(t.t_km_travelled).toFixed(1)} km</strong> : '—'}</td>
-                              <td style={td}>{t.t_status === 'in_progress' ? 'In Progress' : 'Completed'}</td>
+                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_designation || ''} · {t.crew_display_id}</div></td>
+                              <td>{t.t_flight_number || '—'}</td>
+                              <td>{t.vehicle_name}<br /><span style={{ fontSize: 11, color: 'var(--muted)' }}>{t.license_plate || ''}</span></td>
+                              <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div>{t.t_checkin_stop && <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><IconMapPin size={11} />{t.t_checkin_stop}</div>}</td>
+                              <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkout_at)}</div>{t.t_checkout_stop && <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><IconMapPin size={11} />{t.t_checkout_stop}</div>}</td>
+                              <td>{t.t_km_travelled ? <strong style={{ color: '#059669' }}>{Number(t.t_km_travelled).toFixed(1)} km</strong> : '—'}</td>
+                              <td>{t.t_status === 'in_progress' ? 'In Progress' : 'Completed'}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </TableCard>
                   )}
                 </>
               )}
@@ -1580,15 +1577,15 @@ export default function AirlinesPage() {
               {allCrewsLoading ? <Spinner style={{ height: 300 }} /> : filteredCrews.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No crew members found.</div>
               ) : (
-                <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr><th style={th}>ID</th><th style={th}>Name</th><th style={th}>Phone</th><th style={th}>Airline</th><th style={th}>Designation</th><th style={th}>City</th><th style={th}>Stop</th><th style={th}>Coordinates</th><th style={th}>NFC Card</th><th style={th}>Status</th><th style={{ ...th, textAlign: 'right' }}>Actions</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Airline</th><th>Designation</th><th>City</th><th>Stop</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                     <tbody>
                       {pagedCrews.map(c => (
                         <tr key={c.id}>
-                          <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
-                          <td style={td}><div style={{ fontWeight: 500 }}>{c.name}</div></td>
-                          <td style={td}>
+                          <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
+                          <td><div style={{ fontWeight: 500 }}>{c.name}</div></td>
+                          <td>
                             {c.phone ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span style={{ fontSize: 12 }}>{c.phone}</span>
@@ -1600,11 +1597,11 @@ export default function AirlinesPage() {
                               </div>
                             ) : '—'}
                           </td>
-                          <td style={td}>{c.airlineName}</td>
-                          <td style={td}>{c.designation || '—'}</td>
-                          <td style={td}>{cities.find(ct => ct.id === c.cityId)?.name || '—'}</td>
-                          <td style={td}>{c.stopName ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconMapPin size={13} color="#dc2626" /><span style={{ fontSize: 12 }}>{c.stopName}</span></div> : '—'}</td>
-                          <td style={td}>
+                          <td>{c.airlineName}</td>
+                          <td>{c.designation || '—'}</td>
+                          <td>{cities.find(ct => ct.id === c.cityId)?.name || '—'}</td>
+                          <td>{c.stopName ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconMapPin size={13} color="#dc2626" /><span style={{ fontSize: 12 }}>{c.stopName}</span></div> : '—'}</td>
+                          <td>
                             {c.stopLat && c.stopLng ? (
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>
@@ -1628,20 +1625,20 @@ export default function AirlinesPage() {
                               </div>
                             ) : '—'}
                           </td>
-                          <td style={td}>{c.nfcCardUid ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconNfc size={13} color="#059669" /><code style={{ fontSize: 11 }}>{c.nfcCardUid}</code><button onClick={() => { navigator.clipboard.writeText(c.nfcCardUid!).catch(() => { const el = document.createElement('textarea'); el.value = c.nfcCardUid!; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); }); toast('NFC UID copied'); }} style={{ width: 22, height: 22, borderRadius: 6, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }} title="Copy NFC UID"><IconCopy size={12} color="var(--muted)" /></button></div> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>Not assigned</span>}</td>
-                          <td style={td}><span style={{ fontSize: 11, fontWeight: 500, color: c.status === 'inactive' ? '#dc2626' : '#059669' }}>{c.status === 'inactive' ? 'Inactive' : 'Active'}</span></td>
-                          <td style={{ ...td, textAlign: 'right' }}>
+                          <td>{c.nfcCardUid ? <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}><IconNfc size={13} color="#059669" /><code style={{ fontSize: 11 }}>{c.nfcCardUid}</code><button onClick={() => { navigator.clipboard.writeText(c.nfcCardUid!).catch(() => { const el = document.createElement('textarea'); el.value = c.nfcCardUid!; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el); }); toast('NFC UID copied'); }} style={{ width: 22, height: 22, borderRadius: 6, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center', flexShrink: 0 }} title="Copy NFC UID"><IconCopy size={12} color="var(--muted)" /></button></div> : <span style={{ fontSize: 11, color: 'var(--muted)' }}>Not assigned</span>}</td>
+                          <td><span style={{ fontSize: 11, fontWeight: 500, color: c.status === 'inactive' ? '#dc2626' : '#059669' }}>{c.status === 'inactive' ? 'Inactive' : 'Active'}</span></td>
+                          <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                              <button onClick={() => openCrewView(c)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="View"><IconEye size={14} color="var(--muted)" /></button>
-                              {can('edit') && <button onClick={() => toggleCrewStatus(c)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title={c.status === 'inactive' ? 'Mark Active' : 'Mark Inactive'}>{c.status === 'inactive' ? <IconCircleCheck size={14} color="#059669" /> : <IconBan size={14} color="#f59e0b" />}</button>}
-                              {can('delete') && <button onClick={() => { setDeleteConfirmCrew(c); setDeleteConfirmText(''); }} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="Delete"><IconTrash size={14} color="#dc2626" /></button>}
+                              <button onClick={() => openCrewView(c)} className="tbl-action" title="View"><IconEye size={14} color="var(--muted)" /></button>
+                              {can('edit') && <button onClick={() => toggleCrewStatus(c)} className="tbl-action" title={c.status === 'inactive' ? 'Mark Active' : 'Mark Inactive'}>{c.status === 'inactive' ? <IconCircleCheck size={14} color="#059669" /> : <IconBan size={14} color="#f59e0b" />}</button>}
+                              {can('delete') && <button onClick={() => { setDeleteConfirmCrew(c); setDeleteConfirmText(''); }} className="tbl-action" title="Delete"><IconTrash size={14} color="#dc2626" /></button>}
                             </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableCard>
               )}
               {!allCrewsLoading && filteredCrews.length > CREW_PAGE_SIZE && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14 }}>
@@ -1713,61 +1710,59 @@ export default function AirlinesPage() {
               {tripsListLoading ? <Spinner style={{ height: 300 }} /> : groupedTrips.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No trips found. Crew check-ins will appear here.</div>
               ) : (
-                <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead>
                       <tr>
-                        <th style={th}>Trip ID</th>
-                        <th style={th}>Vehicle</th>
-                        <th style={th}>Airline</th>
-                        <th style={th}>Flight No.</th>
-                        <th style={th}>Crew</th>
-                        <th style={th}>Crew Count</th>
-                        <th style={th}>Origin</th>
-                        <th style={th}>KM</th>
-                        <th style={th}>Date / Time</th>
-                        <th style={th}>Status</th>
-                        <th style={{ ...th, textAlign: 'right' }}>Actions</th>
+                        <th>Trip ID</th>
+                        <th>Vehicle</th>
+                        <th>Airline</th>
+                        <th>Flight No.</th>
+                        <th>Crew</th>
+                        <th>Crew Count</th>
+                        <th>Origin</th>
+                        <th>KM</th>
+                        <th>Date / Time</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {groupedTrips.map(t => (
-                        <tr key={t.group_id}
-                          onMouseEnter={e => (e.currentTarget.style.background = dark ? '#1a1a1a' : '#fafafa')}
-                          onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                          <td style={td}>
+                        <tr key={t.group_id}>
+                          <td>
                             <span style={{ fontWeight: 600, color: 'var(--text)' }}>#{t.display_id}</span>
                           </td>
-                          <td style={td}>
+                          <td>
                             <div style={{ fontWeight: 500 }}>{t.license_plate || `#${t.vehicle_display_id}`}</div>
                             <div style={{ fontSize: 11, color: 'var(--muted)' }}>{[t.make, t.model].filter(Boolean).join(' ') || t.vehicle_name || '—'}</div>
                           </td>
-                          <td style={td}><div style={{ fontSize: 12 }}>{t.airline_name || '—'}</div></td>
-                          <td style={td}><div style={{ fontSize: 12 }}>{t.flight_number || '—'}</div></td>
-                          <td style={td}>
+                          <td><div style={{ fontSize: 12 }}>{t.airline_name || '—'}</div></td>
+                          <td><div style={{ fontSize: 12 }}>{t.flight_number || '—'}</div></td>
+                          <td>
                             <div style={{ fontSize: 12, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={t.crew_names}>{t.crew_names || '—'}</div>
                           </td>
-                          <td style={td}>{t.crew_count}</td>
-                          <td style={td}>
+                          <td>{t.crew_count}</td>
+                          <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                               <IconMapPin size={13} color="#dc2626" />
                               <span style={{ fontSize: 12 }}>{t.origin || '—'}</span>
                             </div>
                           </td>
-                          <td style={td}>{t.km_travelled > 0 ? `${Number(t.km_travelled).toFixed(1)} km` : '—'}</td>
-                          <td style={td}><div style={{ fontSize: 12 }}>{fmtDt(t.checkin_at)}</div></td>
-                          <td style={td}><span style={{ color: t.status === 'in_progress' ? '#f59e0b' : '#059669', fontWeight: 500, fontSize: 12 }}>{t.status === 'in_progress' ? 'In Progress' : 'Completed'}</span></td>
-                          <td style={{ ...td, textAlign: 'right' }}>
+                          <td>{t.km_travelled > 0 ? `${Number(t.km_travelled).toFixed(1)} km` : '—'}</td>
+                          <td><div style={{ fontSize: 12 }}>{fmtDt(t.checkin_at)}</div></td>
+                          <td><span style={{ color: t.status === 'in_progress' ? '#f59e0b' : '#059669', fontWeight: 500, fontSize: 12 }}>{t.status === 'in_progress' ? 'In Progress' : 'Completed'}</span></td>
+                          <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                              <button onClick={() => void openTripDetail(t.group_id)} title="View detail" style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconEye size={14} color="var(--muted)" /></button>
-                              {can('delete') && <button onClick={() => deleteTrip(t.trip_ids)} title="Delete trip" style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconTrash size={14} color="#dc2626" /></button>}
+                              <button onClick={() => void openTripDetail(t.group_id)} title="View detail" className="tbl-action"><IconEye size={14} /></button>
+                              {can('delete') && <button onClick={() => deleteTrip(t.trip_ids)} title="Delete trip" className="tbl-action danger"><IconTrash size={14} /></button>}
                             </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableCard>
               )}
             </div>
           </div>
@@ -1801,43 +1796,41 @@ export default function AirlinesPage() {
                     No airports configured yet. Click "Add Airport" to get started.
                   </div>
                 ) : (
-                  <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                  <TableCard>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                       <thead>
                         <tr>
-                          <th style={th}>ID</th>
-                          <th style={th}>Airport Name</th>
-                          <th style={th}>IATA Code</th>
-                          <th style={th}>City</th>
-                          <th style={th}>Coordinates</th>
-                          <th style={{ ...th, textAlign: 'right' }}>Actions</th>
+                          <th>ID</th>
+                          <th>Airport Name</th>
+                          <th>IATA Code</th>
+                          <th>City</th>
+                          <th>Coordinates</th>
+                          <th style={{ textAlign: 'right' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
                         {airports.map(a => (
-                          <tr key={a.id}
-                            onMouseEnter={e => (e.currentTarget.style.background = dark ? '#1a1a1a' : '#fafafa')}
-                            onMouseLeave={e => (e.currentTarget.style.background = '')}>
-                            <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{a.displayId}</span></td>
-                            <td style={td}><div style={{ fontWeight: 600 }}>{a.name}</div></td>
-                            <td style={td}>{a.iataCode || '—'}</td>
-                            <td style={td}>{cities.find(c => c.id === a.cityId)?.name || '—'}</td>
-                            <td style={td}>
+                          <tr key={a.id}>
+                            <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{a.displayId}</span></td>
+                            <td><div style={{ fontWeight: 600 }}>{a.name}</div></td>
+                            <td>{a.iataCode || '—'}</td>
+                            <td>{cities.find(c => c.id === a.cityId)?.name || '—'}</td>
+                            <td>
                               <span style={{ fontSize: 11, color: 'var(--muted)', fontFamily: 'monospace' }}>
                                 {Number(a.lat).toFixed(5)}, {Number(a.lng).toFixed(5)}
                               </span>
                             </td>
-                            <td style={{ ...td, textAlign: 'right' }}>
+                            <td style={{ textAlign: 'right' }}>
                               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                                {can('edit') && <button onClick={() => openAirportEdit(a)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconPencil size={14} color="var(--muted)" /></button>}
-                                {can('delete') && <button onClick={() => deleteAirport(a)} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconTrash size={14} color="#dc2626" /></button>}
+                                {can('edit') && <button onClick={() => openAirportEdit(a)} className="tbl-action"><IconPencil size={14} /></button>}
+                                {can('delete') && <button onClick={() => deleteAirport(a)} className="tbl-action danger"><IconTrash size={14} /></button>}
                               </div>
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </TableCard>
                 )}
               </div>
             )}
@@ -1940,36 +1933,36 @@ export default function AirlinesPage() {
               {allVehiclesLoading ? <Spinner style={{ height: 300 }} /> : filteredVehicles.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No vehicles assigned to any airline.</div>
               ) : (
-                <div style={{ background: 'var(--card)', borderRadius: 12, overflow: 'hidden', border: `1px solid ${dark ? '#222' : '#f0f0f0'}` }}>
+                <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr><th style={th}>ID</th><th style={th}>Vehicle</th><th style={th}>Make / Model</th><th style={th}>Airline</th><th style={th}>City</th><th style={th}>Type</th><th style={th}>Status</th><th style={th}>Tablet PIN</th><th style={th}>Login Status</th><th style={{ ...th, textAlign: 'right' }}>Actions</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Vehicle</th><th>Make / Model</th><th>Airline</th><th>City</th><th>Type</th><th>Status</th><th>Tablet PIN</th><th>Login Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                     <tbody>
                       {filteredVehicles.map(v => {
                         const isLoggedIn = v.has_active_session === true;
                         return (
                         <tr key={`${v.id}-${v.airlineName}`}>
-                          <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{v.display_id}</span></td>
-                          <td style={td}><div style={{ fontWeight: 600 }}>{v.license_plate || '—'}</div></td>
-                          <td style={td}>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
-                          <td style={td}>{v.airlineName}</td>
-                          <td style={td}>{cities.find(c => c.id === v.city_id)?.name || '—'}</td>
-                          <td style={td}>{v.type}</td>
-                          <td style={td}>{v.lifecycle_status}</td>
-                          <td style={td}>
+                          <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{v.display_id}</span></td>
+                          <td><div style={{ fontWeight: 600 }}>{v.license_plate || '—'}</div></td>
+                          <td>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
+                          <td>{v.airlineName}</td>
+                          <td>{cities.find(c => c.id === v.city_id)?.name || '—'}</td>
+                          <td>{v.type}</td>
+                          <td>{v.lifecycle_status}</td>
+                          <td>
                             {v.has_pin
                               ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#16a34a', fontWeight: 600 }}><IconLock size={12} />Set</span>
                               : <span style={{ fontSize: 11, color: 'var(--muted)' }}>Not set</span>}
                           </td>
-                          <td style={td}>
+                          <td>
                             {isLoggedIn
                               ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#059669', fontWeight: 600 }}><IconCircleCheck size={12} /> Signed In</span>
                               : <span style={{ fontSize: 11, color: 'var(--muted)' }}>{v.last_login_at ? 'Logged out' : 'Never'}</span>}
                           </td>
-                          <td style={{ ...td, textAlign: 'right' }}>
+                          <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
                               {can('edit') && v.airlineId && isLoggedIn && <button onClick={() => forceLogoutVehicle(v.airlineId!, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
-                              {can('edit') && v.airlineId && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: v.airlineId!, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }} title="Set PIN"><IconKey size={14} color="var(--muted)" /></button>}
-                              {can('delete') && <button onClick={() => { const a = airlines.find(al => al.name === v.airlineName); if (a) unassignVehicle(v.id, a.id); }} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, background: dark ? '#1e1e1e' : '#fff', cursor: 'pointer', display: 'grid', placeItems: 'center' }}><IconTrash size={14} color="#dc2626" /></button>}
+                              {can('edit') && v.airlineId && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: v.airlineId!, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
+                              {can('delete') && <button onClick={() => { const a = airlines.find(al => al.name === v.airlineName); if (a) unassignVehicle(v.id, a.id); }} className="tbl-action danger"><IconTrash size={14} /></button>}
                             </div>
                           </td>
                         </tr>
@@ -1977,7 +1970,7 @@ export default function AirlinesPage() {
                       })}
                     </tbody>
                   </table>
-                </div>
+                </TableCard>
               )}
             </div>
           </div>

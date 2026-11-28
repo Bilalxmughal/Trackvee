@@ -7,6 +7,7 @@ import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
 import SkeletonTable from '../components/SkeletonTable';
+import TableCard from '../components/TableCard';
 import DateRangePicker from '../components/DateRangePicker';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import { fmtDateTime } from '../utils/date';
@@ -128,7 +129,7 @@ export default function TelemetryPage() {
   const COLS = ['Time', 'Vehicle', 'Lat / Lng', 'Speed', 'Hdg', 'Alt', 'Sats', 'IGN'];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div>
       {/* ── Top bar (frozen) ── */}
       <PageHeader title="Telemetry" count={rows.length} action={
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -150,7 +151,7 @@ export default function TelemetryPage() {
       } />
 
       {/* ── Filters (frozen) ── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 24px', flexWrap: 'wrap', flexShrink: 0 }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Vehicle / Device…" style={inp}
@@ -174,18 +175,18 @@ export default function TelemetryPage() {
 
       {/* ── Scrollable table ── */}
       {loading ? <SkeletonTable cols={9} /> : (
-        <div className="tbl-wrap page-table" style={{ flex: 1, minHeight: 0 }}>
+        <TableCard>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
-              <tr style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--card-bg, #fff)', borderBottom: '1px solid var(--border)' }}>
+              <tr style={{ position: 'sticky', top: 0, zIndex: 2 }}>
                 {COLS.map(h => (
-                  <th key={h} style={{ padding: '10px 16px', textAlign: 'left', color: '#aaa', fontWeight: 500, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.4, whiteSpace: 'nowrap' }}>{h}</th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {paged.map(t => (
-                <tr key={t.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${t.ignition ? '#22c55e' : '#e5e7eb'}` }}>
+                <tr key={t.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                   <td style={{ padding: '9px 16px', color: 'var(--muted)', whiteSpace: 'nowrap', fontSize: 12 }}>{fmtDateTime(t.timestamp)}</td>
                   <td style={{ padding: '9px 16px', fontSize: 12, fontWeight: 600 }}>{devicePlateMap.get(t.deviceId) ?? <span style={{ fontFamily: 'monospace', fontSize: 10, color: 'var(--muted)' }}>{t.deviceId.slice(0, 8)}…</span>}</td>
                   <td style={{ padding: '9px 16px', fontVariantNumeric: 'tabular-nums', fontSize: 12 }}>{t.latitude.toFixed(5)}, {t.longitude.toFixed(5)}</td>
@@ -201,7 +202,7 @@ export default function TelemetryPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </TableCard>
       )}
 
       {/* ── Pagination bar (frozen at bottom) ── */}

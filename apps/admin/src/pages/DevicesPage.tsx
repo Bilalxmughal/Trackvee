@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
 import { IconPlus, IconSearch, IconEdit, IconTrash, IconDownload, IconUpload, IconFileImport, IconArrowsExchange, IconMessage, IconCopy, IconCheck, IconX as IconXMark } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { format } from 'date-fns';
 import api from '../api/client';
@@ -319,20 +321,18 @@ export default function DevicesPage() {
           <button onClick={() => { setImportModal(true); setImportResult(null); setImportText(''); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text)', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconFileImport size={13} /> Bulk Import
           </button>
-          <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Export
-          </button>
+          <ExportButton onClick={exportCSV} />
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add Device
           </button>
         </div>
       } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(150px, 1fr))', gap: 12, padding: '14px 24px', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(150px, 1fr))', gap: 12, padding: '14px 24px' }}>
         {summaryCards.map(card => <div key={card.label} style={{ padding: '14px 16px', background: 'var(--bg2)', borderLeft: `3px solid ${card.color}` }}><div style={{ fontSize: 11, color: 'var(--muted)' }}>{card.label}</div><div style={{ marginTop: 5, fontSize: 22, fontWeight: 700, color: card.color }}>{card.value}</div></div>)}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search IMEI, device, or plate…" style={inp}
@@ -349,12 +349,12 @@ export default function DevicesPage() {
       </div>
 
       {loading ? <SkeletonTable cols={8} /> : (
-        <div className="tbl-wrap page-table">
+        <TableCard>
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)' }}>
+            <tr>
               {['ID', 'IMEI', 'Device', 'SIM', 'Assignment', 'Vehicle', 'Client', 'Connection', 'Last Seen', 'Added', ''].map(h => (
-                <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                <th key={h}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -363,7 +363,7 @@ export default function DevicesPage() {
               const online = d.lastSeenAt && Date.now() - new Date(d.lastSeenAt).getTime() < 5 * 60 * 1000;
               const borderColor = online ? '#16a34a' : d.vehicleId ? '#dc2626' : '#9ca3af';
               return (
-                <tr key={d.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${borderColor}` }}>
+                <tr key={d.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                   <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{d.displayId}</td>
                   <td style={{ padding: '10px 14px', fontFamily: 'monospace', fontSize: 11 }}>{d.imei}</td>
                   <td style={{ padding: '10px 14px' }}>{d.name ?? '—'}</td>
@@ -378,14 +378,10 @@ export default function DevicesPage() {
                   <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(d.createdAt)}</td>
                   <td style={{ padding: '10px 14px' }}>
                     <div style={{ display: 'flex', gap: 4 }}>
-                      <button onClick={() => openEdit(d)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                      {d.inventoryStatus === 'assigned' && <button onClick={() => { void openSwap(d); }} title="Swap device to another vehicle" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#2563eb')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconArrowsExchange size={14} /></button>}
-                      {d.simNumber && <button onClick={() => setSmsDevice(d)} title="Send SMS command" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#7c3aed')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconMessage size={14} /></button>}
-                      <button onClick={() => setDeleting(d)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                        onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                      <button onClick={() => openEdit(d)} className="tbl-action"><IconEdit size={14} /></button>
+                      {d.inventoryStatus === 'assigned' && <button onClick={() => { void openSwap(d); }} title="Swap device to another vehicle" className="tbl-action"><IconArrowsExchange size={14} /></button>}
+                      {d.simNumber && <button onClick={() => setSmsDevice(d)} title="Send SMS command" className="tbl-action"><IconMessage size={14} /></button>}
+                      <button onClick={() => setDeleting(d)} className="tbl-action danger"><IconTrash size={14} /></button>
                     </div>
                   </td>
                 </tr>
@@ -394,7 +390,7 @@ export default function DevicesPage() {
             {!filtered.length && <tr><td colSpan={11} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No devices found</td></tr>}
           </tbody>
         </table>
-        </div>
+        </TableCard>
       )}
       {!loading && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filtered.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
 

@@ -1,6 +1,7 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { IconArrowLeft, IconUser, IconMail, IconPhone, IconMapPin, IconCalendar, IconEdit, IconCar, IconCpu } from '@tabler/icons-react';
+import TableCard from '../components/TableCard';
 import api from '../api/client';
 import { fmtDate } from '../utils/date';
 import { useCityFilter } from '../contexts/CityFilterContext';
@@ -168,11 +169,11 @@ export default function CustomerDetailPage() {
           {myVehicles.length === 0 ? (
             <div style={{ padding: '48px 20px', textAlign: 'center', color: '#ccc', fontSize: 13 }}>No vehicles assigned to this customer.</div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <TableCard><table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
                   {['ID', 'License Plate', 'Make / Model', 'Year', 'Device IMEI', 'Status'].map(h => (
-                    <th key={h} style={{ padding: '9px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid var(--border2)' }}>{h}</th>
+                    <th key={h}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -180,7 +181,7 @@ export default function CustomerDetailPage() {
                 {myVehicles.map(v => {
                   const dev = deviceMap.get(v.id);
                   return (
-                    <tr key={v.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${v.isActive ? '#22c55e' : '#e5e7eb'}` }}>
+                    <tr key={v.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                       <td style={{ padding: '10px 14px', color: 'var(--muted)', fontSize: 12 }}>{v.displayId}</td>
                       <td style={{ padding: '10px 14px', fontWeight: 500, fontSize: 13 }}>{v.licensePlate ?? '—'}</td>
                       <td style={{ padding: '10px 14px', color: 'var(--text2)', fontSize: 12 }}>{[v.make, v.model].filter(Boolean).join(' ') || '—'}</td>
@@ -191,7 +192,7 @@ export default function CustomerDetailPage() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></TableCard>
           )}
         </div>
       </div>

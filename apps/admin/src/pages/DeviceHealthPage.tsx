@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconCpu, IconRefresh, IconSearch, IconDownload } from '@tabler/icons-react';
+import TableCard from '../components/TableCard';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import TablePagination, { useTablePagination } from '../components/TablePagination';
@@ -145,15 +146,15 @@ export default function DeviceHealthPage() {
         </div>
 
         {error && <div role="alert" style={{ padding: 12, marginBottom: 10, borderLeft: '3px solid #dc2626', background: 'rgba(220,38,38,0.06)', color: '#b91c1c', fontSize: 12 }}>{error}</div>}
-        <div className="tbl-wrap">
+        <TableCard>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-            <thead><tr style={{ borderBottom: '1px solid var(--border)' }}>
-              {['Vehicle / Device', 'Connection', 'GPS', 'GSM', 'Power / Voltage', 'Last packet', 'Health issues'].map(label => <th key={label} style={{ textAlign: 'left', padding: '10px 12px', color: '#9ca3af', fontSize: 10, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{label}</th>)}
+            <thead><tr>
+              {['Vehicle / Device', 'Connection', 'GPS', 'GSM', 'Power / Voltage', 'Last packet', 'Health issues'].map(label => <th key={label}>{label}</th>)}
             </tr></thead>
             <tbody>
               {loading ? <tr><td colSpan={7} style={{ padding: 28, textAlign: 'center', color: '#9ca3af' }}>Loading device health…</td></tr>
                 : filtered.length === 0 ? <tr><td colSpan={7} style={{ padding: 36, textAlign: 'center', color: '#9ca3af' }}>{rows.length ? 'No devices match these filters' : 'No devices found'}</td></tr>
-                : pagination.pagedItems.map(row => <tr key={row.deviceId} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${CONNECTION_COLOR[row.connection]}` }}>
+                : pagination.pagedItems.map(row => <tr key={row.deviceId} style={{ borderBottom: '1px solid var(--border2)' }}>
                   <td style={{ padding: '10px 12px', minWidth: 170 }}>
                     <div style={{ color: 'var(--text)', fontWeight: 600 }}>{row.vehicle?.licensePlate || row.vehicle?.name || (row.vehicle ? `Vehicle #${row.vehicle.displayId}` : 'Unassigned')}</div>
                     <div style={{ ...muted, marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>{row.deviceName ? `${row.deviceName} · ` : ''}{row.imei}</div>
@@ -167,7 +168,7 @@ export default function DeviceHealthPage() {
                 </tr>)}
             </tbody>
           </table>
-        </div>
+        </TableCard>
         {!loading && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filtered.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, paddingTop: 12, ...muted }}><IconCpu size={14} /> Online ≤ 2 min · Delayed 2–10 min · Offline &gt; 10 min</div>
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import * as Print from 'expo-print';
@@ -63,12 +63,21 @@ export default function VehiclesScreen() {
   const s = useMemo(() => makeStyles(t), [t]);
   const statusColor = useMemo(() => ({ moving: t.moving, idle: t.idle, parked: t.secondary, offline: t.offline }), [t]);
 
-  const sections = useMemo(() => {
+  const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = items.filter(item => {
-      const text = `${item.vehicle?.licensePlate ?? ''} ${item.vehicle?.displayId ?? ''} ${item.vehicle?.name ?? ''} ${item.vehicle?.make ?? ''} ${item.vehicle?.model ?? ''}`.toLowerCase();
-      return text.includes(q) && (filter === 'all' || getFleetStatus(item.point) === filter);
-    });
+    return items.filter(item =>
+      [item.vehicle?.licensePlate, item.vehicle?.displayId, item.vehicle?.name, item.vehicle?.make, item.vehicle?.model]
+        .join(' ').toLowerCase().includes(q));
+  }, [items, query]);
+
+  const totals = useMemo(() => {
+    const counts = { all: matches.length, moving: 0, idle: 0, parked: 0, offline: 0 };
+    for (const item of matches) counts[getFleetStatus(item.point)]++;
+    return counts;
+  }, [matches]);
+
+  const sections = useMemo(() => {
+    const filtered = filter === 'all' ? matches : matches.filter(item => getFleetStatus(item.point) === filter);
     const assigned = new Set<string>();
     const output: ListRow[] = [];
     for (const group of groups) {
@@ -84,7 +93,7 @@ export default function VehiclesScreen() {
       if (!collapsedListGroups['group-other']) ungrouped.forEach(item => output.push({ kind: 'vehicle', key: item.device.imei, item }));
     }
     return output;
-  }, [items, groups, query, filter, collapsedListGroups]);
+  }, [matches, groups, filter, collapsedListGroups]);
 
   const groupsTabData = useMemo(() => {
     const q = groupSearch.trim().toLowerCase();
@@ -220,36 +229,51 @@ export default function VehiclesScreen() {
     const signal = point?.gsmSignal;
     const gpsValid = point?.gpsValid;
     const sats = point?.satellites ?? 0;
-    const accentColor = ignition === true ? '#16a34a' : statusColor[status];
-    const ignBg = ignition === true ? '#dcfce7' : ignition === false ? '#fee2e2' : t.chipBg;
-    const ignClr = ignition === true ? '#16a34a' : ignition === false ? '#dc2626' : t.muted;
-    const gpsBg = !gpsValid ? t.chipBg : sats >= 6 ? '#dcfce7' : sats >= 3 ? '#fef3c7' : '#fee2e2';
-    const gpsClr = !gpsValid ? t.muted : sats >= 6 ? '#16a34a' : sats >= 3 ? '#d97706' : '#dc2626';
-    const batBg = voltage == null ? t.chipBg : voltage > 12 ? '#dcfce7' : voltage > 11 ? '#fef3c7' : '#fee2e2';
-    const batClr = voltage == null ? t.muted : voltage > 12 ? '#16a34a' : voltage > 11 ? '#d97706' : '#dc2626';
-    const sigBg = signal == null ? t.chipBg : signal >= 60 ? '#dcfce7' : signal >= 30 ? '#fef3c7' : '#fee2e2';
-    const sigClr = signal == null ? t.muted : signal >= 60 ? '#16a34a' : signal >= 30 ? '#d97706' : '#dc2626';
+    const accentColor = statusColor[status];
+    const isOffline = status === 'offline';
     return (
-      <View style={[s.card, { backgroundColor: t.card, borderBottomColor: t.cardBorder }]}>
-        <View style={[s.cardAccent, { backgroundColor: accentColor }]} />
+      <View style={[s.card, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
+        <View style={s.cardGloss} />
         <Pressable onPress={() => go(item, 'detail')} style={s.cardBody} accessibilityRole="button" accessibilityLabel={`Open ${plate}`}>
-          <View style={s.cardTop}>
-            <View style={s.cardTopLeft}>
+
+          {/* Main info */}
+          <View style={s.cardMain}>
+            <View style={s.cardLeft}>
               <Text numberOfLines={1} style={[s.plate, { color: t.ink }]}>{plate}</Text>
-              <Text numberOfLines={1} style={[s.vehicleName, { color: t.secondary }]}>{displayVehicleName(item.vehicle)}</Text>
+              <Text numberOfLines={1} style={[s.vehicleName, { color: t.secondary }]}>{displayVehicleName(item.vehicle) ?? '—'}</Text>
+              <View style={s.statusRow}>
+                <View style={[s.sDot, { backgroundColor: accentColor }]} />
+                <Text style={[s.statusText, { color: accentColor }]}>{status}</Text>
+                <Text style={[s.ageSep, { color: t.muted }]}>·</Text>
+                <Text style={[s.ageText, { color: t.muted }]}>{ageLabel(point?.timestamp)}</Text>
+              </View>
             </View>
-            <Text style={[s.speedText, { color: t.secondary }]}>{status === 'offline' ? 'Offline' : `${Math.round(point?.speedKmh ?? 0)} km/h`}</Text>
+            <View style={s.cardSpeedBlock}>
+              <Text style={[s.speedVal, { color: isOffline ? t.muted : t.ink }]}>
+                {isOffline ? '—' : Math.round(point?.speedKmh ?? 0)}
+              </Text>
+              <Text style={[s.speedUnit, { color: t.muted }]}>km/h</Text>
+            </View>
           </View>
-          <View style={s.cardChips}>
-            <View style={s.chip}><TablerIcon name="power" size={12} color={ignClr} /><Text style={[s.chipText, { color: ignClr }]}>{ignition === true ? 'ON' : ignition === false ? 'OFF' : '—'}</Text></View>
-            <View style={s.chip}><TablerIcon name="map-pin" size={12} color={gpsClr} /><Text style={[s.chipText, { color: gpsClr }]}>{sats} sat</Text></View>
-            <View style={s.chip}><TablerIcon name="battery" size={12} color={batClr} /><Text style={[s.chipText, { color: batClr }]}>{voltage != null ? `${voltage.toFixed(1)}V` : '—'}</Text></View>
-            <View style={s.chip}><TablerIcon name="signal" size={12} color={sigClr} /><Text style={[s.chipText, { color: sigClr }]}>{signal == null ? '—' : `${signal}%`}</Text></View>
-            <Text style={[s.updatedText, { color: t.muted }]}>{ageLabel(point?.timestamp)}</Text>
+
+          {/* Stats row — flat, no backgrounds */}
+          <View style={[s.statsRow, { borderTopColor: t.border2 }]}>
+            <TablerIcon name="power" size={12} color={ignition === true ? '#16a34a' : t.muted} />
+            <Text style={[s.statText, { color: ignition === true ? '#16a34a' : t.muted }]}>{ignition === true ? 'ON' : 'OFF'}</Text>
+            <View style={[s.statDiv, { backgroundColor: t.border }]} />
+            <TablerIcon name="map-pin" size={12} color={t.secondary} />
+            <Text style={[s.statText, { color: t.secondary }]}>{gpsValid ? `${sats} sat` : '— sat'}</Text>
+            <View style={[s.statDiv, { backgroundColor: t.border }]} />
+            <TablerIcon name="battery" size={12} color={t.secondary} />
+            <Text style={[s.statText, { color: t.secondary }]}>{voltage != null ? `${voltage.toFixed(1)}V` : '—'}</Text>
+            <View style={[s.statDiv, { backgroundColor: t.border }]} />
+            <TablerIcon name="signal" size={12} color={t.secondary} />
+            <Text style={[s.statText, { color: t.secondary }]}>{signal != null ? `${signal}%` : '—'}</Text>
           </View>
+
         </Pressable>
         <Pressable onPress={() => setMenuImei(item.device.imei)} style={s.cardMenu} accessibilityLabel={`Actions for ${plate}`}>
-          <TablerIcon name="more-vertical" size={18} color={t.red} />
+          <TablerIcon name="more-vertical" size={18} color={t.secondary} />
         </Pressable>
       </View>
     );
@@ -280,9 +304,6 @@ export default function VehiclesScreen() {
     <View style={[s.header, { backgroundColor: t.bg }]}>
       <Text style={[s.title, { color: t.ink }]}>Vehicles</Text>
       <View style={s.headerRight}>
-        <Pressable onPress={() => void exportPDF()} style={s.iconBtn} accessibilityLabel="Export vehicle list as PDF">
-          <TablerIcon name="file-download" size={18} color={t.ink} />
-        </Pressable>
         {canDo('vehicles', 'add') && <Pressable onPress={openNewGroup} style={s.addGroup} accessibilityRole="button" accessibilityLabel="Create vehicle group">
           <TablerIcon name="plus" size={17} color={t.red} />
           <Text style={[s.addGroupText, { color: t.red }]}>Group</Text>
@@ -293,7 +314,7 @@ export default function VehiclesScreen() {
     <View style={[s.tabs, { backgroundColor: t.bg, borderBottomColor: t.border }]}>
       <Pressable onPress={() => setViewTab('list')} style={[s.tab, viewTab === 'list' && s.tabActive]}>
         <TablerIcon name="list" size={14} color={viewTab === 'list' ? t.red : t.secondary} />
-        <Text style={[s.tabText, { color: viewTab === 'list' ? t.red : t.secondary }, viewTab === 'list' && s.tabTextActive]}>All Vehicles</Text>
+        <Text style={[s.tabText, { color: viewTab === 'list' ? t.red : t.secondary }, viewTab === 'list' && s.tabTextActive]}>All vehicles</Text>
         {items.length > 0 && <View style={[s.tabBadge, { backgroundColor: viewTab === 'list' ? `${t.red}18` : t.chipBg }]}><Text style={[s.tabBadgeText, { color: viewTab === 'list' ? t.red : t.secondary }]}>{items.length}</Text></View>}
       </Pressable>
       <Pressable onPress={() => setViewTab('groups')} style={[s.tab, viewTab === 'groups' && s.tabActive]}>
@@ -306,11 +327,12 @@ export default function VehiclesScreen() {
     {viewTab === 'list' && <>
       <View style={[s.search, { backgroundColor: t.inputBg }]}>
         <TablerIcon name="search" size={16} color={t.secondary} />
-        <TextInput value={query} onChangeText={setQuery} placeholder="Search vehicle or plate..." placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]} accessibilityLabel="Search vehicles" />
+        <TextInput value={query} onChangeText={setQuery} placeholder="Search plate, make or model" placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]} accessibilityLabel="Search vehicles" />
       </View>
       <View style={[s.filters, { backgroundColor: t.bg, borderBottomColor: t.border }]}>
         {(['all', 'moving', 'idle', 'parked', 'offline'] as Filter[]).map(value => (
-          <Pressable key={value} onPress={() => setFilter(value)} style={[s.filter, filter === value && { borderBottomColor: t.red }]}>
+          <Pressable key={value} onPress={() => setFilter(value)} accessibilityRole="button" accessibilityState={{ selected: filter === value }} style={[s.filter, filter === value && s.filterSelected]}>
+            <Text style={[s.filterCount, { color: filter === value ? t.red : t.ink }]}>{totals[value]}</Text>
             <Text style={[s.filterText, { color: filter === value ? t.red : t.secondary }, filter === value && s.filterTextActive]}>{value[0]!.toUpperCase() + value.slice(1)}</Text>
           </Pressable>
         ))}
@@ -325,14 +347,13 @@ export default function VehiclesScreen() {
           if (row.kind === 'group') {
             const collapsed = !!collapsedListGroups[row.key];
             return (
-              <Pressable onPress={() => setCollapsedListGroups(prev => ({ ...prev, [row.key]: !collapsed }))} style={[s.groupHeader, { backgroundColor: t.bg2 }]}>
+              <Pressable onPress={() => setCollapsedListGroups(prev => ({ ...prev, [row.key]: !collapsed }))} style={[s.groupHeader, { borderBottomColor: t.border }]}>
                 <View style={s.groupHeaderLeft}>
-                  <TablerIcon name="folder" size={14} color={t.red} />
-                  <Text style={[s.groupTitle, { color: t.ink }]}>{row.title}</Text>
+                  <Text style={[s.groupTitle, { color: t.secondary }]}>{row.title}</Text>
                   <View style={[s.groupCountBadge, { backgroundColor: t.chipBg }]}><Text style={[s.groupCountText, { color: t.secondary }]}>{row.count}</Text></View>
                 </View>
                 <View style={{ transform: [{ rotate: collapsed ? '-90deg' : '0deg' }] }}>
-                  <TablerIcon name="down" size={14} color={t.secondary} />
+                  <TablerIcon name="down" size={13} color={t.muted} />
                 </View>
               </Pressable>
             );
@@ -504,14 +525,14 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     container: { flex: 1 },
     header: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     headerRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    title: { fontSize: 22, fontWeight: '700' },
+    title: { fontSize: 32, letterSpacing: -1.2, fontWeight: '700' },
     count: { fontSize: 11 },
     iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
     addGroup: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     addGroupText: { fontSize: 12, fontWeight: '600' },
 
-    tabs: { flexDirection: 'row', borderBottomWidth: 1 },
-    tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+    tabs: { flexDirection: 'row', paddingHorizontal: 18, gap: 20, borderBottomWidth: StyleSheet.hairlineWidth },
+    tab: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderBottomWidth: 2, borderBottomColor: 'transparent' },
     tabActive: { borderBottomColor: t.red },
     tabText: { fontSize: 12, fontWeight: '600' },
     tabTextActive: { fontWeight: '700' },
@@ -521,34 +542,58 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     search: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginTop: 10, marginBottom: 6, paddingHorizontal: 11, height: 40, borderRadius: 8 },
     searchInput: { flex: 1, fontSize: 13, padding: 0 },
 
-    filters: { height: 38, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'stretch', borderBottomWidth: 1, paddingHorizontal: 8 },
-    filter: { minWidth: 48, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-    filterText: { fontSize: 10 },
+    filters: { flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+    filter: { flex: 1, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 3 },
+    filterSelected: { borderBottomWidth: 2, borderBottomColor: t.red },
+    filterCount: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+    filterText: { fontSize: 10, letterSpacing: 0.2 },
     filterTextActive: { fontWeight: '700' },
 
-    listContent: { paddingBottom: 20 },
+    listContent: { paddingBottom: 24 },
 
-    groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, marginTop: 6 },
-    groupHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    groupTitle: { fontSize: 12, fontWeight: '700' },
+    groupHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 20, paddingBottom: 6, borderBottomWidth: 0 },
+    groupHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+    groupTitle: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 },
     groupCountBadge: { borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
     groupCountText: { fontSize: 10, fontWeight: '700' },
 
-    card: { flexDirection: 'row', alignItems: 'stretch', borderBottomWidth: 1 },
-    cardAccent: { width: 3 },
-    cardBody: { flex: 1, paddingVertical: 11, paddingLeft: 11, paddingRight: 4 },
-    cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
-    cardTopLeft: { flex: 1, minWidth: 0 },
-    plate: { fontSize: 14, fontWeight: '700' },
-    vehicleName: { fontSize: 11, marginTop: 2 },
-    speedText: { fontSize: 11, fontWeight: '600', marginLeft: 8 },
-    cardChips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
-    chip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4, paddingVertical: 2 },
-    chipText: { fontSize: 10, fontWeight: '600' },
-    updatedText: { fontSize: 9, marginLeft: 'auto' },
-    cardMenu: { width: 36, alignItems: 'center', justifyContent: 'center' },
+    card: {
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      marginHorizontal: 14,
+      marginTop: 10,
+      borderRadius: 16,
+      borderWidth: 1,
+      overflow: 'hidden',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.13,
+      shadowRadius: 16,
+      elevation: 5,
+    },
+    cardGloss: {
+      position: 'absolute', top: 0, left: 0, right: 0, height: 48,
+      backgroundColor: 'rgba(255,255,255,0.14)',
+      borderTopLeftRadius: 16, borderTopRightRadius: 16,
+    },
+    cardBody: { flex: 1, paddingTop: 16, paddingBottom: 15, paddingLeft: 16, paddingRight: 4 },
+    cardMain: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 14 },
+    cardLeft: { flex: 1, minWidth: 0 },
+    plate: { fontSize: 21, letterSpacing: 0.4, fontWeight: '800', marginBottom: 3 },
+    vehicleName: { fontSize: 12, marginBottom: 8 },
+    statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    statusText: { fontSize: 11, fontWeight: '600', textTransform: 'capitalize' },
+    ageSep: { fontSize: 12, opacity: 0.5 },
+    ageText: { fontSize: 11 },
+    cardSpeedBlock: { alignItems: 'flex-end', paddingTop: 2, minWidth: 56 },
+    speedVal: { fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'], lineHeight: 36 },
+    speedUnit: { fontSize: 11, textAlign: 'right', marginTop: 1 },
+    statsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12 },
+    statText: { fontSize: 11, fontWeight: '600' },
+    statDiv: { width: 1, height: 13 },
+    cardMenu: { width: 44, alignItems: 'center', justifyContent: 'center' },
 
-    groupVehicleRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingRight: 4 },
+    groupVehicleRow: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, paddingRight: 4 },
     groupVehicleAccent: { width: 3, alignSelf: 'stretch' },
     groupVehicleBody: { flex: 1, paddingVertical: 11, paddingLeft: 11, paddingRight: 4 },
     groupVehicleSpeed: { fontSize: 11, fontWeight: '600' },
