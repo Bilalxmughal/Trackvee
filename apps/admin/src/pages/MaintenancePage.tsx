@@ -7,8 +7,8 @@ import api from '../api/client';
 import { useToast } from '../contexts/ToastContext';
 import PageHeader from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
-import { canPerformAction } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 
 interface Org { id: string; name: string; }
 interface Vehicle { id: string; displayId: number; name: string; licensePlate: string | null; make: string | null; model: string | null; organizationId: string | null; }
@@ -32,7 +32,8 @@ export default function MaintenancePage() {
   const { toast } = useToast();
   const { user } = useAuth();
   const role = (user?.role ?? 'viewer') as UserRole;
-  const can = (action: 'view'|'add'|'edit'|'delete') => canPerformAction(role, 'maintenance', action);
+  const { can: canPermission } = useInternalRolePerms();
+  const can = (action: 'view'|'add'|'edit'|'delete') => canPermission(role, 'maintenance', action);
   const [orgs, setOrgs] = useState<Org[]>([]); const [vehicles, setVehicles] = useState<Vehicle[]>([]); const [groups, setGroups] = useState<VehicleGroup[]>([]); const [rows, setRows] = useState<Row[]>([]);
   const [orgId, setOrgId] = useState(''); const [filter, setFilter] = useState('all'); const [form, setForm] = useState<Form | null>(null); const [editing, setEditing] = useState<string | null>(null); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState('');
   useEffect(() => { api.get<Org[]>('/organizations').then(r => { setOrgs(r.data); if (r.data[0]) setOrgId(r.data[0].id); }).catch(() => setError('Organizations could not be loaded.')); }, []);

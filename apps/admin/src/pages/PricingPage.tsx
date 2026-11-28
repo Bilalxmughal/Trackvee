@@ -3,8 +3,8 @@ import { IconPlus, IconTrash, IconCheck, IconDeviceFloppy, IconPencil, IconX } f
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
-import { canPerformAction } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import api from '../api/client';
 
 interface GlobalPricing {
@@ -38,7 +38,8 @@ export default function PricingPage() {
   const { dark } = useTheme();
   const { user } = useAuth();
   const role = (user?.role ?? 'viewer') as UserRole;
-  const canEdit = canPerformAction(role, 'financial-pricing', 'edit');
+  const { can } = useInternalRolePerms();
+  const canEdit = can(role, 'financial-pricing', 'edit');
 
   const [pricing, setPricing] = useState<GlobalPricing>(DEFAULTS);
   const [draft, setDraft] = useState<GlobalPricing>(DEFAULTS);

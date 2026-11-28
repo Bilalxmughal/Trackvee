@@ -19,9 +19,12 @@
 
 ## 2026-11-29
 
+### Added
+- [Admin/API] Add persistent internal role permissions for all sidebar pages, nested airline/settings/report pages, global map features, CRUD actions, imports/exports, device assignments, commands, and force sign-out. Admin and Super Admin retain locked full access; migration 055 is required before API deployment.
+
 ### Fixed
 - [API/Admin] Protect Super Admin accounts from user CRUD and force sign-out, restrict internal user mutations to Admin/Super Admin, and give Admin the same role-management scope as Super Admin except for the locked Super Admin role.
-- [Admin] Restore Admin and Super Admin access to adjust Trackvee role defaults while keeping Super Admin itself locked; mark internal changes as session-only because persistence is not implemented.
+- [Admin/API] Enforce saved internal role grants in navigation, page routes, selected CRUD controls, and API requests while keeping Admin and Super Admin full-access and immutable in role configuration.
 
 ## 2026-10-07
 

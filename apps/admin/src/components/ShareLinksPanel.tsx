@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
+import { ORG_ROLES } from '../config/roles';
+import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 
 interface ScheduleSlot { start: string; end: string; }
 interface ShareLink {
@@ -38,9 +42,17 @@ function isExpired(expiresAt: string | null) {
 type FormState = { name: string; imei: string; expiresAt: string; schedules: ScheduleSlot[] };
 
 export default function ShareLinksPanel({ dark, onClose, vehicles, preselectedImei }: Props) {
+  const { user } = useAuth();
+  const { can } = useInternalRolePerms();
+  const { canOrgDo } = useOrgRolePerms();
+  const role = user?.role ?? '';
+  const isOrgRole = ORG_ROLES.includes(role as (typeof ORG_ROLES)[number]);
+  const canCreate = isOrgRole ? canOrgDo(role, 'map', 'view') : can(role, 'vehicles.live-share', 'add');
+  const canEdit = isOrgRole ? canOrgDo(role, 'map', 'view') : can(role, 'vehicles.live-share', 'edit');
+  const canDelete = isOrgRole ? canOrgDo(role, 'map', 'view') : can(role, 'vehicles.live-share', 'delete');
   const [links, setLinks] = useState<ShareLink[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(!!preselectedImei);
+  const [showForm, setShowForm] = useState(!!preselectedImei && canCreate);
   const [editLink, setEditLink] = useState<ShareLink | null>(null);
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -103,6 +115,7 @@ export default function ShareLinksPanel({ dark, onClose, vehicles, preselectedIm
   const removeSlot = (i: number) => setForm(f => ({ ...f, schedules: f.schedules.filter((_, j) => j !== i) }));
 
   const save = async () => {
+    if (editLink ? !canEdit : !canCreate) return;
     if (!form.name.trim()) { setErr('Name is required'); return; }
     if (!form.imei) { setErr('Vehicle is required'); return; }
     for (const s of form.schedules) {
@@ -161,10 +174,10 @@ export default function ShareLinksPanel({ dark, onClose, vehicles, preselectedIm
           <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
         </svg>
         <span style={{ fontWeight: 700, fontSize: 14, color: text, flex: 1 }}>Share Live Location</span>
-        <button onClick={() => openCreate()} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 11px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+        {canCreate && <button onClick={() => openCreate()} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 11px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           New Link
-        </button>
+        </button>}
         <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: muted, display: 'flex', padding: 4 }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -262,9 +275,9 @@ export default function ShareLinksPanel({ dark, onClose, vehicles, preselectedIm
             {err && <div style={{ fontSize: 11.5, color: '#dc2626' }}>{err}</div>}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <button onClick={() => setShowForm(false)} style={{ padding: '6px 14px', borderRadius: 6, border: `1px solid ${inputBorder}`, background: 'transparent', color: muted, fontSize: 12, cursor: 'pointer' }}>Cancel</button>
-              <button onClick={save} disabled={saving} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
+              {(editLink ? canEdit : canCreate) && <button onClick={save} disabled={saving} style={{ padding: '6px 14px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1 }}>
                 {saving ? 'Saving…' : editLink ? 'Save Changes' : 'Create Link'}
-              </button>
+              </button>}
             </div>
           </div>
         </div>
@@ -325,14 +338,14 @@ export default function ShareLinksPanel({ dark, onClose, vehicles, preselectedIm
                         ? <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="20 6 9 17 4 12"/></svg> Copied</>
                         : <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy</>}
                     </button>
-                    <button onClick={() => openEdit(lnk)} title="Edit"
+                    {canEdit && <button onClick={() => openEdit(lnk)} title="Edit"
                       style={{ padding: '4px 6px', borderRadius: 5, border: `1px solid ${border}`, background: dark ? '#222' : '#fff', color: muted, cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                    </button>
-                    <button onClick={() => setDeleteId(lnk.id)} title="Delete"
+                    </button>}
+                    {canDelete && <button onClick={() => setDeleteId(lnk.id)} title="Delete"
                       style={{ padding: '4px 6px', borderRadius: 5, border: `1px solid ${border}`, background: dark ? '#222' : '#fff', color: '#dc2626', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </div>

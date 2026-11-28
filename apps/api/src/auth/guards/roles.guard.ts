@@ -1,6 +1,7 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@yotrack/types';
+import { INTERNAL_STAFF_ROLES, type InternalStaffRole } from '@yotrack/types';
 
 export const ROLES_KEY = 'roles';
 
@@ -15,6 +16,9 @@ export class RolesGuard implements CanActivate {
     ]);
     if (!required || required.length === 0) return true;
     const { user } = context.switchToHttp().getRequest();
+    // Internal staff permissions are enforced by InternalRolePermissionInterceptor.
+    // Keep these legacy role decorators as a client-role boundary only.
+    if (INTERNAL_STAFF_ROLES.includes(user?.role as InternalStaffRole)) return true;
     return required.includes(user?.role);
   }
 }

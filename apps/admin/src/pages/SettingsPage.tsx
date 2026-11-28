@@ -4,7 +4,6 @@ import { IconPlus, IconEdit, IconTrash, IconMapPin, IconBellRinging, IconWorld, 
 import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';
-import { canAccessPage } from '../config/roles';
 import { fmtDate } from '../utils/date';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
@@ -17,6 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import NotificationSoundsPage from './NotificationSoundsPage';
 import WebsiteSettingsPanel from './WebsiteSettingsPanel';
 import AppSettingsPanel from './AppSettingsPanel';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 
 interface City { id: string; displayId: number; name: string; province: string | null; isActive: boolean; createdAt: string; }
 
@@ -29,11 +29,21 @@ export default function SettingsPage() {
   const { user } = useAuth();
   const location = useLocation();
   const role = (user?.role ?? 'viewer') as UserRole;
-  const canViewCities = canAccessPage(role, 'settings');
-  const canViewSounds = canAccessPage(role, 'notification-sounds');
-  const [activeTab, setActiveTab] = useState<Tab>(() =>
-    location.pathname.endsWith('/notifications') || (!canViewCities && canViewSounds) ? 'notifications' : 'cities'
-  );
+  const { can } = useInternalRolePerms();
+  const canViewCities = can(role, 'settings.cities', 'view');
+  const canViewSounds = can(role, 'notification-sounds', 'view');
+  const canViewWebsite = can(role, 'settings.website', 'view');
+  const canViewApp = can(role, 'settings.app', 'view');
+  const canAddCity = can(role, 'settings.cities', 'add');
+  const canEditCity = can(role, 'settings.cities', 'edit');
+  const canDeleteCity = can(role, 'settings.cities', 'delete');
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    if (location.pathname.endsWith('/notifications') && canViewSounds) return 'notifications';
+    if (canViewCities) return 'cities';
+    if (canViewSounds) return 'notifications';
+    if (canViewWebsite) return 'website';
+    return 'app-launch';
+  });
 
   const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
@@ -75,16 +85,19 @@ export default function SettingsPage() {
   const TABS = [
     ...(canViewCities ? [{ key: 'cities' as const, label: 'Cities', icon: IconMapPin }] : []),
     ...(canViewSounds ? [{ key: 'notifications' as const, label: 'Alert Notifications', icon: IconBellRinging }] : []),
-    ...(canViewCities ? [{ key: 'website' as const, label: 'Website Settings', icon: IconWorld }] : []),
-    ...(canViewCities ? [{ key: 'app-launch' as const, label: 'App Settings', icon: IconDeviceMobile }] : []),
+    ...(canViewWebsite ? [{ key: 'website' as const, label: 'Website Settings', icon: IconWorld }] : []),
+    ...(canViewApp ? [{ key: 'app-launch' as const, label: 'App Settings', icon: IconDeviceMobile }] : []),
   ];
+  useEffect(() => {
+    if (!TABS.some(tab => tab.key === activeTab)) setActiveTab(TABS[0]?.key ?? 'cities');
+  }, [activeTab, canViewCities, canViewSounds, canViewWebsite, canViewApp]);
 
   const activeTabLabel = TABS.find(t => t.key === activeTab)?.label ?? '';
 
   return (
     <div>
       <PageHeader title="Settings" action={
-        activeTab === 'cities' ? (
+        activeTab === 'cities' && canAddCity ? (
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add City
           </button>
@@ -133,8 +146,8 @@ export default function SettingsPage() {
         {/* Right panel */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
           {activeTab === 'notifications' && canViewSounds && <NotificationSoundsPage embedded />}
-          {activeTab === 'website' && canViewCities && <WebsiteSettingsPanel />}
-          {activeTab === 'app-launch' && canViewCities && <AppSettingsPanel />}
+          {activeTab === 'website' && canViewWebsite && <WebsiteSettingsPanel />}
+          {activeTab === 'app-launch' && canViewApp && <AppSettingsPanel />}
           {activeTab === 'cities' && (
             loading ? <SkeletonTable cols={6} /> : (
               <TableCard>
@@ -156,8 +169,8 @@ export default function SettingsPage() {
                         <td style={{ color: 'var(--muted)' }}>{fmtDate(c.createdAt)}</td>
                         <td>
                           <div style={{ display: 'flex', gap: 4 }}>
-                            <button onClick={() => openEdit(c)} className="tbl-action"><IconEdit size={14} /></button>
-                            <button onClick={() => setDeleting(c)} className="tbl-action danger"><IconTrash size={14} /></button>
+                            {canEditCity && <button onClick={() => openEdit(c)} className="tbl-action"><IconEdit size={14} /></button>}
+                            {canDeleteCity && <button onClick={() => setDeleting(c)} className="tbl-action danger"><IconTrash size={14} /></button>}
                           </div>
                         </td>
                       </tr>

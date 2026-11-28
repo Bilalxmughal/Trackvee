@@ -19,6 +19,8 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
 import TablePagination, { useTablePagination } from '../components/TablePagination';
+import { useAuth } from '../contexts/AuthContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 
 interface Client {
   id: string; displayId: number; name: string; type: string;
@@ -48,6 +50,12 @@ function handlePhone(val: string, set: (k: string, v: unknown) => void) {
 
 export default function ClientsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { can } = useInternalRolePerms();
+  const role = user?.role ?? 'viewer';
+  const canAddClient = can(role, 'clients', 'add');
+  const canEditClient = can(role, 'clients.details', 'edit');
+  const canDeleteClient = can(role, 'clients.details', 'delete');
   const navigate = useNavigate();
   const { dark } = useTheme();
   const [clients, setClients] = useState<Client[]>([]);
@@ -119,6 +127,7 @@ export default function ClientsPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (editing ? !canEditClient : !canAddClient) return;
     if (form.contactNo && form.contactNo.length !== 12) { setPhoneError('12 digits required (92XXXXXXXXXX)'); return; }
     setSaving(true);
     try {
@@ -170,10 +179,10 @@ export default function ClientsPage() {
     <div>
       <PageHeader title="Clients" count={clients.length} action={
         <div style={{ display: 'flex', gap: 8 }}>
-          <ExportButton onClick={exportCSV} />
-          <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
+          {can(role, 'clients', 'export') && <ExportButton onClick={exportCSV} />}
+          {canAddClient && <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add Client
-          </button>
+          </button>}
         </div>
       } />
 
@@ -250,8 +259,8 @@ export default function ClientsPage() {
                       <td style={{ padding: '5px 14px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                           <button onClick={() => navigate(`/clients/${c.id}`)} title="View" className="tbl-action"><IconEye size={14} /></button>
-                          <button onClick={() => openEdit(c)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>
-                          <button onClick={() => setDeleting(c)} title="Delete" className="tbl-action danger"><IconTrash size={14} /></button>
+                          {canEditClient && <button onClick={() => openEdit(c)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>}
+                          {canDeleteClient && <button onClick={() => setDeleting(c)} title="Delete" className="tbl-action danger"><IconTrash size={14} /></button>}
                         </div>
                       </td>
                     </tr>
@@ -349,7 +358,7 @@ export default function ClientsPage() {
             </FormField>
           </div>
 
-          <FormActions onClose={closeModal} loading={saving} submitLabel={editing ? 'Update' : 'Add Client'} />
+          {(editing ? canEditClient : canAddClient) && <FormActions onClose={closeModal} loading={saving} submitLabel={editing ? 'Update' : 'Add Client'} />}
         </form>
       </Modal>
 

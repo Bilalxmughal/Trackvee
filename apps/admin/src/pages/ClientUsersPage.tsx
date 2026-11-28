@@ -11,6 +11,7 @@ import { useToast } from '../contexts/ToastContext';
 import { fmtDate } from '../utils/date';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
 import SkeletonTable from '../components/SkeletonTable';
@@ -181,14 +182,17 @@ export default function ClientUsersPage() {
   const [searchParams] = useSearchParams();
 
   const { canOrgDo, perms: rolePermissions } = useOrgRolePerms();
+  const { can: canInternalDo } = useInternalRolePerms();
   const meRole = me?.role ?? '';
   const isOrgScoped = ORG_ROLES_SET.has(meRole);
 
   // If logged-in user is an org role, lock the page to their org
   const myOrgId = isOrgScoped ? (me?.organizationId ?? null) : null;
-  const cuCanAdd    = isOrgScoped ? canOrgDo(meRole, 'users', 'add')    : true;
-  const cuCanEdit   = isOrgScoped ? canOrgDo(meRole, 'users', 'edit')   : true;
-  const cuCanDelete = isOrgScoped ? canOrgDo(meRole, 'users', 'delete') : true;
+  const cuCanAdd    = isOrgScoped ? canOrgDo(meRole, 'users', 'add')    : canInternalDo(meRole, 'client-users', 'add');
+  const cuCanEdit   = isOrgScoped ? canOrgDo(meRole, 'users', 'edit')   : canInternalDo(meRole, 'client-users', 'edit');
+  const cuCanDelete = isOrgScoped ? canOrgDo(meRole, 'users', 'delete') : canInternalDo(meRole, 'client-users', 'delete');
+  const cuCanManagePermissions = !isOrgScoped && canInternalDo(meRole, 'client-users.permissions', 'edit');
+  const cuCanRevoke = !isOrgScoped && canInternalDo(meRole, 'users', 'revoke');
 
   const [users, setUsers] = useState<OrgUser[]>([]);
   const [permissionRows, setPermissionRows] = useState<OrgPerm[]>([]);
@@ -217,11 +221,11 @@ export default function ClientUsersPage() {
     Promise.all([
       api.get<OrgUser[]>(`/users/org-users${orgParam}`),
       api.get<Org[]>('/organizations'),
-      !['super_admin', 'admin', 'ops'].includes(meRole) ? Promise.resolve({ data: [] as OrgPerm[] }) : api.get<OrgPerm[]>('/org-permissions/summary'),
+      !cuCanManagePermissions ? Promise.resolve({ data: [] as OrgPerm[] }) : api.get<OrgPerm[]>('/org-permissions/summary'),
     ]).then(([u, o, p]) => { setUsers(u.data); setOrgs(o.data); setPermissionRows(p.data); })
       .catch(() => {}).finally(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [cuCanManagePermissions]);
 
   useEffect(() => {
     if (form.role !== 'client_owner' && form.organizationId) {
@@ -360,7 +364,7 @@ export default function ClientUsersPage() {
   const selectedOrg = !isOrgScoped && orgFilter ? orgs.find(o => o.id === orgFilter) : null;
   const selectedOrgIsB2C = selectedOrg?.type === 'b2c' || (isOrgScoped && me?.organizationType === 'b2c');
   const canShowAddUser = cuCanAdd && !selectedOrgIsB2C;
-  const editableUser = (target: OrgUser) => target.role !== 'client_owner' && (['super_admin', 'admin', 'ops'].includes(meRole) || (isOrgScoped && cuCanEdit && (CLIENT_ROLE_LEVEL[target.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0)));
+  const editableUser = (target: OrgUser) => target.role !== 'client_owner' && (isOrgScoped ? cuCanEdit && (CLIENT_ROLE_LEVEL[target.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanManagePermissions);
   const permissionCount = (target: OrgUser) => { const row = permissionRows.find(item => item.userId === target.id); const org = orgs.find(item => item.id === target.organizationId); const roleKey = target.role === 'client_user' && org?.type === 'b2c' ? 'client_user_b2c' : target.role; let allowed = 0; for (const mod of MODULES) { const feature = mod.key === 'driverBehavior' ? 'driver-behavior' : mod.key; const override = row?.[permKey(mod.key, 'View')]; if (target.role === 'client_owner' || (typeof override === 'boolean' ? override : !!rolePermissions[roleKey]?.[feature]?.includes('view'))) allowed++; } return allowed; };
   const openPermissions = async (target: OrgUser) => { if (!editableUser(target)) return; await openEdit(target); setActiveTab('permissions'); };
 
@@ -447,7 +451,7 @@ export default function ClientUsersPage() {
                         {me?.role === 'super_admin' && !isOrgScoped && (
                           <button onClick={() => handleLoginAs(u)} title="Login as this user" className="tbl-action"><IconUserScan size={14} /></button>
                         )}
-                        <button onClick={() => setRevokeTarget(u)} title="Revoke access (force logout)" className="tbl-action"><IconBan size={14} /></button>
+                        {cuCanRevoke && <button onClick={() => setRevokeTarget(u)} title="Revoke access (force logout)" className="tbl-action"><IconBan size={14} /></button>}
                         {cuCanDelete && u.id !== me?.id && (
                           <button onClick={() => setDeleting(u)} className="tbl-action danger"><IconTrash size={14} /></button>
                         )}

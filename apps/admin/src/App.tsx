@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
-import { canAccessPage } from './config/roles';
 import type { UserRole } from '@yotrack/types';
 import Layout from './components/Layout';
 import Spinner from './components/Spinner';
@@ -27,6 +27,7 @@ import ClientStatementsPage from './pages/ClientStatementsPage';
 import OrgBillingPage from './pages/OrgBillingPage';
 import CommandCenterPage from './pages/CommandCenterPage';
 import { OrgRolePermsProvider } from './contexts/OrgRolePermsContext';
+import { InternalRolePermsProvider, useInternalRolePerms } from './contexts/InternalRolePermsContext';
 import { ToastProvider } from './contexts/ToastContext';
 import LiveSharePage from './pages/LiveSharePage';
 import AirlinesPage from './pages/AirlinesPage';
@@ -40,15 +41,32 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 
 function RoleRoute({ page, children }: { page: string; children: React.ReactNode }) {
   const { user } = useAuth();
+  const location = useLocation();
+  const { loading, can } = useInternalRolePerms();
   const role = (user?.role ?? 'client_user') as UserRole;
-  if (!canAccessPage(role, page)) return <Navigate to="/dashboard" replace />;
+  if (loading) return <Spinner style={{ height: '100vh' }} />;
+  const airlinePage = page === 'airlines'
+    ? (location.pathname.includes('/dashboard') ? 'airlines.dashboard'
+      : location.pathname.includes('/crew') ? 'airlines.crew'
+        : location.pathname.includes('/vehicles') ? 'airlines.vehicles'
+          : location.pathname.includes('/trips') ? 'airlines.trips'
+            : location.pathname.includes('/settings') ? 'airlines.settings' : 'airlines.clients')
+    : page;
+  const allowed = page === 'airlines'
+    ? can(role, airlinePage, 'view')
+    : page === 'settings'
+      ? ['settings.cities', 'settings.notifications', 'settings.website', 'settings.app', 'notification-sounds'].some(key => can(role, key, 'view'))
+      : can(role, page, 'view');
+  if (!allowed) return <div style={{ padding: 32, color: 'var(--text)' }}>You do not have permission to access this page.</div>;
   return <>{children}</>;
 }
 
 function SettingsRoute({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
+  const { loading, can } = useInternalRolePerms();
   const role = (user?.role ?? 'client_user') as UserRole;
-  if (!canAccessPage(role, 'settings') && !canAccessPage(role, 'notification-sounds')) {
+  if (loading) return <Spinner style={{ height: '100vh' }} />;
+  if (!['settings.cities', 'settings.notifications', 'settings.website', 'settings.app', 'notification-sounds'].some(key => can(role, key, 'view'))) {
     return <Navigate to="/dashboard" replace />;
   }
   return <>{children}</>;
@@ -64,11 +82,11 @@ export default function App() {
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route path="/live/:token" element={<LiveSharePage />} />
 
-      <Route element={<RequireAuth><OrgRolePermsProvider><Layout /></OrgRolePermsProvider></RequireAuth>}>
+      <Route element={<RequireAuth><InternalRolePermsProvider><OrgRolePermsProvider><Layout /></OrgRolePermsProvider></InternalRolePermsProvider></RequireAuth>}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<RoleRoute page="dashboard"><DashboardPage /></RoleRoute>} />
         <Route path="/clients" element={<RoleRoute page="clients"><ClientsPage /></RoleRoute>} />
-        <Route path="/clients/:id" element={<RoleRoute page="clients"><ClientDetailPage /></RoleRoute>} />
+        <Route path="/clients/:id" element={<RoleRoute page="clients.details"><ClientDetailPage /></RoleRoute>} />
         <Route path="/customers" element={<Navigate to="/clients" replace />} />
         <Route path="/customers/:id" element={<Navigate to="/clients" replace />} />
         <Route path="/organizations" element={<Navigate to="/clients" replace />} />

@@ -1,57 +1,33 @@
 import { useState, useEffect } from 'react';
 import { IconShield, IconCheck, IconMinus, IconLock } from '@tabler/icons-react';
 import PageHeader from '../components/PageHeader';
-import { ROLE_PERMISSIONS, TOPBAR_PERMISSIONS, ROLE_LABEL, INTERNAL_ROLES, canManageRole, ORG_ROLE_PORTAL_PERMISSIONS, ORG_ROLES, ORG_ROLE_LABEL, ORG_PORTAL_PAGES, ORG_PORTAL_GROUPS, ORG_PORTAL_TOPBAR, type PageAction } from '../config/roles';
+import { ROLE_LABEL, canManageRole, ORG_ROLE_PORTAL_PERMISSIONS, ORG_ROLE_LABEL, ORG_PORTAL_PAGES, ORG_PORTAL_GROUPS, ORG_PORTAL_TOPBAR, type PageAction } from '../config/roles';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import type { UserRole } from '@yotrack/types';
+import { INTERNAL_PERMISSION_ACTIONS, INTERNAL_PERMISSION_CATALOG, INTERNAL_STAFF_ROLES, LOCKED_INTERNAL_ROLES, type InternalPermissionAction, type InternalRolePermissions, type InternalStaffRole } from '../config/internal-permissions';
 
-interface PageRow  { key: string; label: string; group: string; actions: PageAction[]; }
-interface TopbarRow { key: string; label: string; }
-
-const PAGES: PageRow[] = [
-  { key: 'dashboard', label: 'Dashboard',      group: 'Core',           actions: ['view'] },
-  { key: 'map',       label: 'Live Map',        group: 'Core',           actions: ['view'] },
-  { key: 'telemetry', label: 'Telemetry',       group: 'Core',           actions: ['view'] },
-  { key: 'clients',   label: 'Clients',         group: 'Management',     actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'vehicles',  label: 'Vehicles',        group: 'Management',     actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'maintenance', label: 'Maintenance', group: 'Management', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'devices',   label: 'Devices',         group: 'Management',     actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'device-health', label: 'Device Health', group: 'Management', actions: ['view'] },
-  { key: 'setup',     label: 'Setup Guide',     group: 'Management',     actions: ['view'] },
-  { key: 'airlines',    label: 'Airlines',         group: 'Services',       actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'users',       label: 'User Management', group: 'Administration', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'roles',       label: 'Role Access',     group: 'Administration', actions: ['view'] },
-  { key: 'audit-logs',  label: 'Audit Logs',      group: 'Administration', actions: ['view'] },
-  { key: 'reports',     label: 'Reports',          group: 'Administration', actions: ['view'] },
-  { key: 'settings',    label: 'Settings',        group: 'Administration', actions: ['view', 'edit'] },
-  { key: 'notification-sounds', label: 'Notification Sounds', group: 'Administration', actions: ['view', 'add', 'edit'] },
-];
+const PAGES = INTERNAL_PERMISSION_CATALOG.filter(page => page.group !== 'Global Features');
+const TOPBAR_ROWS = INTERNAL_PERMISSION_CATALOG.filter(page => page.group === 'Global Features');
 
 // Imported from roles.ts — ORG_PORTAL_PAGES is the single source of truth
-const ORG_PAGES: PageRow[] = ORG_PORTAL_PAGES;
+const ORG_PAGES = ORG_PORTAL_PAGES;
 
-const TOPBAR_ROWS: TopbarRow[] = [
-  { key: 'alerts',      label: 'Alerts' },
-  { key: 'maintenance', label: 'Maintenance' },
-  { key: 'geofences',   label: 'Geofences' },
-  { key: 'pois',        label: 'POIs' },
-  { key: 'engine_cut',  label: 'Engine Cut' },
-];
-
-const GROUPS       = ['Core', 'Management', 'Services', 'Administration'];
+const GROUPS       = [...new Set(PAGES.map(page => page.group))];
 const ORG_GROUPS   = ORG_PORTAL_GROUPS;
-const ALL_ACTIONS: PageAction[] = ['view', 'add', 'edit', 'delete'];
-const ACTION_LABEL: Record<PageAction, string> = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete' };
-const ACTION_COLOR: Record<PageAction, string> = { view: '#3b82f6', add: '#16a34a', edit: '#f59e0b', delete: '#dc2626' };
+const ALL_ACTIONS: readonly InternalPermissionAction[] = INTERNAL_PERMISSION_ACTIONS;
+const CLIENT_ACTIONS: PageAction[] = ['view', 'add', 'edit', 'delete'];
+const ACTION_LABEL: Record<InternalPermissionAction, string> = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete', import: 'Import', export: 'Export', execute: 'Execute', assign: 'Assign', revoke: 'Revoke', manage: 'Manage', upload: 'Upload' };
+const ACTION_COLOR: Record<InternalPermissionAction, string> = { view: '#3b82f6', add: '#16a34a', edit: '#f59e0b', delete: '#dc2626', import: '#0891b2', export: '#0891b2', execute: '#7c3aed', assign: '#2563eb', revoke: '#b91c1c', manage: '#6d28d9', upload: '#0f766e' };
 
-type PermMap = Partial<Record<string, PageAction[]>>;
+type PermMap = Partial<Record<string, InternalPermissionAction[]>>;
 type AllPerms = Record<string, PermMap>;
 
 function deepClone<T>(v: T): T { return JSON.parse(JSON.stringify(v)); }
 
 function Cell({ on, action, na, locked, onClick }: {
-  on: boolean; action: PageAction; na?: boolean; locked?: boolean; onClick?: () => void;
+  on: boolean; action: InternalPermissionAction; na?: boolean; locked?: boolean; onClick?: () => void;
 }) {
   if (na) {
     return <td style={{ padding: '8px 10px', textAlign: 'center' }}><div style={{ width: 26, height: 26, margin: '0 auto', display: 'grid', placeItems: 'center', color: 'var(--border)' }}><IconMinus size={10} /></div></td>;
@@ -70,6 +46,7 @@ function Cell({ on, action, na, locked, onClick }: {
 export default function RoleAccessPage() {
   const { user } = useAuth();
   const { perms: loadedOrgPerms, updatePerms } = useOrgRolePerms();
+  const { perms: internalPerms, setRolePerms, saveRolePerms } = useInternalRolePerms();
   const currentRole = (user?.role ?? 'viewer') as UserRole;
   const isSuperAdmin = currentRole === 'super_admin';
 
@@ -77,15 +54,14 @@ export default function RoleAccessPage() {
   const [section, setSection] = useState<'trackvee' | 'client'>('trackvee');
 
   // Trackvee state
-  const [activeRole, setActiveRole]       = useState<UserRole>('admin');
-  const [pagePerms, setPagePerms]         = useState<AllPerms>(() => deepClone(ROLE_PERMISSIONS));
-  const [topbarPerms, setTopbarPerms]     = useState<AllPerms>(() => deepClone(TOPBAR_PERMISSIONS));
+  const [activeRole, setActiveRole]       = useState<InternalStaffRole>('ops');
 
   // Client portal state — seeded from API via context
   const [activeOrgRole, setActiveOrgRole] = useState<string>('client_super_admin');
   const [orgPerms, setOrgPerms]           = useState<AllPerms>(() => deepClone(ORG_ROLE_PORTAL_PERMISSIONS));
   const [saveLoading, setSaveLoading]     = useState(false);
   const [saved, setSaved]                 = useState(false);
+  const [saveError, setSaveError]         = useState('');
 
   // Sync from API once loaded
   useEffect(() => {
@@ -108,38 +84,24 @@ export default function RoleAccessPage() {
   // Trackvee helpers
   const canManageActiveRole = canManageRole(currentRole, activeRole);
   const canEdit       = canManageActiveRole;
-  const isLockedRole  = activeRole === 'super_admin';
+  const isLockedRole  = LOCKED_INTERNAL_ROLES.includes(activeRole);
 
-  function togglePage(action: PageAction, pageKey: string) {
-    if (!canEdit) return;
-    setPagePerms(prev => {
-      const next = deepClone(prev);
-      const rp = next[activeRole] ?? {};
-      const cur = rp[pageKey] ?? [];
-      if (cur.includes(action)) { rp[pageKey] = cur.filter(a => a !== action); }
-      else { rp[pageKey] = [...cur, action]; if (action !== 'view' && !rp[pageKey].includes('view')) rp[pageKey].push('view'); }
-      next[activeRole] = rp;
-      return next;
-    });
+  function togglePage(action: InternalPermissionAction, pageKey: string) {
+    if (!canEdit || isLockedRole) return;
+    const next = deepClone(internalPerms[activeRole] ?? {});
+    const current = next[pageKey] ?? [];
+    if (current.includes(action)) next[pageKey] = action === 'view' ? [] : current.filter(item => item !== action);
+    else {
+      next[pageKey] = [...current, action];
+      const supportsView = INTERNAL_PERMISSION_CATALOG.find(page => page.key === pageKey)?.actions.includes('view');
+      if (action !== 'view' && supportsView && !next[pageKey].includes('view')) next[pageKey].push('view');
+    }
+    setRolePerms(activeRole, next as InternalRolePermissions);
     setSaved(false);
-  }
-
-  function toggleTopbar(action: PageAction, featureKey: string) {
-    if (!canEdit) return;
-    setTopbarPerms(prev => {
-      const next = deepClone(prev);
-      const rp = next[activeRole] ?? {};
-      const cur = rp[featureKey] ?? [];
-      if (cur.includes(action)) { rp[featureKey] = cur.filter(a => a !== action); }
-      else { rp[featureKey] = [...cur, action]; if (action !== 'view' && !rp[featureKey].includes('view')) rp[featureKey].push('view'); }
-      next[activeRole] = rp;
-      return next;
-    });
-    setSaved(false);
+    setSaveError('');
   }
 
   // Client portal helpers
-  const isOrgOwner    = false;
   const canEditOrg    = isSuperAdmin || currentRole === 'admin';
 
   function toggleOrgPage(action: PageAction, pageKey: string) {
@@ -171,25 +133,24 @@ export default function RoleAccessPage() {
   }
 
   async function handleSave() {
-    if (section === 'client') {
-      setSaveLoading(true);
-      try {
+    setSaveLoading(true);
+    setSaveError('');
+    try {
+      if (section === 'client') {
         await updatePerms(orgPerms as Record<string, Record<string, string[]>>);
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      } catch { /* no-op */ }
-      finally { setSaveLoading(false); }
-    } else {
+      } else {
+        await saveRolePerms(activeRole, internalPerms[activeRole]);
+      }
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
-    }
+    } catch { setSaveError('Failed to save permissions. Please try again.'); }
+    finally { setSaveLoading(false); }
   }
 
-  const activePagePerms   = pagePerms[activeRole]   ?? {};
-  const activeTopbarPerms = topbarPerms[activeRole] ?? {};
+  const activePagePerms   = internalPerms[activeRole] ?? {};
   const activeOrgPerms    = orgPerms[activeOrgRole] ?? {};
 
-  const showSave = section === 'client' && canEditOrg;
+  const showSave = (section === 'client' && canEditOrg) || (section === 'trackvee' && canEdit && !isLockedRole);
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
     padding: '8px 20px', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: active ? 700 : 500,
@@ -222,12 +183,12 @@ export default function RoleAccessPage() {
           <>
             <div style={{ width: 200, flexShrink: 0, borderRight: '1px solid var(--border)', overflowY: 'auto' }}>
               <div style={{ padding: '10px 16px 6px', fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1 }}>Internal Roles</div>
-              {INTERNAL_ROLES.map(role => {
+              {INTERNAL_STAFF_ROLES.map(role => {
                 const on      = activeRole === role;
-                const locked  = role === 'super_admin';
+                const locked  = LOCKED_INTERNAL_ROLES.includes(role);
                 const editable = canManageRole(currentRole, role);
                 return (
-                  <button key={role} onClick={() => setActiveRole(role)}
+                  <button key={role} onClick={() => { setActiveRole(role); setSaved(false); setSaveError(''); }}
                     style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', border: 0, textAlign: 'left', cursor: 'pointer', background: on ? 'rgba(220,38,38,0.06)' : 'transparent', borderLeft: `3px solid ${on ? '#dc2626' : 'transparent'}`, transition: 'background 0.15s' }}
                     onMouseEnter={e => { if (!on) e.currentTarget.style.background = 'var(--bg2)'; }}
                     onMouseLeave={e => { e.currentTarget.style.background = on ? 'rgba(220,38,38,0.06)' : 'transparent'; }}>
@@ -235,7 +196,7 @@ export default function RoleAccessPage() {
                       <div style={{ fontSize: 13, fontWeight: on ? 600 : 400, color: locked ? '#aaa' : on ? '#dc2626' : 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}>
                         {locked && <IconLock size={11} />}{ROLE_LABEL[role]}
                       </div>
-                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Editable — session only' : 'Read-only'}</div>
+                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Editable' : 'Read-only'}</div>
                     </div>
                     {on && <IconShield size={13} color={locked ? '#aaa' : '#dc2626'} />}
                   </button>
@@ -244,7 +205,7 @@ export default function RoleAccessPage() {
               <div style={{ padding: '14px 16px 10px', borderTop: '1px solid var(--border)', marginTop: 8 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Your access</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.6 }}>
-                  {isSuperAdmin || currentRole === 'admin' ? 'You can adjust role defaults here. Trackvee role changes are not stored yet.' : 'Read-only view.'}
+                  {isSuperAdmin || currentRole === 'admin' ? 'You can manage all roles except the locked Admin and Super Admin roles.' : 'Read-only view.'}
                 </div>
               </div>
             </div>
@@ -254,10 +215,10 @@ export default function RoleAccessPage() {
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
                     {isLockedRole && <IconLock size={14} color="#aaa" />}{ROLE_LABEL[activeRole]}
-                    {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>System Role — Always Full Access</span>}
+                    {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>Locked System Role — Full Access</span>}
                   </div>
                   <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {canEdit ? 'Click cells to adjust this session’s role defaults.' : isLockedRole ? 'Super Admin permissions are fixed.' : 'You do not have permission to edit this role.'}
+                  {canEdit ? 'Click cells to change the saved permissions for this role.' : isLockedRole ? 'Full access is fixed for Admin and Super Admin.' : 'You do not have permission to edit this role.'}
                   </div>
                 </div>
               </div>
@@ -275,7 +236,7 @@ export default function RoleAccessPage() {
                     return (
                       <>
                         <tr key={group} style={{ background: 'var(--bg3)' }}>
-                          <td colSpan={5} style={{ padding: '6px 20px', fontSize: 10, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, borderBottom: '1px solid var(--border)' }}>{group}</td>
+                          <td colSpan={ALL_ACTIONS.length + 1} style={{ padding: '6px 20px', fontSize: 10, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, borderBottom: '1px solid var(--border)' }}>{group}</td>
                         </tr>
                         {groupPages.map(page => {
                           const allowed = activePagePerms[page.key] ?? [];
@@ -283,7 +244,7 @@ export default function RoleAccessPage() {
                             <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)' }}>
                               <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{page.label}</td>
                               {ALL_ACTIONS.map(action => (
-                                <Cell key={action} action={action} on={allowed.includes(action)} na={!page.actions.includes(action)} locked={!canEdit} onClick={() => togglePage(action, page.key)} />
+                                <Cell key={action} action={action} on={allowed.includes(action)} na={!page.actions.includes(action)} locked={!canEdit || isLockedRole} onClick={() => togglePage(action, page.key)} />
                               ))}
                             </tr>
                           );
@@ -307,12 +268,12 @@ export default function RoleAccessPage() {
                   </thead>
                   <tbody>
                     {TOPBAR_ROWS.map(feat => {
-                      const allowed = activeTopbarPerms[feat.key] ?? [];
+                      const allowed = activePagePerms[feat.key] ?? [];
                       return (
                         <tr key={feat.key} style={{ borderBottom: '1px solid var(--border2)' }}>
                           <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{feat.label}</td>
                           {ALL_ACTIONS.map(action => (
-                            <Cell key={action} action={action} on={allowed.includes(action)} locked={!canEdit} onClick={() => toggleTopbar(action, feat.key)} />
+                            <Cell key={action} action={action} on={allowed.includes(action)} na={!feat.actions.includes(action)} locked={!canEdit || isLockedRole} onClick={() => togglePage(action, feat.key)} />
                           ))}
                         </tr>
                       );
@@ -323,8 +284,9 @@ export default function RoleAccessPage() {
 
               <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--muted)' }}>
                 <IconShield size={12} color="#dc2626" />
-                Internal roles have no organization — they see all data globally. Granting Add/Edit/Delete auto-grants View.
+                Admin and Super Admin always have full access. Other roles are enforced in the Admin UI and API; granting any action also grants View.
               </div>
+              {saveError && section === 'trackvee' && <div role="alert" style={{ padding: '0 20px 12px', color: '#dc2626', fontSize: 12 }}>{saveError}</div>}
             </div>
           </>
         )}
@@ -379,7 +341,7 @@ export default function RoleAccessPage() {
                 <thead>
                   <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
                     <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Page</th>
-                    {ALL_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
+                    {CLIENT_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -395,7 +357,7 @@ export default function RoleAccessPage() {
                           return (
                             <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)' }}>
                               <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{page.label}</td>
-                              {ALL_ACTIONS.map(action => (
+                              {CLIENT_ACTIONS.map(action => (
                                 <Cell key={action} action={action} on={allowed.includes(action)} na={!page.actions.includes(action)} locked={!canEditOrg} onClick={() => toggleOrgPage(action, page.key)} />
                               ))}
                             </tr>
@@ -415,7 +377,7 @@ export default function RoleAccessPage() {
                   <thead>
                     <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
                       <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Feature</th>
-                      {ALL_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
+                      {CLIENT_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
                     </tr>
                   </thead>
                   <tbody>
@@ -424,7 +386,7 @@ export default function RoleAccessPage() {
                       return (
                         <tr key={feat.key} style={{ borderBottom: '1px solid var(--border2)' }}>
                           <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{feat.label}</td>
-                          {ALL_ACTIONS.map(action => (
+                          {CLIENT_ACTIONS.map(action => (
                             <Cell key={action} action={action} on={allowed.includes(action)} na={!feat.actions.includes(action)} locked={!canEditOrg} onClick={() => toggleOrgTopbar(action, feat.key)} />
                           ))}
                         </tr>
@@ -438,6 +400,7 @@ export default function RoleAccessPage() {
                 <IconShield size={12} color="#3b82f6" />
                 These are default portal permissions per role. Client Admin permissions can be overridden per user on the Client Users page.
               </div>
+              {saveError && section === 'client' && <div role="alert" style={{ padding: '0 20px 12px', color: '#dc2626', fontSize: 12 }}>{saveError}</div>}
             </div>
           </>
         )}

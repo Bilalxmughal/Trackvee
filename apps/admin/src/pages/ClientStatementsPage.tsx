@@ -3,8 +3,8 @@ import { IconPlus, IconCash, IconX, IconFileInvoice, IconRefresh } from '@tabler
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
-import { canPerformAction } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import api from '../api/client';
 import SearchableSelect from '../components/SearchableSelect';
 import DateRangePicker from '../components/DateRangePicker';
@@ -56,7 +56,8 @@ export default function ClientStatementsPage() {
   const { dark } = useTheme();
   const { user } = useAuth();
   const role = (user?.role ?? 'viewer') as UserRole;
-  const canAdd = canPerformAction(role, 'financial-statements', 'add');
+  const { can } = useInternalRolePerms();
+  const canAdd = can(role, 'financial-statements', 'add');
 
   const bg = dark ? '#141414' : '#f5f5f5';
   const card = dark ? '#1e1e1e' : '#fff';

@@ -43,6 +43,14 @@ Topbar feature mapping:
 
 Every new client-facing page/feature must be configured for both B2B and B2C role profiles; update defaults, role-access controls, portal navigation/action guards, and backend enforcement where required. Do not assume B2B grants cover B2C. B2C `client_user` accounts use the separate `client_user_b2c` role-permission map selected from the authenticated organization type. Per-user permissions cover Dashboard, Live Map, Vehicles, Alerts, Geofences, POIs, Driver Behavior, Maintenance, Reports, and Users; only supported CRUD actions are shown. The Admin Client Users table exposes a permissions action and a granted-page count out of 10. Dashboard/Map per-user overrides require migration `033_core_user_permissions.sql`.
 
+## Internal Admin role gating
+
+- Admin page and feature grants use `INTERNAL_PERMISSION_CATALOG` from `packages/types/src/admin-permissions.ts`; internal grants are stored separately in `internal_role_permissions` and never share the client `role_portal_permissions` table.
+- Admin and Super Admin always have full access. Their rows are locked in Role Access and cannot be modified by the permission API. Super Admin user accounts remain protected from edit, delete, role assignment, and force sign-out.
+- Internal staff receive only their own effective grant map from `GET /role-internal-permissions`; Admin and Super Admin can read all role maps and update mutable roles. API requests are checked against the permission catalog by the global internal-role interceptor. Client portal requests continue through their existing tenant and role permission checks.
+- When adding a page, nested page, or feature action, update the shared catalog, its default grants where needed, route/navigation/action visibility, and the API path-to-permission mapping together. Granting a write action also grants View for catalog entries that support View.
+- Apply `055_internal_role_permissions.sql` before deploying the API. Build and source checks do not establish that production has the migration or enforcement.
+
 ## Primary sources
 
 - `apps/admin/src/config/roles.ts`

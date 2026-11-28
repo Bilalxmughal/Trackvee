@@ -9,7 +9,6 @@ import { User } from '../users/entities/user.entity.js';
 import { Vehicle } from '../vehicles/entities/vehicle.entity.js';
 import { INTERNAL_ROLES, assertClientFeatureAccess, validateOrgPermissionGrant } from './client-feature-access.js';
 
-const INTERNAL_PERMISSION_ROLES = new Set(['super_admin', 'admin', 'ops']);
 
 @UseGuards(JwtAuthGuard)
 @Controller('org-permissions')
@@ -29,14 +28,14 @@ export class OrgPermissionsController {
 
   @Get('summary')
   async summary(@CurrentUser() caller: User, @Query('organizationId') organizationId?: string) {
-    if (!INTERNAL_PERMISSION_ROLES.has(caller.role)) throw new ForbiddenException();
+    if (!INTERNAL_ROLES.has(caller.role)) throw new ForbiddenException();
     return this.svc.findByOrg(organizationId);
   }
 
   @Get(':userId')
   async findOne(@CurrentUser() caller: User, @Param('userId') userId: string) {
     const target = await this.targetFor(userId);
-    if (INTERNAL_PERMISSION_ROLES.has(caller.role)) {
+    if (INTERNAL_ROLES.has(caller.role)) {
       return this.svc.findByUser(target.id);
     }
     if (!INTERNAL_ROLES.has(caller.role)) {
@@ -54,7 +53,7 @@ export class OrgPermissionsController {
     const target = await this.targetFor(userId);
     if (!target.organizationId) throw new ForbiddenException();
     if (dto.orgId && dto.orgId !== target.organizationId) throw new ForbiddenException();
-    if (!INTERNAL_PERMISSION_ROLES.has(caller.role)) {
+    if (!INTERNAL_ROLES.has(caller.role)) {
       if (INTERNAL_ROLES.has(caller.role)) throw new ForbiddenException();
       await this.assertManageableTarget(caller, target);
       await validateOrgPermissionGrant(caller, target, dto, 'edit', this.svc, this.rolePerms, async ids => {

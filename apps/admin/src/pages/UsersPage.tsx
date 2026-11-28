@@ -17,6 +17,7 @@ import DateRangePicker from '../components/DateRangePicker';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 
 interface User { id: string; displayId: number; email: string; firstName: string | null; lastName: string | null; role: string; cityId: string | null; cityIds: string[]; isActive: boolean; createdAt: string; organizationId: string | null; }
 interface Org { id: string; name: string; }
@@ -66,6 +67,12 @@ const empty = { firstName: '', lastName: '', email: '', password: '', role: 'cli
 export default function UsersPage() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { can } = useInternalRolePerms();
+  const role = user?.role ?? 'viewer';
+  const canAddUser = can(role, 'users', 'add');
+  const canEditUser = can(role, 'users', 'edit');
+  const canDeleteUser = can(role, 'users', 'delete');
+  const canExportUsers = can(role, 'users', 'export');
   const [users, setUsers] = useState<User[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
@@ -145,6 +152,7 @@ export default function UsersPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (editing && !canEditUser) return;
     setSaving(true);
     try {
       const payload: Record<string, unknown> = { ...form, organizationId: form.organizationId || null, cityId: form.cityIds[0] ?? null, cityIds: form.cityIds };
@@ -200,10 +208,10 @@ export default function UsersPage() {
     <div>
       <PageHeader title="Users" count={users.length} action={
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <ExportButton onClick={exportCSV} />
-          <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
+          {canExportUsers && <ExportButton onClick={exportCSV} />}
+          {canAddUser && <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add User
-          </button>
+          </button>}
         </div>
       } />
 
@@ -250,10 +258,10 @@ export default function UsersPage() {
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 2 }}>
-                    {u.role === 'super_admin' ? <span style={{ padding: '5px 8px', fontSize: 11, color: 'var(--muted)' }}>Protected account</span> : <>
-                      <button onClick={() => openEdit(u)} title="View / Edit" className="tbl-action"><IconEye size={14} /></button>
-                      <button onClick={() => openEdit(u)} className="tbl-action"><IconEdit size={14} /></button>
-                      <button onClick={() => { if (u.id === user?.id) { toast('You cannot delete your own account.', 'error'); return; } setDeleting(u); }} className="tbl-action danger"><IconTrash size={14} /></button>
+                    {u.role === 'super_admin' || (u.role === 'admin' && !['super_admin', 'admin'].includes(role)) ? <span style={{ padding: '5px 8px', fontSize: 11, color: 'var(--muted)' }}>Protected account</span> : <>
+                      <button onClick={() => openEdit(u)} title="View" className="tbl-action"><IconEye size={14} /></button>
+                      {canEditUser && <button onClick={() => openEdit(u)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>}
+                      {canDeleteUser && <button onClick={() => { if (u.id === user?.id) { toast('You cannot delete your own account.', 'error'); return; } setDeleting(u); }} className="tbl-action danger"><IconTrash size={14} /></button>}
                     </>}
                   </div>
                 </td>
@@ -438,7 +446,7 @@ export default function UsersPage() {
             </div>
           )}
 
-          <FormActions onClose={closeModal} loading={saving} submitLabel={editing ? 'Update' : 'Create'} />
+          {(canAddUser || (editing && canEditUser)) && <FormActions onClose={closeModal} loading={saving} submitLabel={editing ? 'Update' : 'Create'} />}
         </form>
       </Modal>
 

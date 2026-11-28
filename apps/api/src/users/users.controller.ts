@@ -111,9 +111,9 @@ export class UsersController {
     let data: Record<string, unknown>;
     let orgPerm: OrgPermDto | null = null;
     if (INTERNAL_ROLES.has(caller.role)) {
-      this.assertInternalUserManager(caller);
       data = this.pickUserFields(body, 'internal');
       if (data.role === 'super_admin') throw new ForbiddenException('Super Admin accounts cannot be created here');
+      if (data.role === 'admin' && !['super_admin', 'admin'].includes(caller.role)) throw new ForbiddenException('Only Admin staff may assign the Admin role');
     } else {
       await assertClientFeatureAccess(caller, 'users', 'add', this.orgPermissions, this.rolePermissions);
       if (!caller.organizationId) throw new ForbiddenException('Organization access required');
@@ -148,10 +148,10 @@ export class UsersController {
     let data: Record<string, unknown>;
     let orgPerm: OrgPermDto | null = null;
     if (internal) {
-      this.assertInternalUserManager(caller);
-      this.assertNotSuperAdmin(target);
+      this.assertProtectedInternalTarget(caller, target);
       data = this.pickUserFields(body, 'internal');
       if (data.role === 'super_admin') throw new ForbiddenException('Super Admin role assignment is not allowed');
+      if (data.role === 'admin' && !['super_admin', 'admin'].includes(caller.role)) throw new ForbiddenException('Only Admin staff may assign the Admin role');
     } else {
       if (!caller.organizationId || caller.organizationId !== target.organizationId) throw new NotFoundException('User not found');
       if (body.organizationId && body.organizationId !== caller.organizationId) throw new ForbiddenException();
@@ -180,8 +180,7 @@ export class UsersController {
     const target = await this.usersService.findById(id);
     if (!target) throw new NotFoundException('User not found');
     if (INTERNAL_ROLES.has(caller.role)) {
-      this.assertInternalUserManager(caller);
-      this.assertNotSuperAdmin(target);
+      this.assertProtectedInternalTarget(caller, target);
     } else {
       if (!caller.organizationId || caller.organizationId !== target.organizationId) throw new NotFoundException('User not found');
       await assertClientFeatureAccess(caller, 'users', 'delete', this.orgPermissions, this.rolePermissions);
@@ -193,21 +192,17 @@ export class UsersController {
 
   @Post(':id/revoke')
   async revoke(@Param('id') id: string, @CurrentUser() user: User, @Req() req: Request) {
-    if (user.role !== 'super_admin' && user.role !== 'admin') throw new ForbiddenException();
     const target = await this.usersService.findById(id);
     if (!target) throw new NotFoundException('User not found');
-    this.assertNotSuperAdmin(target);
+    this.assertProtectedInternalTarget(user, target);
     await this.usersService.revoke(id);
     this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'user', entityId: id, details: { action: 'revoke' } }).catch(() => {});
     return { ok: true };
   }
 
-  private assertInternalUserManager(caller: User): void {
-    if (caller.role !== 'super_admin' && caller.role !== 'admin') throw new ForbiddenException();
-  }
-
-  private assertNotSuperAdmin(target: User): void {
+  private assertProtectedInternalTarget(caller: User, target: User): void {
     if (target.role === 'super_admin') throw new ForbiddenException('Super Admin accounts are protected');
+    if (target.role === 'admin' && !['super_admin', 'admin'].includes(caller.role)) throw new ForbiddenException('Admin accounts are protected');
   }
 
   private assertLowerRole(caller: User, targetRole: string): void {

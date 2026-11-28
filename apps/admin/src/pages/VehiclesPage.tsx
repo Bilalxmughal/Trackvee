@@ -12,6 +12,7 @@ import { fmtDate } from '../utils/date';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
@@ -84,12 +85,15 @@ export default function VehiclesPage() {
   const { cities, selectedCityId } = useCityFilter();
   const { user } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
+  const { can: canInternalDo } = useInternalRolePerms();
   const role = user?.role ?? '';
   const isOrgRole = ORG_ROLES.includes(role as (typeof ORG_ROLES)[number]);
-  const canManageLifecycle = ['super_admin', 'admin', 'ops'].includes(role);
-  const canAdd    = isOrgRole ? canOrgDo(role, 'vehicles', 'add')    : true;
-  const canEdit   = isOrgRole ? canOrgDo(role, 'vehicles', 'edit')   : true;
-  const canDelete = isOrgRole ? canOrgDo(role, 'vehicles', 'delete') : true;
+  const canManageLifecycle = isOrgRole ? false : canInternalDo(role, 'vehicles.lifecycle', 'edit');
+  const canAssignDevice = isOrgRole ? false : canInternalDo(role, 'vehicles.assignment', 'assign');
+  const canEditOdometer = isOrgRole ? false : canInternalDo(role, 'vehicles.odometer', 'edit');
+  const canAdd    = isOrgRole ? canOrgDo(role, 'vehicles', 'add')    : canInternalDo(role, 'vehicles', 'add');
+  const canEdit   = isOrgRole ? canOrgDo(role, 'vehicles', 'edit')   : canInternalDo(role, 'vehicles', 'edit');
+  const canDelete = isOrgRole ? canOrgDo(role, 'vehicles', 'delete') : canInternalDo(role, 'vehicles', 'delete');
 
   const load = () => {
     const p = selectedCityId ? `?cityId=${selectedCityId}` : '';
@@ -275,8 +279,8 @@ export default function VehiclesPage() {
     <div>
       <PageHeader title="Vehicles" count={vehicles.length} action={
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <ExportButton onClick={exportCSV} />
-          {canAdd && <button onClick={() => { setImportModal(true); setImportText(''); setImportResult(null); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #2563eb', borderRadius: 8, background: 'transparent', color: '#2563eb', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
+          {!isOrgRole && canInternalDo(role, 'vehicles', 'export') && <ExportButton onClick={exportCSV} />}
+          {canAdd && !isOrgRole && canInternalDo(role, 'vehicles', 'import') && <button onClick={() => { setImportModal(true); setImportText(''); setImportResult(null); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #2563eb', borderRadius: 8, background: 'transparent', color: '#2563eb', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconFileImport size={13} /> Bulk Import
           </button>}
           {canAdd && <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
@@ -425,13 +429,13 @@ export default function VehiclesPage() {
                 <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                   <input autoFocus type="number" min="0" step="0.1" value={odoInput} onChange={e => setOdoInput(e.target.value)} style={{ ...sel, width: 100, height: 28, padding: '0 6px', fontSize: 12 }} onKeyDown={e => { if (e.key === 'Enter') void saveOdometer(); if (e.key === 'Escape') setOdoEditId(null); }} />
                   <span style={{ fontSize: 11, color: 'var(--muted)' }}>km</span>
-                  <button onClick={() => void saveOdometer()} disabled={odoSaving} style={{ height: 28, padding: '0 10px', border: 0, background: '#dc2626', color: '#fff', fontSize: 11, cursor: 'pointer', borderRadius: 4 }}>Save</button>
+                  {canEditOdometer && <button onClick={() => void saveOdometer()} disabled={odoSaving} style={{ height: 28, padding: '0 10px', border: 0, background: '#dc2626', color: '#fff', fontSize: 11, cursor: 'pointer', borderRadius: 4 }}>Save</button>}
                   <button onClick={() => setOdoEditId(null)} style={{ height: 28, padding: '0 8px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text2)', fontSize: 11, cursor: 'pointer', borderRadius: 4 }}>Cancel</button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{Number(detailVehicle.odometerKm ?? 0).toLocaleString(undefined, { maximumFractionDigits: 1 })} km</span>
-                  {canEdit && <button onClick={() => { setOdoEditId(detailVehicle.id); setOdoInput(String(detailVehicle.odometerKm ?? 0)); }} style={{ height: 22, padding: '0 8px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text2)', fontSize: 10, cursor: 'pointer', borderRadius: 4 }}>Set</button>}
+                  {canEditOdometer && <button onClick={() => { setOdoEditId(detailVehicle.id); setOdoInput(String(detailVehicle.odometerKm ?? 0)); }} style={{ height: 22, padding: '0 8px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text2)', fontSize: 10, cursor: 'pointer', borderRadius: 4 }}>Set</button>}
                 </div>
               )}
             </div>
@@ -443,7 +447,7 @@ export default function VehiclesPage() {
                 <div style={{ flex: '1 1 240px', fontSize: 12, color: 'var(--text2)' }}>
                   {currentDevice ? <><strong>Device {currentDevice.displayId}</strong> · {currentDevice.imei}<div style={{ marginTop: 4, color: 'var(--muted)' }}>SIM {currentDevice.simNumber || '—'}</div></> : 'No device assigned'}
                 </div>
-                {canManageLifecycle && <>
+                {canAssignDevice && <>
                   <DeviceSearchSelect devices={inventoryDevices} value={selectedDeviceId} onChange={id => { setSelectedDeviceId(id); setDeviceConflict(''); }} />
                   <button disabled={!selectedDeviceId || selectedDeviceId === currentDevice?.id || deviceSaving} onClick={() => void saveVehicleDevice()} style={{ height: 34, padding: '0 14px', border: 0, background: '#dc2626', color: '#fff', fontSize: 12, cursor: 'pointer', opacity: !selectedDeviceId || selectedDeviceId === currentDevice?.id || deviceSaving ? .5 : 1 }}>{currentDevice ? 'Replace Device' : 'Assign Device'}</button>
                   {currentDevice && <button disabled={deviceSaving} onClick={() => void removeVehicleDevice()} style={{ height: 34, padding: '0 14px', border: '1px solid #dc2626', background: 'transparent', color: '#dc2626', fontSize: 12, cursor: 'pointer' }}>Remove Device</button>}

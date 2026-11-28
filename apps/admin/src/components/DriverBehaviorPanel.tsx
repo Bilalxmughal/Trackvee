@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { IconActivity, IconX } from '@tabler/icons-react';
 import api from '../api/client';
 import Spinner from './Spinner';
+import { useAuth } from '../contexts/AuthContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
+import { ORG_ROLES } from '../config/roles';
+import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 
 interface Settings {
   overspeedThreshold: number;
@@ -36,6 +40,13 @@ const DEDUCT_FIELDS: { key: keyof Settings; label: string }[] = [
 ];
 
 export default function DriverBehaviorPanel({ dark, onClose, orgId }: Props) {
+  const { user } = useAuth();
+  const { can } = useInternalRolePerms();
+  const { canOrgDo } = useOrgRolePerms();
+  const role = user?.role ?? '';
+  const canEditSettings = ORG_ROLES.includes(role as (typeof ORG_ROLES)[number])
+    ? canOrgDo(role, 'driver-behavior', 'edit')
+    : can(role, 'driver-behavior.settings', 'edit');
   const [form, setForm] = useState<Settings | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -103,7 +114,7 @@ export default function DriverBehaviorPanel({ dark, onClose, orgId }: Props) {
               <div key={f.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, color: muted }}>{f.label}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input style={inp} type="number" value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
+                  <input style={inp} type="number" disabled={!canEditSettings} value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
                   <span style={{ fontSize: 11, color: muted, width: 44 }}>{f.unit}</span>
                 </div>
               </div>
@@ -116,20 +127,20 @@ export default function DriverBehaviorPanel({ dark, onClose, orgId }: Props) {
               <div key={f.key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 12, color: muted }}>{f.label}</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input style={inp} type="number" value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
+                  <input style={inp} type="number" disabled={!canEditSettings} value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
                   <span style={{ fontSize: 11, color: muted, width: 44 }}>pts</span>
                 </div>
               </div>
             ))}
 
             <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <button
+              {canEditSettings && <button
                 onClick={save}
                 disabled={saving}
                 style={{ height: 32, padding: '0 16px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}
               >
                 {saving ? 'Saving...' : saved ? 'Saved' : 'Save Settings'}
-              </button>
+              </button>}
               {saved && <span style={{ fontSize: 12, color: '#16a34a', fontWeight: 500 }}>Changes saved</span>}
             </div>
           </>

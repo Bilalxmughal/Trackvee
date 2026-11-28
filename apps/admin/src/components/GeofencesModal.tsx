@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 
@@ -295,11 +296,12 @@ export interface GeofencesPanelProps {
 export default function GeofencesPanel(p: GeofencesPanelProps) {
   const { user: gfUser } = useAuth();
   const { canOrgDo: gfCanOrgDo } = useOrgRolePerms();
+  const { can: gfCanInternalDo } = useInternalRolePerms();
   const gfRole = gfUser?.role ?? '';
   const gfIsOrg = ORG_ROLES.includes(gfRole as UserRole);
-  const gfCanAdd    = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'add')    : true;
-  const gfCanEdit   = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'edit')   : true;
-  const gfCanDelete = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'delete') : true;
+  const gfCanAdd    = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'add')    : gfCanInternalDo(gfRole, 'geofences', 'add');
+  const gfCanEdit   = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'edit')   : gfCanInternalDo(gfRole, 'geofences', 'edit');
+  const gfCanDelete = gfIsOrg ? gfCanOrgDo(gfRole, 'geofences', 'delete') : gfCanInternalDo(gfRole, 'geofences', 'delete');
 
   return (
     <div style={{ height: '100%', background: p.dark ? '#161616' : '#fff', border: `1px solid ${p.dark ? '#2a2a2a' : '#e8e8e8'}`, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>

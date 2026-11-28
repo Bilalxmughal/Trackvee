@@ -1,5 +1,19 @@
 // ─── User & Auth ──────────────────────────────────────────────────────────────
 
+export {
+  INTERNAL_PERMISSION_ACTIONS,
+  INTERNAL_PERMISSION_CATALOG,
+  DEFAULT_INTERNAL_ROLE_PERMISSIONS,
+  INTERNAL_STAFF_ROLES,
+  LOCKED_INTERNAL_ROLES,
+} from './admin-permissions.js';
+export type {
+  InternalStaffRole,
+  InternalPermissionAction,
+  InternalRolePermissions,
+  InternalPermissionDefinition,
+} from './admin-permissions.js';
+
 export type UserRole =
   | 'super_admin'
   | 'admin'

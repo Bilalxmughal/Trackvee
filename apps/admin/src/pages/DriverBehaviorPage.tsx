@@ -7,6 +7,7 @@ import {
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 import PageHeader from '../components/PageHeader';
@@ -310,8 +311,8 @@ const SETTINGS_DEFAULTS: Settings = {
 };
 
 // Generic settings form
-function SettingsForm({ getUrl, putUrl, clearUrl, label, onCleared }: {
-  getUrl: string; putUrl: string; clearUrl?: string; label?: string; onCleared?: () => void;
+function SettingsForm({ getUrl, putUrl, clearUrl, label, onCleared, canEdit = true }: {
+  getUrl: string; putUrl: string; clearUrl?: string; label?: string; onCleared?: () => void; canEdit?: boolean;
 }) {
   const [form, setForm] = useState<Settings>(SETTINGS_DEFAULTS);
   const [loadError, setLoadError] = useState(false);
@@ -357,7 +358,7 @@ function SettingsForm({ getUrl, putUrl, clearUrl, label, onCleared }: {
         {fields.map(f => (
           <div key={f.key} style={row}>
             <span style={labelStyle}>{f.title}</span>
-            <input style={inp} type="number" value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
+            <input style={inp} type="number" disabled={!canEdit} value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{f.unit}</span>
           </div>
         ))}
@@ -367,16 +368,16 @@ function SettingsForm({ getUrl, putUrl, clearUrl, label, onCleared }: {
         {deductFields.map(f => (
           <div key={f.key} style={row}>
             <span style={labelStyle}>{f.title}</span>
-            <input style={inp} type="number" value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
+            <input style={inp} type="number" disabled={!canEdit} value={form[f.key]} onChange={e => update(f.key, e.target.value)}/>
             <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>pts</span>
           </div>
         ))}
       </div>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button onClick={save} disabled={saving} style={{ height: 32, padding: '0 16px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
+        {canEdit && <button onClick={save} disabled={saving} style={{ height: 32, padding: '0 16px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.6 : 1 }}>
           {saving ? 'Saving...' : saved ? 'Saved' : `Save${label ? ` ${label}` : ''}`}
-        </button>
-        {clearUrl && onCleared && (
+        </button>}
+        {canEdit && clearUrl && onCleared && (
           <button onClick={clear} disabled={clearing} style={{ height: 32, padding: '0 12px', background: 'transparent', color: '#dc2626', border: '1px solid #fca5a5', borderRadius: 4, fontSize: 12, fontWeight: 500, cursor: clearing ? 'not-allowed' : 'pointer', opacity: clearing ? 0.6 : 1, display: 'flex', alignItems: 'center', gap: 5 }}>
             <IconTrash size={13}/>{clearing ? 'Removing...' : 'Remove Override'}
           </button>
@@ -389,6 +390,7 @@ function SettingsForm({ getUrl, putUrl, clearUrl, label, onCleared }: {
 export default function DriverBehaviorPage() {
   const { user } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
+  const { can: canInternalDo } = useInternalRolePerms();
   const role = (user?.role ?? 'client_user') as UserRole;
   const isOrgUser = ORG_ROLES.includes(role as (typeof ORG_ROLES)[number]);
   const isAdmin = ADMIN_ROLES.includes(role);
@@ -403,7 +405,10 @@ export default function DriverBehaviorPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<LeaderboardRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const showSettings = isAdmin || (isOrgUser && canOrgDo(role, 'driver-behavior', 'edit'));
+  const canEditSettings = isAdmin ? canInternalDo(role, 'driver-behavior.settings', 'edit') : isOrgUser && canOrgDo(role, 'driver-behavior', 'edit');
+  const showSettings = isAdmin ? canInternalDo(role, 'driver-behavior.settings', 'view') : isOrgUser && canOrgDo(role, 'driver-behavior', 'edit');
+  const canDeleteScores = isAdmin && canInternalDo(role, 'driver-behavior', 'delete');
+  const canExportScores = isAdmin && canInternalDo(role, 'driver-behavior', 'export');
 
   useEffect(() => {
     if (isAdmin) {
@@ -529,6 +534,7 @@ export default function DriverBehaviorPage() {
               <SettingsForm
                 getUrl={`/driver-behavior/settings${isAdmin ? `?orgId=${currentOrgId}` : ''}`}
                 putUrl={`/driver-behavior/settings${isAdmin ? `?orgId=${currentOrgId}` : ''}`}
+                canEdit={canEditSettings}
               />
             )}
             {settingsSection === 'org' && !currentOrgId && (
@@ -551,7 +557,7 @@ export default function DriverBehaviorPage() {
                       </div>
                       {isOpen && (
                         <div style={{ padding: '14px 16px' }}>
-                          <SettingsForm getUrl={`/driver-behavior/settings/group/${g.id}`} putUrl={`/driver-behavior/settings/group/${g.id}${qs}`} clearUrl={`/driver-behavior/settings/group/${g.id}`} label="Group" onCleared={() => setExpandedGroup(null)}/>
+                          <SettingsForm getUrl={`/driver-behavior/settings/group/${g.id}`} putUrl={`/driver-behavior/settings/group/${g.id}${qs}`} clearUrl={`/driver-behavior/settings/group/${g.id}`} label="Group" canEdit={canEditSettings} onCleared={() => setExpandedGroup(null)}/>
                         </div>
                       )}
                     </div>
@@ -582,6 +588,7 @@ export default function DriverBehaviorPage() {
                             putUrl={`/driver-behavior/settings/vehicle/${v.id}${qs}`}
                             clearUrl={`/driver-behavior/settings/vehicle/${v.id}`}
                             label="Vehicle"
+                            canEdit={canEditSettings}
                             onCleared={() => { setVehicleOverrides(s => { const n = new Set(s); n.delete(v.id); return n; }); setExpandedVehicle(null); }}
                           />
                         </div>
@@ -611,9 +618,9 @@ export default function DriverBehaviorPage() {
                   />
                 </div>
               )}
-              <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer', marginLeft: isAdmin ? 0 : 'auto' }}>
+              {(!isAdmin || canExportScores) && <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer', marginLeft: isAdmin ? 0 : 'auto' }}>
                 <IconDownload size={13} /> Export
-              </button>
+              </button>}
             </div>
 
             {loading ? <SkeletonTable cols={isAdmin ? 10 : 9} /> : (
@@ -656,12 +663,12 @@ export default function DriverBehaviorPage() {
                               onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}>
                               <IconEye size={14}/>
                             </button>
-                            <button onClick={() => setDeleteConfirm(row)} title="Delete score"
+                            {canDeleteScores && <button onClick={() => setDeleteConfirm(row)} title="Delete score"
                               style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
                               onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')}
                               onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}>
                               <IconTrash size={14}/>
-                            </button>
+                            </button>}
                           </div>
                         </td>
                       </tr>

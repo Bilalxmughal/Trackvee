@@ -3,6 +3,7 @@ import api from '../api/client';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 import AlertSoundPicker from './AlertSoundPicker';
@@ -629,11 +630,12 @@ export default function AlertsModal({ open, onClose, dark, vehicles, preSelected
 }) {
   const { user } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
+  const { can: canInternalDo } = useInternalRolePerms();
   const meRole = user?.role ?? '';
   const isOrgRole = ORG_ROLES.includes(meRole as (typeof ORG_ROLES)[number]);
-  const canAlAdd    = isOrgRole ? canOrgDo(meRole, 'alerts', 'add')    : true;
-  const canAlEdit   = isOrgRole ? canOrgDo(meRole, 'alerts', 'edit')   : true;
-  const canAlDelete = isOrgRole ? canOrgDo(meRole, 'alerts', 'delete') : true;
+  const canAlAdd    = isOrgRole ? canOrgDo(meRole, 'alerts', 'add')    : canInternalDo(meRole, 'alerts', 'add');
+  const canAlEdit   = isOrgRole ? canOrgDo(meRole, 'alerts', 'edit')   : canInternalDo(meRole, 'alerts', 'edit');
+  const canAlDelete = isOrgRole ? canOrgDo(meRole, 'alerts', 'delete') : canInternalDo(meRole, 'alerts', 'delete');
 
   const [alerts, setAlerts] = useState<AlertRecord[]>([]);
   const [geofences, setGeofences] = useState<Geofence[]>([]);
@@ -852,11 +854,12 @@ export function AlertsPanel({ dark, vehicles, onClose, preSelectedImei, editAler
 
   const { user: apUser } = useAuth();
   const { canOrgDo: apCanOrgDo } = useOrgRolePerms();
+  const { can: apCanInternalDo } = useInternalRolePerms();
   const apRole = apUser?.role ?? '';
   const apIsOrg = ORG_ROLES.includes(apRole as UserRole);
-  const apCanAdd    = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'add')    : true;
-  const apCanEdit   = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'edit')   : true;
-  const apCanDelete = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'delete') : true;
+  const apCanAdd    = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'add')    : apCanInternalDo(apRole, 'alerts', 'add');
+  const apCanEdit   = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'edit')   : apCanInternalDo(apRole, 'alerts', 'edit');
+  const apCanDelete = apIsOrg ? apCanOrgDo(apRole, 'alerts', 'delete') : apCanInternalDo(apRole, 'alerts', 'delete');
 
   const filtered = alerts.filter(a => filter === 'all' ? true : filter === 'active' ? a.active : !a.active);
   const border = `1px solid ${dark ? '#2a2a2a' : '#e5e7eb'}`;

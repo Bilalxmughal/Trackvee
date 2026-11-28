@@ -6,8 +6,8 @@ import {
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
-import { canAccessTopbar } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import api from '../api/client';
 
 interface VehicleCmd {
@@ -88,7 +88,9 @@ function ConfirmDialog({
 export default function CommandCenterPage() {
   const { dark } = useTheme();
   const { user } = useAuth();
-  const canUse = user?.role ? canAccessTopbar(user.role as UserRole, 'engine_cut') : false;
+  const { can } = useInternalRolePerms();
+  const role = (user?.role ?? 'viewer') as UserRole;
+  const canUse = can(role, 'command-center.engine-cut', 'execute');
 
   const [vehicles, setVehicles] = useState<VehicleCmd[]>([]);
   const [loading, setLoading] = useState(true);

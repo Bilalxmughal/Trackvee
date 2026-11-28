@@ -5,6 +5,7 @@ import Modal from './Modal';
 import ConfirmDialog from './ConfirmDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 
@@ -289,11 +290,12 @@ export function POIsPanel({ dark, onClose, onRequestAlert, onPoisChange, orgId }
 
   const { user: poiUser } = useAuth();
   const { canOrgDo: poiCanOrgDo } = useOrgRolePerms();
+  const { can: poiCanInternalDo } = useInternalRolePerms();
   const poiRole = poiUser?.role ?? '';
   const poiIsOrg = ORG_ROLES.includes(poiRole as UserRole);
-  const poiCanAdd    = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'add')    : true;
-  const poiCanEdit   = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'edit')   : true;
-  const poiCanDelete = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'delete') : true;
+  const poiCanAdd    = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'add')    : poiCanInternalDo(poiRole, 'pois', 'add');
+  const poiCanEdit   = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'edit')   : poiCanInternalDo(poiRole, 'pois', 'edit');
+  const poiCanDelete = poiIsOrg ? poiCanOrgDo(poiRole, 'pois', 'delete') : poiCanInternalDo(poiRole, 'pois', 'delete');
 
   const orgQs = orgId ? `?orgId=${orgId}` : '';
 

@@ -20,7 +20,7 @@ import Modal from '../components/Modal';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../contexts/AuthContext';
-import { canPerformAction } from '../config/roles';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
@@ -220,7 +220,7 @@ function pathToView(pathname: string): PageView {
   return 'airlines';
 }
 
-function SubSidebar({ view, onNavigate, dark }: { view: PageView; onNavigate: (path: string) => void; dark: boolean; }) {
+function SubSidebar({ view, onNavigate, dark, canView }: { view: PageView; onNavigate: (path: string) => void; dark: boolean; canView: (view: PageView) => boolean; }) {
   return (
     <div style={{
       width: 180, flexShrink: 0, borderRight: `1px solid ${dark ? '#222' : '#f0f0f0'}`,
@@ -229,7 +229,7 @@ function SubSidebar({ view, onNavigate, dark }: { view: PageView; onNavigate: (p
       <div style={{ padding: '0 12px 10px', fontSize: 10, fontWeight: 700, color: dark ? '#444' : '#ccc', textTransform: 'uppercase', letterSpacing: 1 }}>
         Airlines Module
       </div>
-      {NAV_ITEMS.map(({ key, path, icon: Icon, label }) => {
+      {NAV_ITEMS.filter(item => canView(item.key)).map(({ key, path, icon: Icon, label }) => {
         const active = view === key;
         return (
           <button key={key} onClick={() => onNavigate(path)}
@@ -406,12 +406,19 @@ export default function AirlinesPage() {
   const { dark } = useTheme();
   const { user } = useAuth();
   const role = (user?.role ?? 'viewer') as UserRole;
-  const can = (action: 'view' | 'add' | 'edit' | 'delete') => canPerformAction(role, 'airlines', action);
+  const { can: hasPermission } = useInternalRolePerms();
   const { cities, selectedCityId } = useCityFilter();
   const navigate = useNavigate();
   const location = useLocation();
 
   const view = pathToView(location.pathname);
+  const sectionPermission: Record<PageView, string> = {
+    dashboard: 'airlines.dashboard', airlines: 'airlines.clients', crews: 'airlines.crew',
+    vehicles: 'airlines.vehicles', trips: 'airlines.trips', settings: 'airlines.settings',
+  };
+  const can = (action: 'view' | 'add' | 'edit' | 'delete') => hasPermission(role, sectionPermission[view], action);
+  const canAssignVehicle = hasPermission(role, 'airlines.vehicles', 'assign');
+  const canRevokeVehicle = hasPermission(role, 'airlines.vehicles', 'revoke');
   const setView = (v: PageView) => {
     const item = NAV_ITEMS.find(n => n.key === v);
     if (item) navigate(item.path);
@@ -1235,7 +1242,7 @@ export default function AirlinesPage() {
   return (
     <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
       {/* Sub-sidebar */}
-      <SubSidebar view={view} onNavigate={path => navigate(path)} dark={dark} />
+      <SubSidebar view={view} onNavigate={path => navigate(path)} dark={dark} canView={section => hasPermission(role, sectionPermission[section], 'view')} />
 
       {/* Main content */}
       <div style={{ flex: 1, overflowY: 'auto', minWidth: 0 }}>
@@ -1466,7 +1473,7 @@ export default function AirlinesPage() {
               {/* Vehicles tab */}
               {tab === 'vehicles' && (
                 <>
-                  {can('add') && (
+                  {canAssignVehicle && (
                     <div style={{ display: 'flex', gap: 10, marginBottom: 20, alignItems: 'center' }}>
                       <select style={{ ...selectStyle, maxWidth: 320 }} value={assigningVehicle} onChange={e => setAssigningVehicle(e.target.value)}>
                         <option value="">Select vehicle to assign…</option>
@@ -1502,8 +1509,8 @@ export default function AirlinesPage() {
                               </td>
                               <td style={{ textAlign: 'right' }}>
                                 <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                                  {can('edit') && isLoggedIn && <button onClick={() => forceLogoutVehicle(selected!.id, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
-                                  {can('edit') && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: selected!.id, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
+                                  {canRevokeVehicle && isLoggedIn && <button onClick={() => forceLogoutVehicle(selected!.id, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
+                                  {canAssignVehicle && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: selected!.id, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
                                   {can('delete') && <button onClick={() => unassignVehicle(v.id)} className="tbl-action" title="Unassign"><IconTrash size={14} color="#dc2626" /></button>}
                                 </div>
                               </td>
@@ -1960,8 +1967,8 @@ export default function AirlinesPage() {
                           </td>
                           <td style={{ textAlign: 'right' }}>
                             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                              {can('edit') && v.airlineId && isLoggedIn && <button onClick={() => forceLogoutVehicle(v.airlineId!, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
-                              {can('edit') && v.airlineId && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: v.airlineId!, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
+                              {canRevokeVehicle && v.airlineId && isLoggedIn && <button onClick={() => forceLogoutVehicle(v.airlineId!, v.id, v.license_plate || v.name)} style={{ minHeight: 30, padding: '0 8px', borderRadius: 8, border: '1px solid var(--border)', background: 'transparent', color: '#dc2626', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><IconLogout size={14} /> Force Logout</button>}
+                              {canAssignVehicle && v.airlineId && <button onClick={() => { setPinModal({ vehicleId: v.id, airlineId: v.airlineId!, label: v.license_plate || v.name }); setPinValue(''); setPinError(''); }} className="tbl-action" title="Set PIN"><IconKey size={14} /></button>}
                               {can('delete') && <button onClick={() => { const a = airlines.find(al => al.name === v.airlineName); if (a) unassignVehicle(v.id, a.id); }} className="tbl-action danger"><IconTrash size={14} /></button>}
                             </div>
                           </td>

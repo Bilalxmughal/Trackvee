@@ -440,14 +440,14 @@ Keep group membership aligned between the Trips list and Detail. Use the selecte
 
 Both mobile login flows default to the canonical HTTPS API origin. Restore driver details only after validating the vehicle token with the API. Bind each assigned vehicle to one active session ID. Driver sessions restore on the same device and cannot be ended or replaced by another driver login before expiry. Authorized Admin staff can revoke the session from the vehicle table or by changing its PIN.
 
-## KI-038 — Trackvee internal role grants are not persisted
+## KI-038 — Keep internal permissions persistent and enforced
 
-**Status:** Active feature gap
+**Status:** Implemented in source; migration `055_internal_role_permissions.sql` must be applied before API deployment
 
 **Area:** Admin / internal roles
 
-**Problem:** The Trackvee Roles matrix is sourced from static frontend defaults and has no save API. Edits are session-only and do not affect persisted permissions or other users.
+**Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Production remains on the old behavior until migration 055 and the API are deployed.
 
-**Rule:** Admin and Super Admin may adjust the matrix, but clearly state edits are not stored until a persisted role-permission store and API are implemented. Admin and Super Admin defaults must remain equivalent, and the Super Admin role must remain locked from role-management changes.
+**Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Admin and Super Admin always receive full access and remain locked in the matrix; never allow edits to a Super Admin account. Preserve tenant checks for client roles.
 
-User CRUD must restrict internal mutations to Admin and Super Admin, reject Super Admin account changes, and never allow creating or assigning the Super Admin role through the Users API.
+Internal user CRUD and force sign-out follow the saved `users` grants; the API still protects Super Admin accounts and disallows creating or assigning the Super Admin role through the Users API.

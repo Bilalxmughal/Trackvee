@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import type { UserRole } from '@yotrack/types';
 
@@ -296,11 +297,12 @@ export interface SpeedZonesPanelProps {
 export default function SpeedZonesPanel(p: SpeedZonesPanelProps) {
   const { user } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
+  const { can: canInternalDo } = useInternalRolePerms();
   const role = user?.role ?? '';
   const isOrg = ORG_ROLES.includes(role as UserRole);
-  const canAdd    = isOrg ? canOrgDo(role, 'geofences', 'add')    : true;
-  const canEdit   = isOrg ? canOrgDo(role, 'geofences', 'edit')   : true;
-  const canDelete = isOrg ? canOrgDo(role, 'geofences', 'delete') : true;
+  const canAdd    = isOrg ? canOrgDo(role, 'geofences', 'add')    : canInternalDo(role, 'speed-zones', 'add');
+  const canEdit   = isOrg ? canOrgDo(role, 'geofences', 'edit')   : canInternalDo(role, 'speed-zones', 'edit');
+  const canDelete = isOrg ? canOrgDo(role, 'geofences', 'delete') : canInternalDo(role, 'speed-zones', 'delete');
 
   return (
     <div style={{ height: '100%', background: p.dark ? '#161616' : '#fff', border: `1px solid ${p.dark ? '#2a2a2a' : '#e8e8e8'}`, borderRadius: 12, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>

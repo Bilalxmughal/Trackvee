@@ -24,6 +24,7 @@ import { SiteSettingsModule } from './site-settings/site-settings.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { ShareLinksModule } from './share-links/share-links.module.js';
 import { AirlinesModule } from './airlines/airlines.module.js';
+import { InternalRolePermissionsModule } from './internal-role-permissions/internal-role-permissions.module.js';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { AirlinesModule } from './airlines/airlines.module.js';
     UploadsModule,
     ShareLinksModule,
     AirlinesModule,
+    InternalRolePermissionsModule,
   ],
 })
 export class AppModule {}

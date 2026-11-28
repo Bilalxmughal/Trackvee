@@ -10,8 +10,9 @@ import {
 } from '@tabler/icons-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { canAccessPage, canAccessTopbar, ROLE_LABEL, ORG_ROLES, ORG_NAV_TO_FEATURE } from '../config/roles';
+import { ROLE_LABEL, ORG_ROLES, ORG_NAV_TO_FEATURE } from '../config/roles';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
+import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { CityFilterProvider, useCityFilter } from '../contexts/CityFilterContext';
 import { AlertProvider, useAlert } from '../contexts/AlertContext';
 import { GeofenceProvider, useGeofence } from '../contexts/GeofenceContext';
@@ -150,6 +151,7 @@ function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed:
 function LayoutInner() {
   const { user, logout, isImpersonating, originalUser, exitImpersonation } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
+  const { can: canInternalDo, loading: internalPermsLoading } = useInternalRolePerms();
   const { dark, toggle: toggleTheme } = useTheme();
   const { cities, selectedCityId, setSelectedCityId } = useCityFilter();
   const { activeAlertCount, alertPanelOpen, openAlertPanel, closeAlertPanel } = useAlert();
@@ -202,11 +204,17 @@ function LayoutInner() {
             const feature = ORG_NAV_TO_FEATURE[pageKey];
             return feature ? canOrgDo(role, feature, 'view') : false;
           }
-          const internalRole = role as Parameters<typeof canAccessPage>[0];
-          if (pageKey === 'settings') {
-            return canAccessPage(internalRole, 'settings') || canAccessPage(internalRole, 'notification-sounds');
+          if (internalPermsLoading) return false;
+          if (pageKey === 'airlines') {
+            return ['airlines.dashboard', 'airlines.clients', 'airlines.crew', 'airlines.vehicles', 'airlines.trips', 'airlines.settings']
+              .some(key => canInternalDo(role, key, 'view'));
           }
-          return canAccessPage(internalRole, pageKey);
+          if (pageKey === 'settings') {
+            return canInternalDo(role, 'settings', 'view')
+              || canInternalDo(role, 'notification-sounds', 'view')
+              || ['cities', 'notifications', 'website', 'app'].some(key => canInternalDo(role, `settings.${key}`, 'view'));
+          }
+          return canInternalDo(role, pageKey, 'view');
         })
         .map(i => (isOrgRole && i.to === '/client-users') ? { ...i, label: 'Users' } : i),
     }))
@@ -424,7 +432,7 @@ function LayoutInner() {
             },
           ].filter(item => isOrgRole
               ? canOrgDo(role, item.key, 'view')
-              : canAccessTopbar(role as Parameters<typeof canAccessTopbar>[0], item.key)
+              : canInternalDo(role, item.key === 'engine_cut' ? 'command-center.engine-cut' : item.key === 'driver-behavior' ? 'driver-behavior.settings' : item.key, 'view')
             ).map(item => (
             <button
               key={item.key}
