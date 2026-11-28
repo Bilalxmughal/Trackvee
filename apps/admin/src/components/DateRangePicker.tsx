@@ -11,6 +11,7 @@ interface Props {
   value: DateRange | undefined;
   onChange: (range: DateRange | undefined) => void;
   placeholder?: string;
+  align?: 'left' | 'right';
 }
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -69,7 +70,7 @@ function monthLabel(y: number, m: number) {
   return new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-export default function DateRangePicker({ value, onChange, placeholder = 'Pick a date range' }: Props) {
+export default function DateRangePicker({ value, onChange, placeholder = 'Pick a date range', align = 'left' }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const hoverRef = useRef<string | null>(null);
@@ -204,7 +205,7 @@ export default function DateRangePicker({ value, onChange, placeholder = 'Pick a
 
       {open && (
         <div style={{
-          position: 'absolute', zIndex: 1000, top: 'calc(100% + 6px)', left: 0,
+          position: 'absolute', zIndex: 1000, top: 'calc(100% + 6px)', ...(align === 'right' ? { right: 0 } : { left: 0 }),
           display: 'flex', background: '#fff',
           border: '1px solid #e8e8e8', borderRadius: 8,
           boxShadow: '0 6px 20px rgba(0,0,0,0.1)', overflow: 'hidden',

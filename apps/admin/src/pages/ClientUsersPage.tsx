@@ -1,7 +1,9 @@
 import { useEffect, useState, FormEvent, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconUserScan, IconBan, IconCheck, IconMinus, IconShieldCheck, IconDownload } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconUserScan, IconBan, IconCheck, IconMinus, IconShieldCheck, IconEye, IconEyeOff } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay, differenceInDays } from 'date-fns';
 import api from '../api/client';
@@ -201,6 +203,7 @@ export default function ClientUsersPage() {
   const [activeTab, setActiveTab] = useState<'profile' | 'permissions'>('profile');
   const [editing, setEditing] = useState<OrgUser | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [showPass, setShowPass] = useState(false);
   const [perm, setPerm] = useState<OrgPerm>(DEFAULT_PERM);
   const [orgVehicles, setOrgVehicles] = useState<Vehicle[]>([]);
   const [saving, setSaving] = useState(false);
@@ -368,9 +371,7 @@ export default function ClientUsersPage() {
         count={users.length}
         action={
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-              <IconDownload size={13} /> Export
-            </button>
+            <ExportButton onClick={exportCSV} />
             {canShowAddUser ? (
               <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
                 <IconPlus size={13} /> Add User
@@ -382,7 +383,7 @@ export default function ClientUsersPage() {
         }
       />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, email…" style={inp}
@@ -407,12 +408,12 @@ export default function ClientUsersPage() {
       </div>
 
       {loading ? <SkeletonTable cols={9} /> : (
-        <div className="tbl-wrap page-table">
+        <TableCard>
           <table>
             <thead>
-              <tr style={{ borderBottom: '1px solid var(--border)' }}>
+              <tr>
                 {['ID', 'Name', 'Email', 'Role', 'Organization', 'Portal Status', 'Status', 'Joined', 'Actions'].map(h => (
-                  <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                  <th key={h}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -421,38 +422,34 @@ export default function ClientUsersPage() {
                 const ps = portalStatus(u.lastLoginAt);
                 const org = orgs.find(o => o.id === u.organizationId);
                 return (
-                  <tr key={u.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${u.isActive ? '#22c55e' : '#e5e7eb'}` }}>
-                    <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{u.displayId}</td>
-                    <td style={{ padding: '10px 14px', fontWeight: 500 }}>{u.firstName || u.lastName ? `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() : '—'}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{u.email}</td>
-                    <td style={{ padding: '10px 14px' }}>
+                  <tr key={u.id} style={{ borderBottom: '1px solid var(--border2)' }}>
+                    <td style={{ color: 'var(--muted)' }}>{u.displayId}</td>
+                    <td style={{ fontWeight: 500 }}>{u.firstName || u.lastName ? `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() : '—'}</td>
+                    <td style={{ color: 'var(--text2)' }}>{u.email}</td>
+                    <td>
                       <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 4, background: u.role === 'client_owner' ? 'rgba(139,92,246,0.1)' : u.role === 'client_super_admin' ? 'rgba(59,130,246,0.1)' : u.role === 'client_admin' ? 'rgba(22,163,74,0.1)' : 'rgba(156,163,175,0.15)', color: u.role === 'client_owner' ? '#7c3aed' : u.role === 'client_super_admin' ? '#2563eb' : u.role === 'client_admin' ? '#16a34a' : '#6b7280', fontWeight: 600 }}>
                         {ROLE_LABEL[u.role] ?? u.role}
                       </span>
                     </td>
-                    <td style={{ padding: '10px 14px', color: 'var(--text2)', fontSize: 12 }}>{org?.name ?? '—'}</td>
-                    <td style={{ padding: '10px 14px' }}>
+                    <td style={{ color: 'var(--text2)', fontSize: 12 }}>{org?.name ?? '—'}</td>
+                    <td>
                       <span style={{ fontSize: 11, padding: '2px 7px', borderRadius: 4, background: `${ps.color}18`, color: ps.color, fontWeight: 600 }}>
                         {ps.label}
                       </span>
                       {u.lastLoginAt && <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 1 }}>{fmtDate(u.lastLoginAt)}</div>}
                     </td>
-                    <td style={{ padding: '10px 14px', color: u.isActive ? '#16a34a' : 'var(--muted)' }}>{u.isActive ? 'Active' : 'Inactive'}</td>
-                    <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
-                    <td style={{ padding: '10px 14px' }}>
+                    <td style={{ color: u.isActive ? '#16a34a' : 'var(--muted)' }}>{u.isActive ? 'Active' : 'Inactive'}</td>
+                    <td style={{ color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
+                    <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                         {editableUser(u) && <button onClick={() => void openPermissions(u)} title="Manage page permissions" aria-label="Manage page permissions" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconShieldCheck size={14} /><span style={{ fontSize: 10, whiteSpace: 'nowrap' }}>{permissionCount(u)}/10</span></button>}
-                        {cuCanEdit && <button onClick={() => openEdit(u)} title="Edit" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                          onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>}
+                        {cuCanEdit && <button onClick={() => openEdit(u)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>}
                         {me?.role === 'super_admin' && !isOrgScoped && (
-                          <button onClick={() => handleLoginAs(u)} title="Login as this user" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                            onMouseEnter={e => (e.currentTarget.style.color = '#3b82f6')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconUserScan size={14} /></button>
+                          <button onClick={() => handleLoginAs(u)} title="Login as this user" className="tbl-action"><IconUserScan size={14} /></button>
                         )}
-                        <button onClick={() => setRevokeTarget(u)} title="Revoke access (force logout)" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                          onMouseEnter={e => (e.currentTarget.style.color = '#f59e0b')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconBan size={14} /></button>
+                        <button onClick={() => setRevokeTarget(u)} title="Revoke access (force logout)" className="tbl-action"><IconBan size={14} /></button>
                         {cuCanDelete && u.id !== me?.id && (
-                          <button onClick={() => setDeleting(u)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                            onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                          <button onClick={() => setDeleting(u)} className="tbl-action danger"><IconTrash size={14} /></button>
                         )}
                       </div>
                     </td>
@@ -462,7 +459,7 @@ export default function ClientUsersPage() {
               {!filtered.length && <tr><td colSpan={9} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No client users found</td></tr>}
             </tbody>
           </table>
-        </div>
+        </TableCard>
       )}
       {!loading && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filtered.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
 
@@ -529,8 +526,13 @@ export default function ClientUsersPage() {
                   onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
               </FormField>
               <FormField label={editing ? 'New Password (leave blank to keep)' : 'Password *'}>
-                <input type="password" required={!editing} value={form.password} onChange={e => set('password', e.target.value)} placeholder="••••••••" style={inputStyle}
-                  onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+                <div style={{ position: 'relative' }}>
+                  <input type={showPass ? 'text' : 'password'} required={!editing} value={form.password} onChange={e => set('password', e.target.value)} placeholder="••••••••" style={{ ...inputStyle, paddingRight: 36 }}
+                    onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+                  <button type="button" onClick={() => setShowPass(v => !v)} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', display: 'flex', alignItems: 'center', padding: 0 }}>
+                    {showPass ? <IconEyeOff size={15} /> : <IconEye size={15} />}
+                  </button>
+                </div>
               </FormField>
               <FormField label="Status">
                 <select value={String(form.isActive)} onChange={e => set('isActive', e.target.value === 'true')} style={selectStyle}>

@@ -149,7 +149,8 @@ export default function CommandCenterScreen() {
           const isImmobilized = !!v.lastImmobilizer;
           const noImei = !v.imei;
           return (
-            <View key={v.id} style={[styles.row, { backgroundColor: t.card }]}>
+            <View key={v.id} style={[styles.row, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
+              <View style={styles.cardGloss} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={[styles.plate, { color: t.ink }]} numberOfLines={1}>{v.licensePlate || `#${v.displayId}`}</Text>
                 {v.name && <Text style={[styles.name, { color: t.secondary }]} numberOfLines={1}>{v.name}</Text>}
@@ -199,8 +200,9 @@ function createStyles(t: AppTheme) {
     statLabel: { fontSize: 10, fontWeight: '600', marginTop: 2, textTransform: 'uppercase' },
     searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, marginBottom: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
     searchInput: { flex: 1, fontSize: 14 },
-    list: { paddingHorizontal: 16, paddingBottom: 20, gap: 8 },
-    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14, gap: 10, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+    list: { paddingHorizontal: 14, paddingBottom: 20, gap: 8 },
+    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, borderWidth: 1, overflow: 'hidden', gap: 10, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+    cardGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(255,255,255,0.1)', borderTopLeftRadius: 12, borderTopRightRadius: 12 },
     plate: { fontSize: 14, fontWeight: '700' },
     name: { fontSize: 11, marginTop: 1 },
     imei: { fontSize: 10, fontFamily: 'monospace', marginTop: 2 },

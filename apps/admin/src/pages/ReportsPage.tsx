@@ -367,6 +367,11 @@ export default function ReportsPage() {
             <input type="datetime-local" style={inp} value={toDt} onChange={e=>{setToDt(e.target.value);setActivePeriod('');}} />
           </div>
 
+          <div style={field(100)}>
+            <span style={lbl}>Group By</span>
+            <CustomSelect value={groupBy} onChange={v=>setGroupBy(v as ''|'day'|'week'|'month')} options={[{value:'',label:'None'},{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]} minWidth={100} />
+          </div>
+
           {opts.includes('speed') && (
             <div style={field(85)}>
               <span style={lbl}>Speed Limit (km/h)</span>
@@ -385,11 +390,6 @@ export default function ReportsPage() {
               <input type="number" min={1} max={200} style={inp} placeholder="e.g. 20" value={minSpeedKmh} onChange={e=>setMinSpeedKmh(e.target.value)} />
             </div>
           )}
-
-          <div style={field(100)}>
-            <span style={lbl}>Group By</span>
-            <CustomSelect value={groupBy} onChange={v=>setGroupBy(v as ''|'day'|'week'|'month')} options={[{value:'',label:'None'},{value:'day',label:'Day'},{value:'week',label:'Week'},{value:'month',label:'Month'}]} minWidth={100} />
-          </div>
           {opts.includes('geofence') && (
             <div style={field(170)}>
               <span style={lbl}>Geofence</span>

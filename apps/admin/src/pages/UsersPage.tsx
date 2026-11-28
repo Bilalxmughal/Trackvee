@@ -1,10 +1,13 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconCheck, IconMinus, IconDownload } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconEyeOff, IconCheck, IconMinus } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
+import ExportButton from '../components/ExportButton';
+import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext';
 import { fmtDate } from '../utils/date';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import PageHeader from '../components/PageHeader';
@@ -15,7 +18,7 @@ import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
 
-interface User { id: string; displayId: number; email: string; firstName: string | null; lastName: string | null; role: string; cityId: string | null; isActive: boolean; createdAt: string; organizationId: string | null; }
+interface User { id: string; displayId: number; email: string; firstName: string | null; lastName: string | null; role: string; cityId: string | null; cityIds: string[]; isActive: boolean; createdAt: string; organizationId: string | null; }
 interface Org { id: string; name: string; }
 interface Vehicle { id: string; licensePlate: string | null; make: string | null; model: string | null; displayId: number; }
 
@@ -58,10 +61,11 @@ const roleLabel: Record<string, string> = {
 };
 const sel: React.CSSProperties = { height: 34, padding: '0 8px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', cursor: 'pointer' };
 const inp: React.CSSProperties = { height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', outline: 'none', background: 'var(--input-bg)', width: 180 };
-const empty = { firstName: '', lastName: '', email: '', password: '', role: 'client_super_admin', cityId: '', isActive: true, organizationId: '' };
+const empty = { firstName: '', lastName: '', email: '', password: '', role: 'client_super_admin', cityId: '', cityIds: [] as string[], isActive: true, organizationId: '' };
 
 export default function UsersPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const [users, setUsers] = useState<User[]>([]);
   const [orgs, setOrgs] = useState<Org[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,6 +80,7 @@ export default function UsersPage() {
   const [perm, setPerm] = useState<OrgPerm>(DEFAULT_PERM);
   const [orgVehicles, setOrgVehicles] = useState<Vehicle[]>([]);
   const [saving, setSaving] = useState(false);
+  const [showPass, setShowPass] = useState(false);
   const [deleting, setDeleting] = useState<User | null>(null);
   const [deletingId, setDeletingId] = useState(false);
   const { cities, selectedCityId } = useCityFilter();
@@ -101,7 +106,7 @@ export default function UsersPage() {
   const openAdd = () => { setEditing(null); setForm(empty); setPerm(DEFAULT_PERM); setActiveTab('profile'); setModal(true); };
   const openEdit = async (u: User) => {
     setEditing(u);
-    setForm({ firstName: u.firstName ?? '', lastName: u.lastName ?? '', email: u.email, password: '', role: u.role, cityId: u.cityId ?? '', isActive: u.isActive, organizationId: u.organizationId ?? '' });
+    setForm({ firstName: u.firstName ?? '', lastName: u.lastName ?? '', email: u.email, password: '', role: u.role, cityId: u.cityId ?? '', cityIds: u.cityIds ?? [], isActive: u.isActive, organizationId: u.organizationId ?? '' });
     setActiveTab('profile');
     if (u.role === 'client_admin') {
       try {
@@ -142,7 +147,7 @@ export default function UsersPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = { ...form, organizationId: form.organizationId || null, cityId: form.cityId || null };
+      const payload: Record<string, unknown> = { ...form, organizationId: form.organizationId || null, cityId: form.cityIds[0] ?? null, cityIds: form.cityIds };
       if (!payload.password) delete payload.password;
       let userId = editing?.id;
       if (editing) await api.patch(`/users/${editing.id}`, payload);
@@ -179,7 +184,7 @@ export default function UsersPage() {
 
   const exportCSV = () => {
     const headers = ['ID', 'First Name', 'Last Name', 'Email', 'Role', 'Status', 'City', 'Joined'];
-    const csvRows = filtered.map(u => [u.displayId, u.firstName ?? '', u.lastName ?? '', u.email, roleLabel[u.role] ?? u.role, u.isActive ? 'Active' : 'Inactive', u.cityId ?? '', fmtDate(u.createdAt)]);
+    const csvRows = filtered.map(u => [u.displayId, u.firstName ?? '', u.lastName ?? '', u.email, roleLabel[u.role] ?? u.role, u.isActive ? 'Active' : 'Inactive', (u.cityIds ?? []).length, fmtDate(u.createdAt)]);
     const csv = [headers, ...csvRows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `users-${new Date().toISOString().slice(0, 10)}.csv` });
     a.click(); URL.revokeObjectURL(a.href);
@@ -195,16 +200,14 @@ export default function UsersPage() {
     <div>
       <PageHeader title="Users" count={users.length} action={
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Export
-          </button>
+          <ExportButton onClick={exportCSV} />
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add User
           </button>
         </div>
       } />
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>
           <IconSearch size={13} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#ccc' }} />
           <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search name, email…" style={inp}
@@ -227,18 +230,18 @@ export default function UsersPage() {
       </div>
 
       {loading ? <SkeletonTable cols={7} /> : (
-        <div className="tbl-wrap page-table">
+        <TableCard>
         <table>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border)' }}>
+            <tr>
               {['ID', 'Name', 'Email', 'Role', 'Status', 'Joined', 'Actions'].map(h => (
-                <th key={h} style={{ padding: '10px 14px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                <th key={h}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {filtered.map(u => (
-              <tr key={u.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${u.isActive ? '#22c55e' : '#e5e7eb'}` }}>
+              <tr key={u.id} style={{ borderBottom: '1px solid var(--border2)' }}>
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{u.displayId}</td>
                 <td style={{ padding: '10px 14px', fontWeight: 500 }}>{u.firstName || u.lastName ? `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim() : '—'}</td>
                 <td style={{ padding: '10px 14px', color: 'var(--text2)' }}>{u.email}</td>
@@ -247,12 +250,9 @@ export default function UsersPage() {
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 2 }}>
-                    <button onClick={() => openEdit(u)} title="View / Edit" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEye size={14} /></button>
-                    <button onClick={() => openEdit(u)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                    <button onClick={() => setDeleting(u)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 4, borderRadius: 3 }}
-                      onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                    <button onClick={() => openEdit(u)} title="View / Edit" className="tbl-action"><IconEye size={14} /></button>
+                    <button onClick={() => openEdit(u)} className="tbl-action"><IconEdit size={14} /></button>
+                    <button onClick={() => { if (u.id === user?.id) { toast('You cannot delete your own account.', 'error'); return; } setDeleting(u); }} className="tbl-action danger"><IconTrash size={14} /></button>
                   </div>
                 </td>
               </tr>
@@ -260,7 +260,7 @@ export default function UsersPage() {
             {!filtered.length && <tr><td colSpan={7} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No users found</td></tr>}
           </tbody>
         </table>
-        </div>
+        </TableCard>
       )}
 
       <Modal open={modal} title={editing ? 'Edit User' : 'Add User'} onClose={closeModal} width='min(1200px, 97vw)' height='min(800px, 96vh)'>
@@ -281,26 +281,35 @@ export default function UsersPage() {
           {activeTab === 'profile' && (
             <>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
-                <FormField label="First Name">
-                  <input value={form.firstName} onChange={e => set('firstName', e.target.value)} placeholder="Bilal" style={inputStyle}
+                <FormField label="First Name *">
+                  <input required value={form.firstName} onChange={e => set('firstName', e.target.value)} placeholder="Bilal" style={inputStyle}
                     onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
                 </FormField>
-                <FormField label="Last Name">
-                  <input value={form.lastName} onChange={e => set('lastName', e.target.value)} placeholder="Mughal" style={inputStyle}
+                <FormField label="Last Name *">
+                  <input required value={form.lastName} onChange={e => set('lastName', e.target.value)} placeholder="Mughal" style={inputStyle}
                     onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
                 </FormField>
               </div>
-              <FormField label="Email">
-                <input required type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="user@example.com" style={inputStyle}
-                  onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+              <FormField label="Email *">
+                <input required type="email" value={form.email} onChange={e => set('email', e.target.value)} placeholder="user@example.com"
+                  disabled={!!editing && editing.id === user?.id}
+                  style={{ ...inputStyle, ...(editing && editing.id === user?.id ? { opacity: 0.6, cursor: 'not-allowed' } : {}) }}
+                  onFocus={e => { if (!(editing && editing.id === user?.id)) e.currentTarget.style.borderColor = '#dc2626'; }}
+                  onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+                {editing && editing.id === user?.id && <div style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>You cannot change your own email.</div>}
               </FormField>
-              <FormField label={editing ? 'New Password (leave blank to keep)' : 'Password'}>
-                <input type="password" required={!editing} value={form.password} onChange={e => set('password', e.target.value)} placeholder="••••••••" style={inputStyle}
-                  onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+              <FormField label={editing ? 'New Password (leave blank to keep)' : 'Password *'}>
+                <div style={{ position: 'relative' }}>
+                  <input type={showPass ? 'text' : 'password'} required={!editing} value={form.password} onChange={e => set('password', e.target.value)} placeholder="••••••••" style={{ ...inputStyle, paddingRight: 36 }}
+                    onFocus={e => (e.currentTarget.style.borderColor = '#dc2626')} onBlur={e => (e.currentTarget.style.borderColor = '#e8e8e8')} />
+                  <button type="button" onClick={() => setShowPass(v => !v)} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', display: 'flex', alignItems: 'center', padding: 0 }}>
+                    {showPass ? <IconEyeOff size={15} /> : <IconEye size={15} />}
+                  </button>
+                </div>
               </FormField>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
-                <FormField label="Role">
-                  <select value={form.role} onChange={e => set('role', e.target.value)} style={selectStyle}>
+                <FormField label="Role *">
+                  <select required value={form.role} onChange={e => set('role', e.target.value)} disabled={!!editing && editing.id === user?.id} style={{ ...selectStyle, ...(editing && editing.id === user?.id ? { opacity: 0.6, cursor: 'not-allowed' } : {}) }}>
                     <option value="super_admin">Super Admin</option>
                     <option value="admin">Admin</option>
                     <option value="ops">Ops</option>
@@ -313,28 +322,45 @@ export default function UsersPage() {
                     <option value="client_admin">Client Admin</option>
                     <option value="client_user">Client User</option>
                   </select>
+                  {editing && editing.id === user?.id && <div style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>You cannot change your own role.</div>}
                 </FormField>
-                <FormField label="Status">
-                  <select value={String(form.isActive)} onChange={e => set('isActive', e.target.value === 'true')} style={selectStyle}>
+                <FormField label="Status *">
+                  <select required value={String(form.isActive)} onChange={e => set('isActive', e.target.value === 'true')} style={selectStyle}>
                     <option value="true">Active</option>
                     <option value="false">Inactive</option>
                   </select>
                 </FormField>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
-                <FormField label="Organization">
-                  <select value={form.organizationId} onChange={e => set('organizationId', e.target.value)} style={selectStyle}>
-                    <option value="">None (Internal)</option>
-                    {orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-                  </select>
-                </FormField>
-                <FormField label="City">
-                  <select value={form.cityId} onChange={e => set('cityId', e.target.value)} style={selectStyle}>
-                    <option value="">— Select City —</option>
-                    {cities.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </FormField>
-              </div>
+              <FormField label="Organization">
+                <select value={form.organizationId} onChange={e => set('organizationId', e.target.value)} style={selectStyle}>
+                  <option value="">None (Internal)</option>
+                  {orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </FormField>
+              <FormField label="City Access">
+                <div style={{ border: '1px solid var(--input-border)', borderRadius: 6, maxHeight: 160, overflowY: 'auto', padding: '4px 0', background: 'var(--input-bg)' }}>
+                  {cities.length === 0 && <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-muted)' }}>No cities available</div>}
+                  {cities.map(c => {
+                    const checked = form.cityIds.includes(c.id);
+                    return (
+                      <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px', cursor: 'pointer', fontSize: 12, color: 'var(--text)', userSelect: 'none', background: checked ? 'rgba(220,38,38,0.05)' : 'transparent' }}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => set('cityIds', checked ? form.cityIds.filter((id: string) => id !== c.id) : [...form.cityIds, c.id])}
+                          style={{ accentColor: '#dc2626', width: 13, height: 13, flexShrink: 0 }}
+                        />
+                        {c.name}
+                      </label>
+                    );
+                  })}
+                </div>
+                {form.cityIds.length > 0 && (
+                  <div style={{ fontSize: 11, color: '#dc2626', marginTop: 4 }}>
+                    {form.cityIds.length} {form.cityIds.length === 1 ? 'city' : 'cities'} selected
+                  </div>
+                )}
+              </FormField>
             </>
           )}
 

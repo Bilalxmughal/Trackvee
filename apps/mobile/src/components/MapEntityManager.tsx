@@ -222,7 +222,8 @@ export default function MapEntityManager({ kind }: { kind: Kind }) {
     <View style={styles.search}><TablerIcon name="search" size={17} color={t.secondary}/><TextInput value={query} onChangeText={setQuery} placeholder={`Search ${kind === 'geofences' ? 'geofences' : 'POIs'}`} placeholderTextColor={t.muted} style={styles.searchInput}/></View>
     {kind === 'pois' && groups.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.groupFilters} contentContainerStyle={styles.groupFilterContent}>{['', ...groups].map(group => <Pressable key={group || 'all'} onPress={() => setGroupFilter(group)} style={[styles.groupFilter, groupFilter === group && styles.groupFilterSelected]}><Text style={[styles.groupFilterText, groupFilter === group && styles.groupFilterTextSelected]}>{group || 'All groups'}</Text></Pressable>)}</ScrollView> : null}
     {error ? <Pressable onPress={() => void load()} style={styles.errorBox}><Text style={styles.error}>{error}  Retry</Text></Pressable> : null}
-    {loading && !items.length ? <ActivityIndicator style={{ marginTop: 32 }} color={t.red}/> : <FlatList data={filtered} keyExtractor={item => item.id} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.red}/>} contentContainerStyle={!filtered.length ? styles.emptyList : styles.listContent} renderItem={({ item }) => <View style={styles.itemRow}>
+    {loading && !items.length ? <ActivityIndicator style={{ marginTop: 32 }} color={t.red}/> : <FlatList data={filtered} keyExtractor={item => item.id} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.red}/>} contentContainerStyle={!filtered.length ? styles.emptyList : styles.listContent} renderItem={({ item }) => <View style={[styles.itemRow, { borderColor: t.cardBorder }]}>
+      <View style={styles.cardGloss}/>
       <View style={[styles.itemAccent, { backgroundColor: kind === 'geofences' ? (item as Geofence).color || t.red : t.red }]}/>
       {kind === 'pois' ? <View style={styles.itemIcon}><IconGlyph name={(item as Poi).icon} color={t.red}/></View> : <TablerIcon name="geofence" size={20} color={t.red}/>}
       <View style={styles.itemMain}><Text numberOfLines={1} style={styles.itemName}>{item.name}</Text><Text numberOfLines={1} style={styles.itemMeta}>{kind === 'geofences' ? geofenceSummary(item as Geofence) : poiSummary(item as Poi)}</Text></View>
@@ -259,7 +260,8 @@ function createStyles(t: AppTheme) {
     groupFilterSelected: { backgroundColor: `${t.red}14` },
     groupFilterText: { color: t.secondary, fontSize: 12 },
     groupFilterTextSelected: { color: t.red, fontWeight: '700' },
-    itemRow: { minHeight: 70, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 11, marginHorizontal: 16, marginVertical: 4, borderRadius: 14, backgroundColor: t.card, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+    itemRow: { minHeight: 70, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 11, marginHorizontal: 14, marginTop: 8, borderRadius: 12, borderWidth: 1, overflow: 'hidden', backgroundColor: t.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+    cardGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(255,255,255,0.1)', borderTopLeftRadius: 12, borderTopRightRadius: 12 },
     listContent: { paddingTop: 4, paddingBottom: 24 },
     itemAccent: { width: 3, height: 44, borderRadius: 2 },
     itemIcon: { width: 26, alignItems: 'center' },

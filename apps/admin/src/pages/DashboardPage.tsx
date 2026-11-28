@@ -275,7 +275,7 @@ export default function DashboardPage() {
           <div style={{ fontSize: 12, color: '#999', marginTop: 3 }}>{sub}</div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <DateRangePicker value={dateRange} onChange={setDateRange} placeholder="Filter by date" />
+          <DateRangePicker value={dateRange} onChange={setDateRange} placeholder="Filter by date" align="right" />
           <button
             onClick={() => fetchAll(true)}
             disabled={refreshing || loading}

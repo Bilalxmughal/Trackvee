@@ -18,6 +18,7 @@ const DASH  = <svg width="8" height="8" viewBox="0 0 8 8"><path d="M1.5 4h5" str
 export default function VehicleMultiSelect({ vehicles, groups = [], selected, onChange, placeholder = 'Select vehicles' }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ]       = useState('');
+  const [alignRight, setAlignRight] = useState(false);
   const ref             = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -25,6 +26,13 @@ export default function VehicleMultiSelect({ vehicles, groups = [], selected, on
     document.addEventListener('mousedown', h);
     return () => document.removeEventListener('mousedown', h);
   }, []);
+
+  useEffect(() => {
+    if (open && ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      setAlignRight(rect.left + 260 > window.innerWidth - 10);
+    }
+  }, [open]);
 
   // Build grouped structure
   const groupedVehicleIds = new Set(groups.flatMap(g => g.vehicleIds));
@@ -74,7 +82,7 @@ export default function VehicleMultiSelect({ vehicles, groups = [], selected, on
     fontSize: 12, color: selected.length ? 'var(--input-color)' : 'var(--text-muted)', width: '100%',
   };
   const drop: React.CSSProperties = {
-    position: 'absolute', top: 33, left: 0, zIndex: 300,
+    position: 'absolute', top: 33, ...(alignRight ? { right: 0 } : { left: 0 }), zIndex: 300,
     background: 'var(--card-bg)', border: '1px solid var(--input-border)',
     borderRadius: 4, boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
     minWidth: 260, maxHeight: 320, overflow: 'hidden', display: 'flex', flexDirection: 'column',

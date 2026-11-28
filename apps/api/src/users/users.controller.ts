@@ -94,7 +94,10 @@ export class UsersController {
   async findOne(@Param('id') id: string, @CurrentUser() caller: User) {
     const target = await this.usersService.findById(id);
     if (!target) throw new NotFoundException('User not found');
-    if (INTERNAL_ROLES.has(caller.role)) return target;
+    if (INTERNAL_ROLES.has(caller.role)) {
+      const cityIds = await this.usersService.getCityIds(id);
+      return { ...target, cityIds };
+    }
     if (!caller.organizationId || caller.organizationId !== target.organizationId) throw new NotFoundException('User not found');
     if (caller.id !== target.id) {
       await assertClientFeatureAccess(caller, 'users', 'view', this.orgPermissions, this.rolePermissions);
@@ -201,7 +204,7 @@ export class UsersController {
 
   private pickUserFields(body: Record<string, unknown>, mode: 'internal' | 'client-managed' | 'client-self'): Record<string, unknown> {
     const fields = ['email', 'password', 'firstName', 'lastName'];
-    if (mode === 'internal') fields.push('role', 'organizationId', 'cityId', 'isActive');
+    if (mode === 'internal') fields.push('role', 'organizationId', 'cityId', 'cityIds', 'isActive');
     else if (mode === 'client-managed') fields.push('role', 'organizationId', 'isActive');
     const picked: Record<string, unknown> = {};
     for (const field of fields) if (Object.prototype.hasOwnProperty.call(body, field)) picked[field] = body[field];
@@ -212,6 +215,7 @@ export class UsersController {
     if (picked.password !== undefined && (typeof picked.password !== 'string' || picked.password.length < 8)) throw new BadRequestException('Password must contain at least 8 characters');
     if (picked.role !== undefined && typeof picked.role !== 'string') throw new BadRequestException('Invalid role');
     if (picked.isActive !== undefined && typeof picked.isActive !== 'boolean') throw new BadRequestException('Invalid status');
+    if (picked.cityIds !== undefined && (!Array.isArray(picked.cityIds) || (picked.cityIds as unknown[]).some(id => typeof id !== 'string'))) throw new BadRequestException('Invalid cityIds');
     return picked;
   }
 

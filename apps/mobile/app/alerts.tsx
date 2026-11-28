@@ -1,5 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, Platform, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import api from '../src/lib/api';
@@ -8,7 +8,6 @@ import type { FleetAlertRule } from '../src/components/FleetAlertForm';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
-import { hasCachedPushRegistration, syncPushRegistration } from '../src/lib/pushNotifications';
 
 type Filter = 'all' | 'active' | 'inactive';
 const label = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g, letter => letter.toUpperCase());
@@ -22,53 +21,34 @@ export default function AlertsScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [menuRuleId, setMenuRuleId] = useState<string | null>(null);
-  const [pushState, setPushState] = useState<'unknown' | 'enabled' | 'disabled' | 'denied' | 'unconfigured' | 'unsupported'>('unknown');
-  const [pushBusy, setPushBusy] = useState(false);
   const { canDo, loading: permissionsLoading } = usePortalPermissions();
+  const hasDataRef = useRef(false);
+  const busyRef = useRef(false);
 
   useEffect(() => { if (!permissionsLoading && !canDo('alerts')) router.replace('/map'); }, [canDo, permissionsLoading]);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    if (busyRef.current) return;
+    busyRef.current = true;
+    const silent = hasDataRef.current;
+    if (!silent) { setLoading(true); setError(''); }
     try {
       const alertResult = await api.get<FleetAlertRule[]>('/alerts');
       setAlerts(alertResult.data ?? []);
-    } catch { setError('Alerts could not be loaded. Check your connection and try again.'); }
-    finally { setLoading(false); }
+      hasDataRef.current = true;
+      if (silent) setError('');
+    } catch {
+      if (!silent) setError('Alerts could not be loaded. Check your connection and try again.');
+    } finally {
+      if (!silent) setLoading(false);
+      busyRef.current = false;
+    }
   }, []);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
   useFocusEffect(useCallback(() => {
-    let active = true;
-    if (Platform.OS === 'ios' || Platform.OS === 'android') {
-      void (async () => {
-        const cachedRegistration = await hasCachedPushRegistration().catch(() => false);
-        if (!active) return;
-        if (active && cachedRegistration) setPushState('enabled');
-        try {
-          const value = await syncPushRegistration(false);
-          if (active && (value === 'enabled' || value === 'disabled' || value === 'denied' || !cachedRegistration)) setPushState(value);
-        } catch {
-          if (active) setPushState(current => current === 'enabled' ? current : 'unconfigured');
-        }
-      })();
-    } else setPushState('unsupported');
-    return () => { active = false; };
-  }, []));
-
-  const enablePush = async () => {
-    setPushBusy(true);
-    try {
-      const state = await syncPushRegistration(true);
-      setPushState(state);
-      if (state === 'denied') setError('Notification permission is off. Enable notifications in your device settings.');
-      else if (state === 'unconfigured') setError('Push notifications are not configured for this app build yet.');
-      else if (state === 'unsupported') setError('Push notifications are available in the iOS and Android app.');
-      else setError('');
-    } catch { setError('Push notifications could not be enabled. Please try again.'); }
-    finally { setPushBusy(false); }
-  };
-
+    void load();
+    const timer = setInterval(() => { void load(); }, 60_000);
+    return () => { clearInterval(timer); };
+  }, [load]));
   const openNew = () => router.push('/alert-rule');
   const openEdit = (rule: FleetAlertRule) => router.push({ pathname: '/alert-rule', params: { ruleId: rule.id } });
   const remove = (rule: FleetAlertRule) => Alert.alert('Delete alert rule?', `Delete â€œ${rule.name}â€ for its selected vehicles?`, [
@@ -106,12 +86,16 @@ export default function AlertsScreen() {
       <TextInput value={query} onChangeText={setQuery} placeholder="Search alert rules" placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]}/>
     </View>
 
-    <View style={s.pillRow}>
-      {(['all', 'active', 'inactive'] as Filter[]).map(value => (
-        <Pressable key={value} onPress={() => setFilter(value)} style={[s.pill, { backgroundColor: filter === value ? t.red : t.bg2 }]}>
-          <Text style={[s.pillText, { color: filter === value ? '#fff' : t.secondary, fontWeight: filter === value ? '600' : '500' }]}>{label(value)} {counts[value]}</Text>
-        </Pressable>
-      ))}
+    <View style={[s.filterRow, { borderBottomColor: t.border }]}>
+      {(['all', 'active', 'inactive'] as Filter[]).map(value => {
+        const sel = filter === value;
+        return (
+          <Pressable key={value} onPress={() => setFilter(value)} style={[s.filterTab, sel && { borderBottomWidth: 2, borderBottomColor: t.red }]}>
+            <Text style={[s.filterCount, { color: sel ? t.ink : t.muted }]}>{counts[value]}</Text>
+            <Text style={[s.filterLabel, { color: sel ? t.secondary : t.muted }]}>{label(value)}</Text>
+          </Pressable>
+        );
+      })}
     </View>
 
     {error ? <Pressable onPress={() => void load()} style={s.errorRow}><Text style={[s.errorText, { color: t.red }]}>{error}  Retry</Text></Pressable> : null}
@@ -125,19 +109,22 @@ export default function AlertsScreen() {
         const editAllowed = canManage(item, 'edit');
         const deleteAllowed = canManage(item, 'delete');
         const targetText = item.fleetWide || !item.vehicleImeis.length ? 'All vehicles' : `${item.vehicleImeis.length} ${item.vehicleImeis.length === 1 ? 'vehicle' : 'vehicles'}`;
-        const activeBg = item.active ? `${t.red}14` : t.bg2;
         const activeColor = item.active ? t.red : t.muted;
         return (
-          <View style={[s.rule, { backgroundColor: t.card }]}>
-            <View style={[s.ruleAccent, { backgroundColor: item.active ? t.red : t.border }]}/>
+          <View style={[s.rule, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
+            <View style={s.cardGloss} />
             <View style={s.ruleMain}>
               <Text style={[s.ruleName, { color: t.ink }]} numberOfLines={1}>{item.name}</Text>
-              <Text style={[s.ruleMeta, { color: t.secondary }]} numberOfLines={1}>{label(item.type)} Â· {targetText}</Text>
+              <View style={s.ruleMetaRow}>
+                <View style={[s.ruleDot, { backgroundColor: activeColor }]} />
+                <Text style={[s.ruleMetaText, { color: t.secondary }]} numberOfLines={1}>{label(item.type)}</Text>
+                <View style={[s.ruleDiv, { backgroundColor: t.border }]} />
+                <Text style={[s.ruleMetaText, { color: t.secondary }]} numberOfLines={1}>{targetText}</Text>
+                <View style={[s.ruleDiv, { backgroundColor: t.border }]} />
+                <Text style={[s.statusText, { color: activeColor }]}>{item.active ? 'Active' : 'Inactive'}</Text>
+              </View>
             </View>
-            <View style={[s.statusBadge, { backgroundColor: activeBg, borderRadius: 5, overflow: 'hidden' }]}>
-              <Text style={[s.statusText, { color: activeColor }]}>{item.active ? 'Active' : 'Inactive'}</Text>
-            </View>
-            {editAllowed || deleteAllowed
+            {(editAllowed || deleteAllowed)
               ? <Pressable accessibilityRole="button" accessibilityLabel={`Actions for ${item.name}`} style={s.moreBtn} onPress={() => setMenuRuleId(item.id)}>
                   <TablerIcon name="more-vertical" size={18} color={t.secondary}/>
                 </Pressable>
@@ -204,18 +191,21 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   enableBtnText: { fontSize: 12, fontWeight: '600' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 16, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   searchInput: { flex: 1, fontSize: 14, paddingVertical: 2 },
-  pillRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 10 },
-  pill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20 },
-  pillText: { fontSize: 12 },
-  listContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20, gap: 8 },
-  rule: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 13, gap: 10, borderRadius: 14, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  ruleAccent: { width: 3, height: 36, borderRadius: 2 },
-  ruleMain: { flex: 1, minWidth: 0 },
-  ruleName: { fontSize: 14, fontWeight: '600' },
-  ruleMeta: { fontSize: 12, marginTop: 3, textTransform: 'capitalize' },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 4 },
+  filterRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, marginHorizontal: 16 },
+  filterTab: { flex: 1, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  filterCount: { fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] as any },
+  filterLabel: { fontSize: 10, letterSpacing: 0.2 },
+  listContent: { paddingTop: 4, paddingBottom: 20 },
+  rule: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 14, marginTop: 8, borderRadius: 12, borderWidth: 1, overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 3 },
+  cardGloss: { position: 'absolute', top: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(255,255,255,0.1)', borderTopLeftRadius: 12, borderTopRightRadius: 12 },
+  ruleMain: { flex: 1, paddingHorizontal: 16, paddingVertical: 14 },
+  ruleName: { fontSize: 15, fontWeight: '700', marginBottom: 6 },
+  ruleMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  ruleDot: { width: 7, height: 7, borderRadius: 4 },
+  ruleMetaText: { fontSize: 11, fontWeight: '500' },
+  ruleDiv: { width: 1, height: 11 },
   statusText: { fontSize: 11, fontWeight: '600' },
-  moreBtn: { width: 32, height: 36, alignItems: 'center', justifyContent: 'center' },
+  moreBtn: { width: 44, alignItems: 'center', justifyContent: 'center' },
   errorRow: { paddingHorizontal: 16, paddingVertical: 8 },
   errorText: { fontSize: 12 },
   empty: { flexGrow: 1, justifyContent: 'center' },

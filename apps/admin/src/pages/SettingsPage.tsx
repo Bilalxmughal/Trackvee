@@ -1,6 +1,7 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { IconPlus, IconEdit, IconTrash, IconMapPin, IconBellRinging, IconWorld, IconDeviceMobile } from '@tabler/icons-react';
+import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';
 import { canAccessPage } from '../config/roles';
@@ -82,7 +83,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" count={activeTab === 'cities' ? cities.length : undefined} action={
+      <PageHeader title="Settings" action={
         activeTab === 'cities' ? (
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12.5, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add City
@@ -91,7 +92,7 @@ export default function SettingsPage() {
       } />
 
       {/* Breadcrumb */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 20px', fontSize: 12, color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 20px', fontSize: 12, color: 'var(--text-muted)' }}>
         <span style={{ color: 'var(--muted)' }}>Settings</span>
         <span style={{ color: 'var(--muted)', fontSize: 14 }}>›</span>
         <span style={{ color: '#dc2626', fontWeight: 500 }}>{activeTabLabel}</span>
@@ -136,29 +137,27 @@ export default function SettingsPage() {
           {activeTab === 'app-launch' && canViewCities && <AppSettingsPanel />}
           {activeTab === 'cities' && (
             loading ? <SkeletonTable cols={6} /> : (
-              <div className="tbl-wrap page-table">
+              <TableCard>
                 <table>
                   <thead>
-                    <tr style={{ borderBottom: '1px solid var(--border)' }}>
+                    <tr>
                       {['ID', 'City Name', 'Province', 'Status', 'Created', ''].map(h => (
-                        <th key={h} style={{ padding: '10px 16px', textAlign: 'left', color: '#aaa', fontWeight: 600, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</th>
+                        <th key={h}>{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {cities.map(c => (
-                      <tr key={c.id} style={{ borderBottom: '1px solid var(--border2)', borderLeft: `3px solid ${c.isActive ? '#22c55e' : '#e5e7eb'}` }}>
-                        <td style={{ padding: '11px 16px', color: 'var(--muted)' }}>{c.displayId}</td>
-                        <td style={{ padding: '11px 16px', fontWeight: 500 }}>{c.name}</td>
-                        <td style={{ padding: '11px 16px', color: 'var(--text2)' }}>{c.province ?? '—'}</td>
-                        <td style={{ padding: '11px 16px', color: c.isActive ? '#16a34a' : 'var(--muted)' }}>{c.isActive ? 'Active' : 'Inactive'}</td>
-                        <td style={{ padding: '11px 16px', color: 'var(--muted)' }}>{fmtDate(c.createdAt)}</td>
-                        <td style={{ padding: '11px 16px' }}>
+                      <tr key={c.id} style={{ borderBottom: '1px solid var(--border2)' }}>
+                        <td style={{ color: 'var(--muted)' }}>{c.displayId}</td>
+                        <td style={{ fontWeight: 500 }}>{c.name}</td>
+                        <td style={{ color: 'var(--text2)' }}>{c.province ?? '—'}</td>
+                        <td style={{ color: c.isActive ? '#16a34a' : 'var(--muted)' }}>{c.isActive ? 'Active' : 'Inactive'}</td>
+                        <td style={{ color: 'var(--muted)' }}>{fmtDate(c.createdAt)}</td>
+                        <td>
                           <div style={{ display: 'flex', gap: 4 }}>
-                            <button onClick={() => openEdit(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                              onMouseEnter={e => (e.currentTarget.style.color = '#555')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconEdit size={14} /></button>
-                            <button onClick={() => setDeleting(c)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#bbb', padding: 5, borderRadius: 6 }}
-                              onMouseEnter={e => (e.currentTarget.style.color = '#dc2626')} onMouseLeave={e => (e.currentTarget.style.color = '#bbb')}><IconTrash size={14} /></button>
+                            <button onClick={() => openEdit(c)} className="tbl-action"><IconEdit size={14} /></button>
+                            <button onClick={() => setDeleting(c)} className="tbl-action danger"><IconTrash size={14} /></button>
                           </div>
                         </td>
                       </tr>
@@ -166,7 +165,7 @@ export default function SettingsPage() {
                     {!cities.length && <tr><td colSpan={6} style={{ padding: '40px 16px', textAlign: 'center', color: '#ccc' }}>No cities added yet</td></tr>}
                   </tbody>
                 </table>
-              </div>
+              </TableCard>
             )
           )}
         </div>
