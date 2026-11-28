@@ -14,7 +14,7 @@ export class RolePortalPermissionsController {
 
   @Put()
   update(@Req() req: any, @Body() body: Record<string, Record<string, string[]>>) {
-    if (req.user.role !== 'super_admin') throw new ForbiddenException();
+    if (req.user.role !== 'super_admin' && req.user.role !== 'admin') throw new ForbiddenException();
     return this.svc.updateAll(body);
   }
 }

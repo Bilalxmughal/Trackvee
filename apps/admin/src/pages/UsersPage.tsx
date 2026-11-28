@@ -250,9 +250,11 @@ export default function UsersPage() {
                 <td style={{ padding: '10px 14px', color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
                 <td style={{ padding: '10px 14px' }}>
                   <div style={{ display: 'flex', gap: 2 }}>
-                    <button onClick={() => openEdit(u)} title="View / Edit" className="tbl-action"><IconEye size={14} /></button>
-                    <button onClick={() => openEdit(u)} className="tbl-action"><IconEdit size={14} /></button>
-                    <button onClick={() => { if (u.id === user?.id) { toast('You cannot delete your own account.', 'error'); return; } setDeleting(u); }} className="tbl-action danger"><IconTrash size={14} /></button>
+                    {u.role === 'super_admin' ? <span style={{ padding: '5px 8px', fontSize: 11, color: 'var(--muted)' }}>Protected account</span> : <>
+                      <button onClick={() => openEdit(u)} title="View / Edit" className="tbl-action"><IconEye size={14} /></button>
+                      <button onClick={() => openEdit(u)} className="tbl-action"><IconEdit size={14} /></button>
+                      <button onClick={() => { if (u.id === user?.id) { toast('You cannot delete your own account.', 'error'); return; } setDeleting(u); }} className="tbl-action danger"><IconTrash size={14} /></button>
+                    </>}
                   </div>
                 </td>
               </tr>
@@ -310,7 +312,6 @@ export default function UsersPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
                 <FormField label="Role *">
                   <select required value={form.role} onChange={e => set('role', e.target.value)} disabled={!!editing && editing.id === user?.id} style={{ ...selectStyle, ...(editing && editing.id === user?.id ? { opacity: 0.6, cursor: 'not-allowed' } : {}) }}>
-                    <option value="super_admin">Super Admin</option>
                     <option value="admin">Admin</option>
                     <option value="ops">Ops</option>
                     <option value="live_ops">Live Ops</option>
@@ -338,15 +339,16 @@ export default function UsersPage() {
                 </select>
               </FormField>
               <FormField label="City Access">
-                <div style={{ border: '1px solid var(--input-border)', borderRadius: 6, maxHeight: 160, overflowY: 'auto', padding: '4px 0', background: 'var(--input-bg)' }}>
+                <div style={{ border: '1px solid var(--input-border)', borderRadius: 6, maxHeight: 160, overflowY: 'auto', padding: '4px 0', background: 'var(--input-bg)', ...(editing && editing.id === user?.id ? { opacity: 0.6, pointerEvents: 'none' } : {}) }}>
                   {cities.length === 0 && <div style={{ padding: '8px 12px', fontSize: 12, color: 'var(--text-muted)' }}>No cities available</div>}
                   {cities.map(c => {
                     const checked = form.cityIds.includes(c.id);
                     return (
-                      <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px', cursor: 'pointer', fontSize: 12, color: 'var(--text)', userSelect: 'none', background: checked ? 'rgba(220,38,38,0.05)' : 'transparent' }}>
+                      <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 12px', cursor: editing && editing.id === user?.id ? 'not-allowed' : 'pointer', fontSize: 12, color: 'var(--text)', userSelect: 'none', background: checked ? 'rgba(220,38,38,0.05)' : 'transparent' }}>
                         <input
                           type="checkbox"
                           checked={checked}
+                          disabled={!!editing && editing.id === user?.id}
                           onChange={() => set('cityIds', checked ? form.cityIds.filter((id: string) => id !== c.id) : [...form.cityIds, c.id])}
                           style={{ accentColor: '#dc2626', width: 13, height: 13, flexShrink: 0 }}
                         />
@@ -355,7 +357,8 @@ export default function UsersPage() {
                     );
                   })}
                 </div>
-                {form.cityIds.length > 0 && (
+                {editing && editing.id === user?.id && <div style={{ fontSize: 11, color: '#f59e0b', marginTop: 4 }}>You cannot change your own city access.</div>}
+                {!(editing && editing.id === user?.id) && form.cityIds.length > 0 && (
                   <div style={{ fontSize: 11, color: '#dc2626', marginTop: 4 }}>
                     {form.cityIds.length} {form.cityIds.length === 1 ? 'city' : 'cities'} selected
                   </div>

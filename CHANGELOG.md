@@ -17,6 +17,12 @@
 - [API] Disabled TypeORM schema synchronization and corrected the vehicle bulk-import column selection.
 - [Admin/Portal/Web] Switched API origin requests to the verified HTTPS hostname.
 
+## 2026-11-29
+
+### Fixed
+- [API/Admin] Protect Super Admin accounts from user CRUD and force sign-out, restrict internal user mutations to Admin/Super Admin, and give Admin the same role-management scope as Super Admin except for the locked Super Admin role.
+- [Admin] Remove the false save affordance from static Trackvee role defaults; keep the internal role matrix read-only until persistence is available.
+
 ## 2026-10-07
 
 ### Changed

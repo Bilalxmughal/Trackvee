@@ -106,7 +106,9 @@ export default function RoleAccessPage() {
   }, [JSON.stringify(loadedOrgPerms)]);
 
   // Trackvee helpers
-  const canEdit       = canManageRole(currentRole, activeRole);
+  const canManageActiveRole = canManageRole(currentRole, activeRole);
+  // Trackvee role grants are app defaults; unlike client roles, they have no persistence API.
+  const canEdit       = false;
   const isLockedRole  = activeRole === 'super_admin';
 
   function togglePage(action: PageAction, pageKey: string) {
@@ -139,7 +141,7 @@ export default function RoleAccessPage() {
 
   // Client portal helpers
   const isOrgOwner    = false;
-  const canEditOrg    = isSuperAdmin;
+  const canEditOrg    = isSuperAdmin || currentRole === 'admin';
 
   function toggleOrgPage(action: PageAction, pageKey: string) {
     if (!canEditOrg) return;
@@ -188,7 +190,7 @@ export default function RoleAccessPage() {
   const activeTopbarPerms = topbarPerms[activeRole] ?? {};
   const activeOrgPerms    = orgPerms[activeOrgRole] ?? {};
 
-  const showSave = section === 'trackvee' ? canEdit : canEditOrg;
+  const showSave = section === 'client' && canEditOrg;
 
   const tabStyle = (active: boolean): React.CSSProperties => ({
     padding: '8px 20px', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: active ? 700 : 500,
@@ -234,7 +236,7 @@ export default function RoleAccessPage() {
                       <div style={{ fontSize: 13, fontWeight: on ? 600 : 400, color: locked ? '#aaa' : on ? '#dc2626' : 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}>
                         {locked && <IconLock size={11} />}{ROLE_LABEL[role]}
                       </div>
-                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Editable' : 'Read-only'}</div>
+                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Defaults — not saved' : 'Read-only'}</div>
                     </div>
                     {on && <IconShield size={13} color={locked ? '#aaa' : '#dc2626'} />}
                   </button>
@@ -243,7 +245,7 @@ export default function RoleAccessPage() {
               <div style={{ padding: '14px 16px 10px', borderTop: '1px solid var(--border)', marginTop: 8 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Your access</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.6 }}>
-                  {isSuperAdmin ? 'You can edit all roles except Super Admin.' : currentRole === 'admin' ? 'You can edit Ops, Live Ops, Agent, Chat Support, Viewer.' : 'Read-only view.'}
+                  {isSuperAdmin || currentRole === 'admin' ? 'Client role changes can be saved. Trackvee roles are fixed defaults.' : 'Read-only view.'}
                 </div>
               </div>
             </div>
@@ -256,7 +258,7 @@ export default function RoleAccessPage() {
                     {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>System Role — Always Full Access</span>}
                   </div>
                   <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                    {canEdit ? 'Click cells to toggle permissions. Save when done.' : isLockedRole ? 'Super Admin permissions are fixed.' : 'You do not have permission to edit this role.'}
+                  {isLockedRole ? 'Super Admin permissions are fixed.' : canManageActiveRole ? 'Trackvee role permissions are fixed app defaults and cannot be saved here.' : 'You do not have permission to edit this role.'}
                   </div>
                 </div>
               </div>
@@ -345,7 +347,7 @@ export default function RoleAccessPage() {
                         {ORG_ROLE_LABEL[role]}
                       </div>
                       <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>
-                        {isSuperAdmin ? 'Editable' : 'Read-only'}
+                        {canEditOrg ? 'Editable' : 'Read-only'}
                       </div>
                     </div>
                     {on && <IconShield size={13} color="#dc2626" />}
@@ -354,7 +356,7 @@ export default function RoleAccessPage() {
               })}
               <div style={{ padding: '10px 16px 6px', borderTop: '1px solid var(--border)', marginTop: 8, fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1 }}>B2C Individual</div>
               <button onClick={() => setActiveOrgRole('client_user_b2c')} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', border: 0, textAlign: 'left', cursor: 'pointer', background: activeOrgRole === 'client_user_b2c' ? 'rgba(220,38,38,0.06)' : 'transparent', borderLeft: `3px solid ${activeOrgRole === 'client_user_b2c' ? '#dc2626' : 'transparent'}` }}>
-                <div><div style={{ fontSize: 13, fontWeight: activeOrgRole === 'client_user_b2c' ? 600 : 400, color: activeOrgRole === 'client_user_b2c' ? '#dc2626' : 'var(--text)' }}>Client User (B2C)</div><div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{isSuperAdmin ? 'Editable' : 'Read-only'}</div></div>
+                <div><div style={{ fontSize: 13, fontWeight: activeOrgRole === 'client_user_b2c' ? 600 : 400, color: activeOrgRole === 'client_user_b2c' ? '#dc2626' : 'var(--text)' }}>Client User (B2C)</div><div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{canEditOrg ? 'Editable' : 'Read-only'}</div></div>
                 {activeOrgRole === 'client_user_b2c' && <IconShield size={13} color="#dc2626" />}
               </button>
               <div style={{ padding: '10px 16px 10px', borderTop: '1px solid var(--border)', marginTop: 4 }}>
@@ -370,7 +372,7 @@ export default function RoleAccessPage() {
                   {activeOrgRole === 'client_user_b2c' ? 'Client User (B2C)' : ORG_ROLE_LABEL[activeOrgRole]}
                 </div>
                 <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {canEditOrg ? 'Click cells to toggle portal permissions. Save when done.' : 'Only Super Admin can edit client portal permissions.'}
+                  {canEditOrg ? 'Click cells to toggle portal permissions. Save when done.' : 'Only Admin and Super Admin can edit client portal permissions.'}
                 </div>
               </div>
 
