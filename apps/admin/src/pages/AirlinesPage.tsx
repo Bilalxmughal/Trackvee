@@ -477,6 +477,8 @@ export default function AirlinesPage() {
   // All Crews filters (client-side)
   const [crewSearch, setCrewSearch] = useState('');
   const [crewDesignation, setCrewDesignation] = useState('');
+  const [crewPage, setCrewPage] = useState(1);
+  const CREW_PAGE_SIZE = 25;
 
   // All Vehicles filters (client-side)
   const [vehicleSearch, setVehicleSearch] = useState('');
@@ -522,6 +524,8 @@ export default function AirlinesPage() {
     if (selectedCityId && c.cityId !== selectedCityId) return false;
     return true;
   });
+  const crewTotalPages = Math.max(1, Math.ceil(filteredCrews.length / CREW_PAGE_SIZE));
+  const pagedCrews = filteredCrews.slice((crewPage - 1) * CREW_PAGE_SIZE, crewPage * CREW_PAGE_SIZE);
 
   const filteredVehicles = allVehiclesView.filter(v => {
     const q = vehicleSearch.toLowerCase();
@@ -1569,9 +1573,9 @@ export default function AirlinesPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 16, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flexShrink: 0 }}>
                   <IconSearch size={14} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <input style={{ height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', width: 200 }} placeholder="Search name or phone…" value={crewSearch} onChange={e => setCrewSearch(e.target.value)} />
+                  <input style={{ height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', width: 200 }} placeholder="Search name or phone…" value={crewSearch} onChange={e => { setCrewSearch(e.target.value); setCrewPage(1); }} />
                 </div>
-                <CustomSelect value={crewDesignation} onChange={setCrewDesignation} options={[{ value: '', label: 'All Designations' }, ...DESIGNATIONS.map(d => ({ value: d, label: d }))]} />
+                <CustomSelect value={crewDesignation} onChange={v => { setCrewDesignation(v); setCrewPage(1); }} options={[{ value: '', label: 'All Designations' }, ...DESIGNATIONS.map(d => ({ value: d, label: d }))]} />
               </div>
               {allCrewsLoading ? <Spinner style={{ height: 300 }} /> : filteredCrews.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No crew members found.</div>
@@ -1580,7 +1584,7 @@ export default function AirlinesPage() {
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead><tr><th style={th}>ID</th><th style={th}>Name</th><th style={th}>Phone</th><th style={th}>Airline</th><th style={th}>Designation</th><th style={th}>City</th><th style={th}>Stop</th><th style={th}>Coordinates</th><th style={th}>NFC Card</th><th style={th}>Status</th><th style={{ ...th, textAlign: 'right' }}>Actions</th></tr></thead>
                     <tbody>
-                      {filteredCrews.map(c => (
+                      {pagedCrews.map(c => (
                         <tr key={c.id}>
                           <td style={td}><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
                           <td style={td}><div style={{ fontWeight: 500 }}>{c.name}</div></td>
@@ -1637,6 +1641,32 @@ export default function AirlinesPage() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+              {!allCrewsLoading && filteredCrews.length > CREW_PAGE_SIZE && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14 }}>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                    {(crewPage - 1) * CREW_PAGE_SIZE + 1}–{Math.min(crewPage * CREW_PAGE_SIZE, filteredCrews.length)} of {filteredCrews.length} crew members
+                  </span>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <button disabled={crewPage === 1} onClick={() => setCrewPage(1)}
+                      style={{ padding: '5px 10px', fontSize: 12, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 6, background: dark ? '#1e1e1e' : '#fff', color: crewPage === 1 ? 'var(--muted)' : 'var(--text)', cursor: crewPage === 1 ? 'default' : 'pointer' }}>«</button>
+                    <button disabled={crewPage === 1} onClick={() => setCrewPage(p => p - 1)}
+                      style={{ padding: '5px 10px', fontSize: 12, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 6, background: dark ? '#1e1e1e' : '#fff', color: crewPage === 1 ? 'var(--muted)' : 'var(--text)', cursor: crewPage === 1 ? 'default' : 'pointer' }}>‹</button>
+                    {Array.from({ length: crewTotalPages }, (_, i) => i + 1).filter(p => p === 1 || p === crewTotalPages || Math.abs(p - crewPage) <= 2).reduce<(number | '…')[]>((acc, p, idx, arr) => {
+                      if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push('…');
+                      acc.push(p); return acc;
+                    }, []).map((p, i) => p === '…' ? (
+                      <span key={`ellipsis-${i}`} style={{ padding: '5px 8px', fontSize: 12, color: 'var(--muted)' }}>…</span>
+                    ) : (
+                      <button key={p} onClick={() => setCrewPage(p as number)}
+                        style={{ padding: '5px 10px', fontSize: 12, border: `1px solid ${crewPage === p ? '#dc2626' : (dark ? '#333' : '#e8e8e8')}`, borderRadius: 6, background: crewPage === p ? '#dc2626' : (dark ? '#1e1e1e' : '#fff'), color: crewPage === p ? '#fff' : 'var(--text)', cursor: 'pointer', fontWeight: crewPage === p ? 600 : 400 }}>{p}</button>
+                    ))}
+                    <button disabled={crewPage === crewTotalPages} onClick={() => setCrewPage(p => p + 1)}
+                      style={{ padding: '5px 10px', fontSize: 12, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 6, background: dark ? '#1e1e1e' : '#fff', color: crewPage === crewTotalPages ? 'var(--muted)' : 'var(--text)', cursor: crewPage === crewTotalPages ? 'default' : 'pointer' }}>›</button>
+                    <button disabled={crewPage === crewTotalPages} onClick={() => setCrewPage(crewTotalPages)}
+                      style={{ padding: '5px 10px', fontSize: 12, border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 6, background: dark ? '#1e1e1e' : '#fff', color: crewPage === crewTotalPages ? 'var(--muted)' : 'var(--text)', cursor: crewPage === crewTotalPages ? 'default' : 'pointer' }}>»</button>
+                  </div>
                 </div>
               )}
             </div>
