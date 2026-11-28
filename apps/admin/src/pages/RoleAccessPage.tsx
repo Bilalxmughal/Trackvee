@@ -107,8 +107,7 @@ export default function RoleAccessPage() {
 
   // Trackvee helpers
   const canManageActiveRole = canManageRole(currentRole, activeRole);
-  // Trackvee role grants are app defaults; unlike client roles, they have no persistence API.
-  const canEdit       = false;
+  const canEdit       = canManageActiveRole;
   const isLockedRole  = activeRole === 'super_admin';
 
   function togglePage(action: PageAction, pageKey: string) {
@@ -236,7 +235,7 @@ export default function RoleAccessPage() {
                       <div style={{ fontSize: 13, fontWeight: on ? 600 : 400, color: locked ? '#aaa' : on ? '#dc2626' : 'var(--text)', display: 'flex', alignItems: 'center', gap: 5 }}>
                         {locked && <IconLock size={11} />}{ROLE_LABEL[role]}
                       </div>
-                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Defaults — not saved' : 'Read-only'}</div>
+                      <div style={{ fontSize: 11, color: '#bbb', marginTop: 1 }}>{locked ? 'System — Full Access' : editable ? 'Editable — session only' : 'Read-only'}</div>
                     </div>
                     {on && <IconShield size={13} color={locked ? '#aaa' : '#dc2626'} />}
                   </button>
@@ -245,7 +244,7 @@ export default function RoleAccessPage() {
               <div style={{ padding: '14px 16px 10px', borderTop: '1px solid var(--border)', marginTop: 8 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Your access</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.6 }}>
-                  {isSuperAdmin || currentRole === 'admin' ? 'Client role changes can be saved. Trackvee roles are fixed defaults.' : 'Read-only view.'}
+                  {isSuperAdmin || currentRole === 'admin' ? 'You can adjust role defaults here. Trackvee role changes are not stored yet.' : 'Read-only view.'}
                 </div>
               </div>
             </div>
@@ -258,7 +257,7 @@ export default function RoleAccessPage() {
                     {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>System Role — Always Full Access</span>}
                   </div>
                   <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {isLockedRole ? 'Super Admin permissions are fixed.' : canManageActiveRole ? 'Trackvee role permissions are fixed app defaults and cannot be saved here.' : 'You do not have permission to edit this role.'}
+                  {canEdit ? 'Click cells to adjust this session’s role defaults.' : isLockedRole ? 'Super Admin permissions are fixed.' : 'You do not have permission to edit this role.'}
                   </div>
                 </div>
               </div>

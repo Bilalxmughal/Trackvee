@@ -21,7 +21,7 @@
 
 ### Fixed
 - [API/Admin] Protect Super Admin accounts from user CRUD and force sign-out, restrict internal user mutations to Admin/Super Admin, and give Admin the same role-management scope as Super Admin except for the locked Super Admin role.
-- [Admin] Remove the false save affordance from static Trackvee role defaults; keep the internal role matrix read-only until persistence is available.
+- [Admin] Restore Admin and Super Admin access to adjust Trackvee role defaults while keeping Super Admin itself locked; mark internal changes as session-only because persistence is not implemented.
 
 ## 2026-10-07
 

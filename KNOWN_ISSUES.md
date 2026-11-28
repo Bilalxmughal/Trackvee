@@ -446,8 +446,8 @@ Both mobile login flows default to the canonical HTTPS API origin. Restore drive
 
 **Area:** Admin / internal roles
 
-**Problem:** The Trackvee Roles matrix is sourced from static frontend defaults and has no save API. Showing editable controls or a successful save would imply role changes were persisted when they were not.
+**Problem:** The Trackvee Roles matrix is sourced from static frontend defaults and has no save API. Edits are session-only and do not affect persisted permissions or other users.
 
-**Rule:** Keep internal role grants read-only until a persisted role-permission store and API are implemented. Admin and Super Admin defaults must remain equivalent, and Super Admin must remain locked from role-management changes.
+**Rule:** Admin and Super Admin may adjust the matrix, but clearly state edits are not stored until a persisted role-permission store and API are implemented. Admin and Super Admin defaults must remain equivalent, and the Super Admin role must remain locked from role-management changes.
 
 User CRUD must restrict internal mutations to Admin and Super Admin, reject Super Admin account changes, and never allow creating or assigning the Super Admin role through the Users API.
