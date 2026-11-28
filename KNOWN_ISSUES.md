@@ -53,17 +53,17 @@ Not breaking, but indicates connection pool pressure. Monitor if query errors st
 
 ---
 
-## KI-004 — packages/types resolves from source, not dist
+## KI-004 — Shared types must support API runtime loading
 
 **Status:** Active (build configuration)
 
 **Area:** Monorepo / TypeScript
 
 **Problem:**
-`packages/types` is configured to resolve from `./src/index.ts` in the monorepo. The `dist/` folder is gitignored. If anything imports the types package expecting a compiled dist, it will fail.
+TypeScript reads declarations from `./src/index.ts`, while runtime imports use the gitignored compiled `dist/` files. The CommonJS API requires an explicit `require` export; an import-only export map causes `ERR_PACKAGE_PATH_NOT_EXPORTED` at startup even when the API build succeeds.
 
 **Rule:**
-Always import from `@yotrack/types` (resolved via monorepo tsconfig paths). Do not reference `packages/types/dist` directly.
+Keep both `import` and `require` exports for `@yotrack/types`. Build the shared types before building/restarting the API. Verify the compiled permission module can be required from `apps/api`; a successful TypeScript build alone does not verify runtime package resolution.
 
 ---
 

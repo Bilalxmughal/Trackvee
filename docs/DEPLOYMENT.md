@@ -26,6 +26,18 @@ The native app at `apps/mobile` runs through Expo and is not deployed by Vercel 
 
 ## API deployment on Oracle
 
+The API loads shared runtime constants from `@yotrack/types`. Build that package first and check compiled module loading before restarting the API:
+
+```bash
+cd ~/yotrack
+pnpm --filter @yotrack/types build
+pnpm --filter @yotrack/api build
+cd apps/api
+node -e "require('./dist/internal-role-permissions/internal-role-permissions.module.js'); console.log('API permission module runtime load OK')"
+```
+
+Use the existing PM2 process name on the target server (`trackvee-api` on the replacement server). A build succeeding does not prove runtime imports resolve.
+
 ```bash
 cd ~/yotrack
 git pull origin main

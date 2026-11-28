@@ -19,6 +19,9 @@
 
 ## 2026-11-29
 
+### Runtime fix
+- [API] Add the CommonJS export for shared types to resolve `ERR_PACKAGE_PATH_NOT_EXPORTED` during permission module startup; verify compiled module loading in addition to compilation.
+
 ### Added
 - [Admin/API] Add persistent internal role permissions for all sidebar pages, nested airline/settings/report pages, global map features, CRUD actions, imports/exports, device assignments, commands, and force sign-out. Admin and Super Admin retain locked full access; migration 055 is required before API deployment.
 
