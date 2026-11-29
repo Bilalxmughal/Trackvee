@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import api from '../api/client';
 import { useAuth } from './AuthContext';
+import { DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS } from '../../../../packages/types/src/portal-permissions.js';
 
 interface PortalPermsContextValue {
   canDo: (feature: string, action: string) => boolean;
@@ -9,12 +10,7 @@ interface PortalPermsContextValue {
 
 const Ctx = createContext<PortalPermsContextValue | null>(null);
 
-const FALLBACK: Record<string, Record<string, string[]>> = {
-  client_owner:       { vehicles: ['view','add','edit','delete'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], reports: ['view'], users: ['view','add','edit','delete'] },
-  client_super_admin: { vehicles: ['view','add','edit','delete'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], reports: ['view'], users: ['view','add','edit'] },
-  client_admin:       { vehicles: ['view'], alerts: ['view'], geofences: ['view'], pois: ['view'], 'driver-behavior': ['view'], maintenance: ['view','add','edit'], reports: ['view'], users: ['view','add','edit'] },
-  client_user:        { vehicles: ['view'], alerts: ['view'], 'driver-behavior': ['view'], maintenance: ['view'], reports: ['view'] },
-};
+const FALLBACK: Record<string, Record<string, string[]>> = DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS;
 
 export function PortalPermsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -36,7 +32,8 @@ export function PortalPermsProvider({ children }: { children: ReactNode }) {
       const roleKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
       const roleMap = roleResult.status === 'fulfilled' ? roleResult.value.data[roleKey] : undefined;
       const orgPerm = orgResult.status === 'fulfilled' ? orgResult.value : null;
-      const next: Record<string, string[]> = { ...(FALLBACK[user.role] ?? {}), ...(roleMap ?? {}) };
+      const fallbackKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
+      const next: Record<string, string[]> = { ...(FALLBACK[fallbackKey] ?? {}), ...(roleMap ?? {}) };
       if (orgPerm) for (const [feature, prefix] of Object.entries({
         vehicles: 'vehicles', alerts: 'alerts', geofences: 'geofences', pois: 'pois',
         'driver-behavior': 'driverBehavior', reports: 'reports', users: 'users',

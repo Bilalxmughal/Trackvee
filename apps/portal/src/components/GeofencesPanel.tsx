@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { IconSearch, IconPlus } from '@tabler/icons-react';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 
 export interface Geofence {
   id: string; name: string; type: 'circle' | 'polygon';
@@ -13,7 +14,7 @@ export interface Geofence {
 const inpSt: React.CSSProperties = { padding: '6px 9px', borderRadius: 6, border: '1px solid #e5e7eb', background: '#fff', color: '#111', fontSize: 12, outline: 'none', width: '100%', boxSizing: 'border-box' };
 const LBL: React.CSSProperties = { fontSize: 10, fontWeight: 700, color: '#9ca3af', textTransform: 'uppercase', letterSpacing: 0.4, display: 'block', marginBottom: 4 };
 
-function DotMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+function DotMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const btnRef = React.useRef<HTMLButtonElement>(null);
@@ -39,7 +40,7 @@ function DotMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => voi
       </button>
       {open && (
         <div onClick={e => e.stopPropagation()} style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 9500, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, boxShadow: '0 6px 20px rgba(0,0,0,.18)', minWidth: 120, overflow: 'hidden' }}>
-          {[{ label: 'Edit', action: onEdit, red: false }, { label: 'Delete', action: onDelete, red: true }].map(it => (
+          {[...(onEdit ? [{ label: 'Edit', action: onEdit, red: false }] : []), ...(onDelete ? [{ label: 'Delete', action: onDelete, red: true }] : [])].map(it => (
             <button key={it.label} onClick={() => { it.action(); setOpen(false); }}
               style={{ display: 'flex', alignItems: 'center', width: '100%', padding: '9px 14px', border: 'none', background: 'transparent', color: it.red ? '#dc2626' : '#333', fontSize: 12.5, cursor: 'pointer', textAlign: 'left' }}
               onMouseEnter={e => { e.currentTarget.style.background = '#f5f5f5'; }}
@@ -300,6 +301,10 @@ export default function GeofencesPanel({
   onPolygonClear?: () => void;
 }) {
   const { closePanel } = usePortalPanel();
+  const { canDo } = usePortalPerms();
+  const canAdd = canDo('geofences', 'add');
+  const canEdit = canDo('geofences', 'edit');
+  const canDelete = canDo('geofences', 'delete');
   const [geofences, setGeofences] = useState<Geofence[]>(initialGf);
   const [view, setView] = useState<'list' | 'form'>('list');
   const [editing, setEditing] = useState<Geofence | null>(null);
@@ -347,10 +352,10 @@ export default function GeofencesPanel({
         <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: '#111' }}>
           Geofences <span style={{ fontSize: 10, color: '#bbb', fontWeight: 400 }}>{geofences.length}</span>
         </span>
-        <button onClick={() => { setEditing(null); setView('form'); }}
+        {canAdd && <button onClick={() => { setEditing(null); setView('form'); }}
           style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
           <IconPlus size={10} strokeWidth={2.5} /> New
-        </button>
+        </button>}
         <button onClick={closePanel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', padding: 4, borderRadius: 6, display: 'flex' }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -386,10 +391,10 @@ export default function GeofencesPanel({
                   {gf.type === 'polygon' && gf.coordinates && <span style={{ fontSize: 9.5, color: '#888' }}>{gf.coordinates.length} pts</span>}
                 </div>
               </div>
-              <DotMenu
-                onEdit={() => { setEditing(gf); setView('form'); }}
-                onDelete={() => setDeleting(gf.id)}
-              />
+              {(canEdit || canDelete) && <DotMenu
+                onEdit={canEdit ? () => { setEditing(gf); setView('form'); } : undefined}
+                onDelete={canDelete ? () => setDeleting(gf.id) : undefined}
+              />}
             </div>
           );
         })}

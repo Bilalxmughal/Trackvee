@@ -293,11 +293,7 @@ export class DevicesService {
     if (ADMIN_ROLES.includes(user.role)) {
       if (!['super_admin', 'admin', 'ops'].includes(user.role)) throw new ForbiddenException('Engine command not permitted');
     } else {
-      const rolePermissions = (await this.rolePerms.findAll())[user.role];
-      const permitted = rolePermissions && Object.prototype.hasOwnProperty.call(rolePermissions, 'engine_cut')
-        ? rolePermissions['engine_cut']?.includes('view')
-        : ['client_owner', 'client_super_admin'].includes(user.role);
-      if (!permitted) throw new ForbiddenException('Engine command not permitted');
+      await assertClientFeatureAccess(user, 'engine_cut', 'execute', this.orgPerms, this.rolePerms);
     }
     const device = (await this.findAll(user)).find(item => item.imei === imei);
     if (!device) throw new BadRequestException('Device not found');
@@ -314,6 +310,7 @@ export class DevicesService {
 
   async getExpiring(user: User, days = 30): Promise<Device[]> {
     const cutoff = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    if (!ADMIN_ROLES.includes(user.role)) await assertClientFeatureAccess(user, 'dashboard', 'view', this.orgPerms, this.rolePerms);
     if (ADMIN_ROLES.includes(user.role)) {
       return this.dataSource.query(`
         SELECT d.id, d.imei, d.display_id AS "displayId", d.expires_at AS "expiresAt",

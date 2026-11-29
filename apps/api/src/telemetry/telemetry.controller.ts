@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Controller, Get, Post, Param, Query, Body, UseGuards, Headers, UnauthorizedException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, Body, UseGuards, Headers, UnauthorizedException, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { TelemetryService } from './telemetry.service.js';
 import { DevicesService } from '../devices/devices.service.js';
@@ -91,14 +91,16 @@ export class TelemetryController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('live')
-  getLive(@CurrentUser() user: User) {
+  async getLive(@CurrentUser() user: User) {
+    if (!ADMIN_ROLES.includes(user.role)) await assertClientFeatureAccess(user, 'map', 'view', this.orgPermissions, this.rolePermissions);
     return this.telemetryService.getLiveLocations(user);
   }
 
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get('fleet-mileage')
-  getFleetMileage(@CurrentUser() user: User) {
+  async getFleetMileage(@CurrentUser() user: User) {
+    if (!ADMIN_ROLES.includes(user.role)) await assertClientFeatureAccess(user, 'dashboard', 'view', this.orgPermissions, this.rolePermissions);
     return this.telemetryService.getFleetMileage(user);
   }
 
@@ -107,7 +109,7 @@ export class TelemetryController {
   @Get('device-health')
   async getDeviceHealth(@CurrentUser() user: User, @Query('cityId') cityId?: string) {
     if (!ADMIN_ROLES.includes(user.role)) {
-      await assertClientFeatureAccess(user, 'vehicles', 'view', this.orgPermissions, this.rolePermissions);
+      await assertClientFeatureAccess(user, 'device-health', 'view', this.orgPermissions, this.rolePermissions);
     }
     return this.telemetryService.getDeviceHealth(user, cityId);
   }
@@ -115,7 +117,8 @@ export class TelemetryController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get()
-  findRecent(@CurrentUser() user: User, @Query('limit') limit?: string) {
+  async findRecent(@CurrentUser() user: User, @Query('limit') limit?: string) {
+    if (!ADMIN_ROLES.includes(user.role)) await assertClientFeatureAccess(user, 'map', 'view', this.orgPermissions, this.rolePermissions);
     return this.telemetryService.findRecent(user, limit ? parseInt(limit) : 100);
   }
 
@@ -124,6 +127,7 @@ export class TelemetryController {
   @Get(':imei/stats')
   async getStats(@CurrentUser() user: User, @Param('imei') imei: string) {
     if (!ADMIN_ROLES.includes(user.role)) {
+      await assertClientFeatureAccess(user, 'map', 'view', this.orgPermissions, this.rolePermissions);
       const allowedDevices = await this.devicesService.findAll(user);
       if (!allowedDevices.some(device => device.imei === imei)) throw new NotFoundException();
     }
@@ -135,6 +139,7 @@ export class TelemetryController {
   @Get(':imei/latest')
   async getLatest(@CurrentUser() user: User, @Param('imei') imei: string) {
     if (!ADMIN_ROLES.includes(user.role)) {
+      await assertClientFeatureAccess(user, 'map', 'view', this.orgPermissions, this.rolePermissions);
       const allowedDevices = await this.devicesService.findAll(user);
       if (!allowedDevices.some(device => device.imei === imei)) throw new NotFoundException();
     }
@@ -175,6 +180,7 @@ export class TelemetryController {
     @Query('to') to?: string,
   ) {
     if (!ADMIN_ROLES.includes(user.role)) {
+      await assertClientFeatureAccess(user, 'map', 'view', this.orgPermissions, this.rolePermissions);
       const allowedDevices = await this.devicesService.findAll(user);
       if (!allowedDevices.some(device => device.imei === imei)) throw new NotFoundException();
     }

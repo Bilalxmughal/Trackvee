@@ -13,6 +13,14 @@ export type {
   InternalRolePermissions,
   InternalPermissionDefinition,
 } from './admin-permissions.js';
+export {
+  CLIENT_PORTAL_PERMISSION_CATALOG,
+  CLIENT_PORTAL_ROLE_KEYS,
+  DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS,
+  CLIENT_PORTAL_GROUPS,
+  portalFeatureActions,
+} from './portal-permissions.js';
+export type { PortalPermissionAction, PortalPermissionDefinition } from './portal-permissions.js';
 
 export type UserRole =
   | 'super_admin'

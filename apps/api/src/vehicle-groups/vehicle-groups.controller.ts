@@ -46,7 +46,7 @@ export class VehicleGroupsController {
     const resolvedOrgId = this.resolveOrgId(user, orgId);
     if (!resolvedOrgId) return null;
     if (!INTERNAL_ROLES.has(user.role)) {
-      await assertClientFeatureAccess(user, 'vehicles', 'add', this.orgPermissions, this.rolePermissions);
+      await assertClientFeatureAccess(user, 'vehicle-groups', 'add', this.orgPermissions, this.rolePermissions);
       await this.assertSelectedVehicles(user, body.vehicleIds ?? []);
     }
     return this.svc.createGroup(resolvedOrgId, body.name, body.vehicleIds ?? []);
@@ -62,7 +62,7 @@ export class VehicleGroupsController {
     const resolvedOrgId = this.resolveOrgId(user, orgId);
     if (!resolvedOrgId) return null;
     if (!INTERNAL_ROLES.has(user.role)) {
-      await assertClientFeatureAccess(user, 'vehicles', 'edit', this.orgPermissions, this.rolePermissions);
+      await assertClientFeatureAccess(user, 'vehicle-groups', 'edit', this.orgPermissions, this.rolePermissions);
       await this.assertSelectedVehicles(user, body.vehicleIds ?? [], id);
     }
     return this.svc.updateGroup(id, resolvedOrgId, body.name, body.vehicleIds ?? []);
@@ -77,7 +77,7 @@ export class VehicleGroupsController {
     const resolvedOrgId = this.resolveOrgId(user, orgId);
     if (!resolvedOrgId) return null;
     if (!INTERNAL_ROLES.has(user.role)) {
-      await assertClientFeatureAccess(user, 'vehicles', 'delete', this.orgPermissions, this.rolePermissions);
+      await assertClientFeatureAccess(user, 'vehicle-groups', 'delete', this.orgPermissions, this.rolePermissions);
       const group = (await this.svc.listGroups(resolvedOrgId)).find(row => row.id === id);
       if (!group) throw new ForbiddenException();
       const scope = await this.accessibleVehicleIds(user);
@@ -87,11 +87,8 @@ export class VehicleGroupsController {
   }
 
   private async assertView(user: User): Promise<void> {
-    const [vehicle, map] = await Promise.all([
-      effectiveClientActions(user, 'vehicles', this.orgPermissions, this.rolePermissions),
-      effectiveClientActions(user, 'map', this.orgPermissions, this.rolePermissions),
-    ]);
-    if (!vehicle.includes('view') && !map.includes('view')) throw new ForbiddenException('Vehicle group view permission required');
+    const groups = await effectiveClientActions(user, 'vehicle-groups', this.orgPermissions, this.rolePermissions);
+    if (!groups.includes('view')) throw new ForbiddenException('Vehicle group view permission required');
   }
 
   private async accessibleVehicleIds(user: User): Promise<{ ids: string[]; all: string[] | null }> {

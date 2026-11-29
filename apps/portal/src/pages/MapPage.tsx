@@ -7,6 +7,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 import AlertsPanel, { type AlertItem } from '../components/AlertsPanel';
 import GeofencesPanel, { type Geofence } from '../components/GeofencesPanel';
 import POIsPanel, { type POI } from '../components/POIsPanel';
@@ -709,6 +710,7 @@ function VehicleMenuButton({ pt, plate, onTripReplay, onShowHistory, onFollow, o
   const open = openMenuId === pt.imei;
   const [dropPos, setDropPos] = useState({ top: 0, right: 0 });
   const [engineCutOpen, setEngineCutOpen] = useState(false);
+  const { canDo } = usePortalPerms();
   const btnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -742,11 +744,11 @@ function VehicleMenuButton({ pt, plate, onTripReplay, onShowHistory, onFollow, o
     { label: 'History: Today', icon: <CalIcon/>, action: () => { onShowHistory('today'); setOpenMenuId(null); } },
     { label: 'History: Yesterday', icon: <CalIcon/>, action: () => { onShowHistory('yesterday'); setOpenMenuId(null); } },
     { label: '──', icon: null, action: () => {}, divider: true },
-    { label: hasAlert ? 'Edit Alert' : 'Create Alert', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="12" y1="1" x2="12" y2="4"/></svg>, action: () => { onCreateAlert(); setOpenMenuId(null); } },
-    { label: 'Share Live Location', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>, action: () => { onShareLink(); setOpenMenuId(null); } },
-    { label: 'Set Odometer', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><polyline points="12 6 12 12 16 14"/><path d="M22 2L16 8"/><path d="M17 2h5v5"/></svg>, action: () => { onSetOdometer(); setOpenMenuId(null); } },
+    ...(canDo('alerts', hasAlert ? 'edit' : 'add') ? [{ label: hasAlert ? 'Edit Alert' : 'Create Alert', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="12" y1="1" x2="12" y2="4"/></svg>, action: () => { onCreateAlert(); setOpenMenuId(null); } }] : []),
+    ...(canDo('share-links', 'add') ? [{ label: 'Share Live Location', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>, action: () => { onShareLink(); setOpenMenuId(null); } }] : []),
+    ...(canDo('vehicles', 'edit') ? [{ label: 'Set Odometer', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><polyline points="12 6 12 12 16 14"/><path d="M22 2L16 8"/><path d="M17 2h5v5"/></svg>, action: () => { onSetOdometer(); setOpenMenuId(null); } }] : []),
     { label: '──', icon: null, action: () => {}, divider: true },
-    { label: isImmobilized ? 'Restore Engine' : 'Cut Engine', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>, action: () => { setEngineCutOpen(true); setOpenMenuId(null); }, red: true },
+    ...(canDo('engine_cut', 'execute') ? [{ label: isImmobilized ? 'Restore Engine' : 'Cut Engine', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>, action: () => { setEngineCutOpen(true); setOpenMenuId(null); }, red: true }] : []),
   ];
 
   return (
@@ -811,10 +813,10 @@ function VehicleRow({ pt, plate, onSelect, onTripReplay, onShowHistory, onFollow
 
 // ── Group Section ─────────────────────────────────────────────────────────────
 
-function GroupSection({ group, pts, deviceMap, onSelect, collapsed, onToggle, onEdit, onTripReplay, onShowHistory, onFollow, onCreateAlert, getHasAlert, onShareLink, onSetOdometer, openMenuId, setOpenMenuId }: {
+function GroupSection({ group, pts, deviceMap, onSelect, collapsed, onToggle, onEdit, canEdit, onTripReplay, onShowHistory, onFollow, onCreateAlert, getHasAlert, onShareLink, onSetOdometer, openMenuId, setOpenMenuId }: {
   group: VehicleGroup; pts: LivePoint[]; deviceMap: DMap;
   onSelect: (imei: string) => void; collapsed: boolean;
-  onToggle: () => void; onEdit: () => void;
+  onToggle: () => void; onEdit: () => void; canEdit: boolean;
   onTripReplay: (imei: string, plate: string) => void;
   onShowHistory: (imei: string, plate: string, preset: 'lastHour' | 'today' | 'yesterday') => void;
   onFollow: (imei: string) => void;
@@ -838,12 +840,12 @@ function GroupSection({ group, pts, deviceMap, onSelect, collapsed, onToggle, on
         </span>
         <span style={{ flex: 1, fontSize: 12, fontWeight: 600, color: '#111', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{group.name}</span>
         <span style={{ fontSize: 10, color: '#555', flexShrink: 0, marginRight: 2 }}>{gpPts.length}</span>
-        <button onClick={(e) => { e.stopPropagation(); onEdit(); }} title="Edit" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 3px', borderRadius: 3, color: '#555', display: 'flex', flexShrink: 0 }}>
+        {canEdit && <button onClick={(e) => { e.stopPropagation(); onEdit(); }} title="Edit" style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 3px', borderRadius: 3, color: '#555', display: 'flex', flexShrink: 0 }}>
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4z"/>
           </svg>
-        </button>
+        </button>}
       </div>
       {!collapsed && gpPts.map(pt => {
         const plate = fmtPlate(deviceMap.get(pt.imei), pt.imei);
@@ -1417,6 +1419,7 @@ function VehicleDetailPanel({ imei, pt, deviceMap, vehicleDetails, onClose, onFo
   onShowHistory: (preset: 'lastHour' | 'today' | 'yesterday') => void;
   onShareLink: () => void;
 }) {
+  const { canDo } = usePortalPerms();
   const [vehicleStats, setVehicleStats] = useState<{ stopDuration: number | null; odometer: number; engineHours: number } | null>(null);
   const [odoEdit, setOdoEdit] = useState(false);
   const [odoInput, setOdoInput] = useState('');
@@ -1496,7 +1499,7 @@ function VehicleDetailPanel({ imei, pt, deviceMap, vehicleDetails, onClose, onFo
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                 <span style={{ color: '#2563eb', fontWeight: 500 }}>{odoValue != null ? `${Number(odoValue).toLocaleString(undefined, { maximumFractionDigits: 0 })} km` : '—'}</span>
-                {vehicleId && <button onClick={() => { setOdoInput(String(odoValue ?? 0)); setOdoEdit(true); }} style={{ height: 18, padding: '0 6px', border: '1px solid #e5e7eb', background: '#fff', fontSize: 9, cursor: 'pointer', borderRadius: 3, color: '#555' }}>Set</button>}
+                {vehicleId && canDo('vehicles', 'edit') && <button onClick={() => { setOdoInput(String(odoValue ?? 0)); setOdoEdit(true); }} style={{ height: 18, padding: '0 6px', border: '1px solid #e5e7eb', background: '#fff', fontSize: 9, cursor: 'pointer', borderRadius: 3, color: '#555' }}>Set</button>}
               </div>
             )}
           </div>
@@ -1513,9 +1516,9 @@ function VehicleDetailPanel({ imei, pt, deviceMap, vehicleDetails, onClose, onFo
         <button onClick={onTripReplay} style={{ flex: 1, padding: '5px', borderRadius: 5, border: '1px solid #e5e7eb', background: '#fff', fontSize: 10, fontWeight: 500, color: '#555', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           Replay
         </button>
-        <button onClick={onShareLink} style={{ flex: 1, padding: '5px', borderRadius: 5, border: '1px solid #e5e7eb', background: '#fff', fontSize: 10, fontWeight: 500, color: '#555', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+        {canDo('share-links', 'add') && <button onClick={onShareLink} style={{ flex: 1, padding: '5px', borderRadius: 5, border: '1px solid #e5e7eb', background: '#fff', fontSize: 10, fontWeight: 500, color: '#555', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
           Share
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -1715,6 +1718,9 @@ export default function PortalMapPage() {
 
   // Panel context
   const { activePanel, openPanel, setAlertCount, closePanel } = usePortalPanel();
+  const { canDo } = usePortalPerms();
+  const canAddGroups = canDo('vehicle-groups', 'add');
+  const canEditGroups = canDo('vehicle-groups', 'edit');
 
   // Create alert from vehicle menu
   const [createAlertImei, setCreateAlertImei] = useState<string | null>(null);
@@ -2051,10 +2057,10 @@ export default function PortalMapPage() {
               <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: '#111' }}>
                 Vehicles <span style={{ fontSize: 11, fontWeight: 400, color: '#aaa' }}>{livePoints.length + expiredVehicles.length}</span>
               </span>
-              <button onClick={() => { setCreateName(''); setCreateSel(new Set()); setShowCreate(true); }} title="Create group"
+              {canAddGroups && <button onClick={() => { setCreateName(''); setCreateSel(new Set()); setShowCreate(true); }} title="Create group"
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 26, height: 26, borderRadius: 6, border: '1px solid #e5e7eb', background: 'transparent', cursor: 'pointer', color: '#666' }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-              </button>
+              </button>}
             </div>
             {/* Search */}
             <div style={{ padding: '8px 10px', borderBottom: '1px solid #f5f5f5' }}>
@@ -2075,6 +2081,7 @@ export default function PortalMapPage() {
                 return (
                   <GroupSection key={group.id} group={{ ...group, imeis: gImeis }} pts={points} deviceMap={deviceMap}
                     onSelect={handleSelect} collapsed={collapsed.has(group.id)} onToggle={() => toggleCollapse(group.id)}
+                    canEdit={canEditGroups}
                     onEdit={() => { setEditingGroup(group); setEditName(group.name); setEditSel(new Set(group.imeis)); }}
                     onTripReplay={(imei, plate) => setTripReplay({ imei, plate })}
                     onShowHistory={showHistory}
@@ -2174,6 +2181,7 @@ export default function PortalMapPage() {
           onSubmit={() => { if (editName.trim()) { saveGroup(editingGroup.id, editName.trim(), [...editSel]); setEditingGroup(null); } }}
           submitLabel="Save"
           extraLeft={
+            canDo('vehicle-groups', 'delete') &&
             <button onClick={() => { deleteGroup(editingGroup.id); setEditingGroup(null); }}
               style={{ padding: '8px 14px', borderRadius: 7, border: '1px solid #fca5a5', background: 'transparent', color: '#ef4444', fontSize: 13, cursor: 'pointer' }}>
               Delete Group

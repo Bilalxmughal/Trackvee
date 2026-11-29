@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { IconShield, IconCheck, IconMinus, IconLock } from '@tabler/icons-react';
 import PageHeader from '../components/PageHeader';
-import { ROLE_LABEL, canManageRole, ORG_ROLE_PORTAL_PERMISSIONS, ORG_ROLE_LABEL, ORG_PORTAL_PAGES, ORG_PORTAL_GROUPS, ORG_PORTAL_TOPBAR, type PageAction } from '../config/roles';
+import { ROLE_LABEL, canManageRole, ORG_ROLE_PORTAL_PERMISSIONS, ORG_ROLE_LABEL, ORG_PORTAL_PAGES, ORG_PORTAL_GROUPS, type PageAction } from '../config/roles';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
@@ -17,9 +17,16 @@ const ORG_PAGES = ORG_PORTAL_PAGES;
 const GROUPS       = [...new Set(PAGES.map(page => page.group))];
 const ORG_GROUPS   = ORG_PORTAL_GROUPS;
 const ALL_ACTIONS: readonly InternalPermissionAction[] = INTERNAL_PERMISSION_ACTIONS;
-const CLIENT_ACTIONS: PageAction[] = ['view', 'add', 'edit', 'delete'];
+const CLIENT_ACTIONS: PageAction[] = [...ALL_ACTIONS];
 const ACTION_LABEL: Record<InternalPermissionAction, string> = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete', import: 'Import', export: 'Export', execute: 'Execute', assign: 'Assign', revoke: 'Revoke', manage: 'Manage', upload: 'Upload' };
 const ACTION_COLOR: Record<InternalPermissionAction, string> = { view: '#3b82f6', add: '#16a34a', edit: '#f59e0b', delete: '#dc2626', import: '#0891b2', export: '#0891b2', execute: '#7c3aed', assign: '#2563eb', revoke: '#b91c1c', manage: '#6d28d9', upload: '#0f766e' };
+const STICKY_HEADER_CELL: React.CSSProperties = {
+  position: 'sticky',
+  top: 0,
+  zIndex: 2,
+  background: 'var(--bg2)',
+  boxShadow: 'inset 0 -1.5px 0 var(--border)',
+};
 
 type PermMap = Partial<Record<string, InternalPermissionAction[]>>;
 type AllPerms = Record<string, PermMap>;
@@ -72,7 +79,7 @@ export default function RoleAccessPage() {
         const normalized: PermMap = {};
         for (const [feature, actions] of Object.entries(features)) {
           normalized[feature] = actions.filter((action): action is PageAction =>
-            action === 'view' || action === 'add' || action === 'edit' || action === 'delete',
+            action === 'view' || action === 'add' || action === 'edit' || action === 'delete' || action === 'execute',
           );
         }
         merged[role] = { ...(defaults[role] ?? {}), ...normalized };
@@ -111,21 +118,11 @@ export default function RoleAccessPage() {
       const rp = next[activeOrgRole] ?? {};
       const cur = rp[pageKey] ?? [];
       if (cur.includes(action)) { rp[pageKey] = cur.filter(a => a !== action); }
-      else { rp[pageKey] = [...cur, action]; if (action !== 'view' && !rp[pageKey].includes('view')) rp[pageKey].push('view'); }
-      next[activeOrgRole] = rp;
-      return next;
-    });
-    setSaved(false);
-  }
-
-  function toggleOrgTopbar(action: PageAction, featureKey: string) {
-    if (!canEditOrg) return;
-    setOrgPerms(prev => {
-      const next = deepClone(prev);
-      const rp = next[activeOrgRole] ?? {};
-      const cur = rp[featureKey] ?? [];
-      if (cur.includes(action)) { rp[featureKey] = cur.filter(a => a !== action); }
-      else { rp[featureKey] = [...cur, action]; if (action !== 'view' && !rp[featureKey].includes('view')) rp[featureKey].push('view'); }
+      else {
+        rp[pageKey] = [...cur, action];
+        const supportsView = ORG_PAGES.find(page => page.key === pageKey)?.actions.includes('view');
+        if (action !== 'view' && supportsView && !rp[pageKey].includes('view')) rp[pageKey].push('view');
+      }
       next[activeOrgRole] = rp;
       return next;
     });
@@ -217,17 +214,14 @@ export default function RoleAccessPage() {
                     {isLockedRole && <IconLock size={14} color="#aaa" />}{ROLE_LABEL[activeRole]}
                     {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>Locked System Role — Full Access</span>}
                   </div>
-                  <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {canEdit ? 'Click cells to change the saved permissions for this role.' : isLockedRole ? 'Full access is fixed for Super Admin.' : 'You do not have permission to edit this role.'}
-                  </div>
                 </div>
               </div>
 
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
                   <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
-                    <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Page</th>
-                    {ALL_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
+                    <th style={{ ...STICKY_HEADER_CELL, padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Page</th>
+                    {ALL_ACTIONS.map(a => <th key={a} style={{ ...STICKY_HEADER_CELL, padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -241,7 +235,9 @@ export default function RoleAccessPage() {
                         {groupPages.map(page => {
                           const allowed = activePagePerms[page.key] ?? [];
                           return (
-                            <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)' }}>
+                            <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)', transition: 'background 0.15s' }}
+                              onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg2)'; }}
+                              onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}>
                               <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{page.label}</td>
                               {ALL_ACTIONS.map(action => (
                                 <Cell key={action} action={action} on={allowed.includes(action)} na={!page.actions.includes(action)} locked={!canEdit || isLockedRole} onClick={() => togglePage(action, page.key)} />
@@ -262,15 +258,17 @@ export default function RoleAccessPage() {
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                   <thead>
                     <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
-                      <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Feature</th>
-                      {ALL_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
+                      <th style={{ ...STICKY_HEADER_CELL, padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Feature</th>
+                      {ALL_ACTIONS.map(a => <th key={a} style={{ ...STICKY_HEADER_CELL, padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
                     </tr>
                   </thead>
                   <tbody>
                     {TOPBAR_ROWS.map(feat => {
                       const allowed = activePagePerms[feat.key] ?? [];
                       return (
-                        <tr key={feat.key} style={{ borderBottom: '1px solid var(--border2)' }}>
+                        <tr key={feat.key} style={{ borderBottom: '1px solid var(--border2)', transition: 'background 0.15s' }}
+                          onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg2)'; }}
+                          onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}>
                           <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{feat.label}</td>
                           {ALL_ACTIONS.map(action => (
                             <Cell key={action} action={action} on={allowed.includes(action)} na={!feat.actions.includes(action)} locked={!canEdit || isLockedRole} onClick={() => togglePage(action, feat.key)} />
@@ -340,8 +338,8 @@ export default function RoleAccessPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
                   <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
-                    <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Page</th>
-                    {CLIENT_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
+                    <th style={{ ...STICKY_HEADER_CELL, padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Page</th>
+                    {CLIENT_ACTIONS.map(a => <th key={a} style={{ ...STICKY_HEADER_CELL, padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -350,12 +348,14 @@ export default function RoleAccessPage() {
                     return (
                       <>
                         <tr key={group} style={{ background: 'var(--bg3)' }}>
-                          <td colSpan={5} style={{ padding: '6px 20px', fontSize: 10, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, borderBottom: '1px solid var(--border)' }}>{group}</td>
+                          <td colSpan={CLIENT_ACTIONS.length + 1} style={{ padding: '6px 20px', fontSize: 10, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, borderBottom: '1px solid var(--border)' }}>{group}</td>
                         </tr>
                         {groupPages.map(page => {
                           const allowed = activeOrgPerms[page.key] ?? [];
                           return (
-                            <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)' }}>
+                            <tr key={page.key} style={{ borderBottom: '1px solid var(--border2)', transition: 'background 0.15s' }}
+                              onMouseEnter={event => { event.currentTarget.style.background = 'var(--bg2)'; }}
+                              onMouseLeave={event => { event.currentTarget.style.background = 'transparent'; }}>
                               <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{page.label}</td>
                               {CLIENT_ACTIONS.map(action => (
                                 <Cell key={action} action={action} on={allowed.includes(action)} na={!page.actions.includes(action)} locked={!canEditOrg} onClick={() => toggleOrgPage(action, page.key)} />
@@ -368,33 +368,6 @@ export default function RoleAccessPage() {
                   })}
                 </tbody>
               </table>
-
-              <div style={{ borderTop: '2px solid var(--border)', marginTop: 4 }}>
-                <div style={{ padding: '12px 20px 0' }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 1 }}>Topbar Features</div>
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1.5px solid var(--border)', background: 'var(--bg2)' }}>
-                      <th style={{ padding: '9px 20px', textAlign: 'left', fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 0.6, width: 160 }}>Feature</th>
-                      {CLIENT_ACTIONS.map(a => <th key={a} style={{ padding: '9px 10px', textAlign: 'center', fontSize: 11, fontWeight: 700, color: ACTION_COLOR[a], textTransform: 'uppercase', letterSpacing: 0.6, minWidth: 64 }}>{ACTION_LABEL[a]}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ORG_PORTAL_TOPBAR.map(feat => {
-                      const allowed = activeOrgPerms[feat.key] ?? [];
-                      return (
-                        <tr key={feat.key} style={{ borderBottom: '1px solid var(--border2)' }}>
-                          <td style={{ padding: '9px 20px', color: allowed.length ? 'var(--text)' : 'var(--muted)', fontWeight: allowed.length ? 500 : 400 }}>{feat.label}</td>
-                          {CLIENT_ACTIONS.map(action => (
-                            <Cell key={action} action={action} on={allowed.includes(action)} na={!feat.actions.includes(action)} locked={!canEditOrg} onClick={() => toggleOrgTopbar(action, feat.key)} />
-                          ))}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
 
               <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--muted)' }}>
                 <IconShield size={12} color="#3b82f6" />

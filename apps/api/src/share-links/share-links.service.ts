@@ -38,6 +38,10 @@ export class ShareLinksService {
   }
 
   async create(user: User, dto: { name: string; imei: string; expiresAt?: string | null; schedules?: Array<{ start: string; end: string }> | null; scheduleStart?: string | null; scheduleEnd?: string | null }): Promise<ShareLink> {
+    if (!ADMIN_ROLES.includes(user.role)) {
+      const accessibleDevices = await this.devicesService.findAll(user);
+      if (!accessibleDevices.some(device => device.imei === dto.imei)) throw new ForbiddenException('Vehicle is outside your access');
+    }
     let token: string;
     let tries = 0;
     do {

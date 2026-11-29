@@ -144,6 +144,7 @@ export class VehiclesService {
   }
 
   async setOdometer(id: string, odometerKm: number, user: User): Promise<Vehicle> {
+    if (CLIENT_ROLES.has(user.role)) await assertClientFeatureAccess(user, 'vehicles', 'edit', this.orgPerms, this.rolePerms);
     const vehicle = await this.findOne(id, user);
     vehicle.odometerKm = odometerKm;
     // Reset base coords so the next telemetry packet starts fresh from new value

@@ -1,6 +1,13 @@
 import type { UserRole } from '@yotrack/types';
+import {
+  CLIENT_PORTAL_GROUPS,
+  CLIENT_PORTAL_PERMISSION_CATALOG,
+  DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS,
+  type PortalPermissionAction,
+  type PortalPermissionDefinition,
+} from '../../../../packages/types/src/portal-permissions.js';
 
-export type PageAction = 'view' | 'add' | 'edit' | 'delete';
+export type PageAction = PortalPermissionAction;
 
 export const ROLE_LABEL: Record<string, string> = {
   super_admin:        'Super Admin',
@@ -272,87 +279,20 @@ export function canManageRole(currentRole: UserRole, targetRole: UserRole): bool
   return false;
 }
 
-// Client portal permissions per client role (used in RoleAccessPage client section)
-export const ORG_ROLE_PORTAL_PERMISSIONS: Record<string, Partial<Record<string, PageAction[]>>> = {
-  client_owner: {
-    dashboard:         ['view'],
-    map:               ['view'],
-    vehicles:          ['view', 'add', 'edit', 'delete'],
-    alerts:            ['view', 'add', 'edit', 'delete'],
-    geofences:         ['view', 'add', 'edit', 'delete'],
-    pois:              ['view', 'add', 'edit', 'delete'],
-    'driver-behavior': ['view', 'edit'],
-    maintenance:       ['view', 'add', 'edit', 'delete'],
-    reports:           ['view'],
-    users:             ['view', 'add', 'edit', 'delete'],
-  },
-  client_super_admin: {
-    dashboard:         ['view'],
-    map:               ['view'],
-    vehicles:          ['view', 'add', 'edit', 'delete'],
-    alerts:            ['view', 'add', 'edit', 'delete'],
-    geofences:         ['view', 'add', 'edit', 'delete'],
-    pois:              ['view', 'add', 'edit', 'delete'],
-    'driver-behavior': ['view', 'edit'],
-    maintenance:       ['view', 'add', 'edit', 'delete'],
-    reports:           ['view'],
-    users:             ['view', 'add', 'edit'],
-  },
-  client_admin: {
-    dashboard:         ['view'],
-    map:               ['view'],
-    vehicles:          ['view'],
-    alerts:            ['view'],
-    geofences:         ['view'],
-    pois:              ['view'],
-    'driver-behavior': ['view'],
-    maintenance:       ['view', 'add', 'edit'],
-    reports:           ['view'],
-    users:             ['view', 'add', 'edit'],
-  },
-  client_user_b2c: {
-    dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'], geofences: [], pois: [], 'driver-behavior': [], maintenance: [], reports: [], users: [],
-  },
-  client_user: {
-    dashboard:         ['view'],
-    map:               ['view'],
-    vehicles:          ['view'],
-    alerts:            ['view'],
-    'driver-behavior': ['view'],
-    maintenance:       ['view'],
-    reports:           ['view'],
-  },
-};
+// Shared portal catalog/defaults are also used by the API and client portal.
+export const ORG_ROLE_PORTAL_PERMISSIONS: Record<string, Partial<Record<string, PageAction[]>>> = DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS;
 
 export const ORG_ROLES: UserRole[] = ['client_owner', 'client_super_admin', 'client_admin', 'client_user'];
 
 // ── Portal page registry ─────────────────────────────────────────────────────
 // Single source of truth for Client Portal page permissions.
 // Add a new entry here to make it appear in Role Access matrix AND enforce it.
-export interface PortalPageDef {
-  key: string;      // DB key stored in role_portal_permissions.permissions JSON
-  label: string;    // Display name in Role Access matrix
-  group: string;    // Group header in Role Access matrix
-  actions: PageAction[];
-}
-
-export const ORG_PORTAL_PAGES: PortalPageDef[] = [
-  { key: 'dashboard', label: 'Dashboard', group: 'Core',  actions: ['view'] },
-  { key: 'map',       label: 'Live Map',  group: 'Core',  actions: ['view'] },
-  { key: 'vehicles',  label: 'Vehicles',  group: 'Fleet', actions: ['view', 'add', 'edit', 'delete'] },
-];
-
-export const ORG_PORTAL_GROUPS = ['Core', 'Fleet'];
-
-export const ORG_PORTAL_TOPBAR: PortalPageDef[] = [
-  { key: 'maintenance',    label: 'Maintenance',    group: 'Topbar', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'alerts',          label: 'Alerts',          group: 'Topbar', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'geofences',       label: 'Geofences',       group: 'Topbar', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'pois',            label: 'POIs',             group: 'Topbar', actions: ['view', 'add', 'edit', 'delete'] },
-  { key: 'driver-behavior', label: 'Driver Behavior',  group: 'Topbar', actions: ['view', 'edit'] },
-  { key: 'reports',         label: 'Reports',          group: 'Topbar', actions: ['view'] },
-  { key: 'users',           label: 'Users',            group: 'Topbar', actions: ['view', 'add', 'edit', 'delete'] },
-];
+export type PortalPageDef = PortalPermissionDefinition;
+export const ORG_PORTAL_PAGES: readonly PortalPageDef[] = CLIENT_PORTAL_PERMISSION_CATALOG;
+export const ORG_PORTAL_GROUPS = CLIENT_PORTAL_GROUPS;
+// Kept as an empty compatibility export. Portal capabilities now appear in their
+// actual groups instead of being split into an incomplete secondary table.
+export const ORG_PORTAL_TOPBAR: readonly PortalPageDef[] = [];
 
 // Maps sidebar nav route key → portal feature key (used for sidebar + canOrgDo)
 export const ORG_NAV_TO_FEATURE: Record<string, string> = {

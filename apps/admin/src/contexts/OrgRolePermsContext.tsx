@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import api from '../api/client';
+import { DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS } from '../../../../packages/types/src/portal-permissions.js';
 
 // Map of role → page/feature → allowed actions
 export type OrgPermsMap = Record<string, Record<string, string[]>>;
@@ -13,13 +14,7 @@ interface OrgRolePermsContextValue {
 
 const Ctx = createContext<OrgRolePermsContextValue | null>(null);
 
-const FALLBACK: OrgPermsMap = {
-  client_owner:       { dashboard: ['view'], map: ['view'], vehicles: ['view','add','edit','delete'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], users: ['view','add','edit','delete'] },
-  client_super_admin: { dashboard: ['view'], map: ['view'], vehicles: ['view','add','edit','delete'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], users: ['view','add','edit'] },
-  client_admin:       { dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'], geofences: ['view'], pois: ['view'], 'driver-behavior': ['view'], maintenance: ['view','add','edit'], reports: ['view'], users: ['view','add','edit'] },
-  client_user_b2c:    { dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'] },
-  client_user:        { dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'], 'driver-behavior': ['view'], maintenance: ['view'], reports: ['view'] },
-};
+const FALLBACK: OrgPermsMap = DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS;
 
 function mergeRolePerms(saved: OrgPermsMap): OrgPermsMap {
   const merged: OrgPermsMap = { ...FALLBACK };

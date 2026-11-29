@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { IconSearch, IconPlus } from '@tabler/icons-react';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 import { POI_ICONS } from '../lib/poi-icons';
 
 export interface POI {
@@ -62,7 +63,7 @@ function POIIcon({ iconId, size = 14 }: { iconId: string; size?: number }) {
 
 // ── Dot menu ─────────────────────────────────────────────────────────────────
 
-function DotMenu({ onEdit, onDelete, onCreateAlert }: { onEdit: () => void; onDelete: () => void; onCreateAlert?: () => void }) {
+function DotMenu({ onEdit, onDelete, onCreateAlert }: { onEdit?: () => void; onDelete?: () => void; onCreateAlert?: () => void }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -82,8 +83,8 @@ function DotMenu({ onEdit, onDelete, onCreateAlert }: { onEdit: () => void; onDe
   };
   const items = [
     ...(onCreateAlert ? [{ label: 'Create Alert', action: onCreateAlert, red: false }] : []),
-    { label: 'Edit', action: onEdit, red: false },
-    { label: 'Delete', action: onDelete, red: true },
+    ...(onEdit ? [{ label: 'Edit', action: onEdit, red: false }] : []),
+    ...(onDelete ? [{ label: 'Delete', action: onDelete, red: true }] : []),
   ];
   return (
     <>
@@ -277,6 +278,11 @@ export default function POIsPanel({
   onRequestAlert?: (poi: POI) => void;
 }) {
   const { closePanel } = usePortalPanel();
+  const { canDo } = usePortalPerms();
+  const canAdd = canDo('pois', 'add');
+  const canEdit = canDo('pois', 'edit');
+  const canDelete = canDo('pois', 'delete');
+  const canCreateAlert = canDo('alerts', 'add');
   const [pois, setPois] = useState<POI[]>(initialPois);
   const [view, setView] = useState<'list' | 'form'>('list');
   const [editing, setEditing] = useState<POI | null>(null);
@@ -331,10 +337,10 @@ export default function POIsPanel({
         <span style={{ flex: 1, fontSize: 12, fontWeight: 700, color: '#111' }}>
           Points of Interest <span style={{ fontSize: 10, color: '#bbb', fontWeight: 400 }}>{pois.length}</span>
         </span>
-        <button onClick={() => { setEditing(null); setView('form'); }}
+        {canAdd && <button onClick={() => { setEditing(null); setView('form'); }}
           style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
           <IconPlus size={10} strokeWidth={2.5} /> New
-        </button>
+        </button>}
         <button onClick={closePanel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', padding: 4, borderRadius: 6, display: 'flex' }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -384,11 +390,11 @@ export default function POIsPanel({
                   <span style={{ fontSize: 9.5, color: '#bbb' }}>{p.radius >= 1000 ? `${(p.radius / 1000).toFixed(1)}km` : `${p.radius}m`}</span>
                 </div>
               </div>
-              <DotMenu
-                onEdit={() => { setEditing(p); setView('form'); }}
-                onDelete={() => setDeleting(p.id)}
-                onCreateAlert={onRequestAlert ? () => onRequestAlert(p) : undefined}
-              />
+              {(canEdit || canDelete || (canCreateAlert && onRequestAlert)) && <DotMenu
+                onEdit={canEdit ? () => { setEditing(p); setView('form'); } : undefined}
+                onDelete={canDelete ? () => setDeleting(p.id) : undefined}
+                onCreateAlert={canCreateAlert && onRequestAlert ? () => onRequestAlert(p) : undefined}
+              />}
             </div>
           );
         })}

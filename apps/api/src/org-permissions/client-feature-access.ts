@@ -2,30 +2,12 @@ import { ForbiddenException } from '@nestjs/common';
 import { User } from '../users/entities/user.entity.js';
 import { OrgPermissionsService, OrgPermDto } from './org-permissions.service.js';
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
+import { DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS, portalFeatureActions } from '@yotrack/types';
 
 export const INTERNAL_ROLES = new Set(['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer']);
 export const CLIENT_ROLES = new Set(['client_owner', 'client_super_admin', 'client_admin', 'client_user']);
 
-const FULL = ['view', 'add', 'edit', 'delete'];
-const CLIENT_DEFAULTS: Record<string, Record<string, string[]>> = {
-  client_owner: {
-    dashboard: ['view'], map: ['view'], vehicles: FULL, alerts: FULL, geofences: FULL, pois: FULL,
-    'driver-behavior': ['view', 'edit'], reports: ['view'], users: FULL, 'vehicle-groups': ['view', 'edit'], maintenance: FULL,
-  },
-  client_super_admin: {
-    dashboard: ['view'], map: ['view'], vehicles: FULL, alerts: FULL, geofences: FULL, pois: FULL,
-    'driver-behavior': ['view', 'edit'], reports: ['view'], users: ['view', 'add', 'edit'], 'vehicle-groups': ['view', 'edit'], maintenance: FULL,
-  },
-  client_admin: {
-    dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'], geofences: ['view'], pois: ['view'],
-    'driver-behavior': ['view', 'edit'], reports: ['view'], users: ['view', 'add', 'edit'], 'vehicle-groups': ['view'], maintenance: ['view', 'add', 'edit'],
-  },
-  client_user_b2c: { dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'] },
-  client_user: {
-    dashboard: ['view'], map: ['view'], vehicles: ['view'], alerts: ['view'],
-    'driver-behavior': ['view'], reports: ['view'], 'vehicle-groups': ['view'], maintenance: ['view'],
-  },
-};
+const CLIENT_DEFAULTS = DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS;
 
 const ORG_PERMISSION_PREFIX: Record<string, string> = {
   dashboard: 'dashboard', map: 'map', vehicles: 'vehicles', alerts: 'alerts', geofences: 'geofences', pois: 'pois',
@@ -51,9 +33,7 @@ export async function effectiveClientActions(
   const prefix = ORG_PERMISSION_PREFIX[feature];
   if (!prefix || !permission) return roleActions;
 
-  const candidates = feature === 'reports' ? ['view']
-    : feature === 'driver-behavior' ? ['view', 'edit']
-    : ['view', 'add', 'edit', 'delete'];
+  const candidates = portalFeatureActions(feature);
   return candidates.filter(action => {
     const field = `${prefix}${action[0]!.toUpperCase()}${action.slice(1)}`;
     const override = (permission as unknown as Record<string, unknown>)[field];

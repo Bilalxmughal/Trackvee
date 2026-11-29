@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Headers, UnauthorizedException, HttpCode, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Headers, UnauthorizedException, HttpCode, Req, Res, ForbiddenException } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -7,13 +7,21 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
+import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
+import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
+import { effectiveClientActions, INTERNAL_ROLES } from '../org-permissions/client-feature-access.js';
 
 function getIp(req: Request): string { return (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || ''; }
 
 @ApiTags('devices')
 @Controller('devices')
 export class DevicesController {
-  constructor(private devicesService: DevicesService, private audit: AuditLogsService) {}
+  constructor(
+    private devicesService: DevicesService,
+    private audit: AuditLogsService,
+    private orgPermissions: OrgPermissionsService,
+    private rolePermissions: RolePortalPermissionsService,
+  ) {}
 
   @Post('checkin')
   async checkin(
@@ -67,7 +75,12 @@ export class DevicesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Get()
-  findAll(@CurrentUser() user: User, @Query('cityId') cityId?: string) {
+  async findAll(@CurrentUser() user: User, @Query('cityId') cityId?: string) {
+    if (!INTERNAL_ROLES.has(user.role)) {
+      const features = ['vehicles', 'map', 'alerts', 'share-links'];
+      const access = await Promise.all(features.map(feature => effectiveClientActions(user, feature, this.orgPermissions, this.rolePermissions)));
+      if (!access.some(actions => actions.includes('view') || actions.includes('add'))) throw new ForbiddenException('Vehicle access required');
+    }
     return this.devicesService.findAll(user, cityId);
   }
 

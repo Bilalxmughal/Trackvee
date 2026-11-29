@@ -39,7 +39,7 @@ export class ReportsController {
     @Query('geofenceIds') geofenceIds?: string,
     @Query('groupBy')     groupBy?: string,
   ) {
-    const orgId = await this.assertReportScope(user, vehicleIds, geofenceIds);
+    const orgId = await this.assertReportScope(user, vehicleIds, geofenceIds, 'view');
     return this.svc.generate({
       type,
       vehicleIds:     vehicleIds ? vehicleIds.split(',').filter(Boolean) : [],
@@ -68,7 +68,7 @@ export class ReportsController {
     @Query('groupBy')     groupBy?: string,
     @Res() res?: Response,
   ) {
-    const orgId = await this.assertReportScope(user, vehicleIds, geofenceIds);
+    const orgId = await this.assertReportScope(user, vehicleIds, geofenceIds, 'export');
     const result = await this.svc.generate({
       type,
       vehicleIds:     vehicleIds ? vehicleIds.split(',').filter(Boolean) : [],
@@ -89,7 +89,7 @@ export class ReportsController {
 
   @Get('saved')
   listSaved(@CurrentUser() user: User) {
-    return this.assertClientFeatureAccess(user).then(() => {
+    return this.assertClientFeatureAccess(user, 'saved-reports', 'view').then(() => {
       const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
       return this.svc.listSaved(user.id, orgId);
     });
@@ -102,18 +102,18 @@ export class ReportsController {
   ) {
     const orgId    = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
     const userName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email;
-    return this.assertClientFeatureAccess(user).then(() => this.svc.saveReport(body, user.id, userName, orgId));
+    return this.assertClientFeatureAccess(user, 'saved-reports', 'add').then(() => this.svc.saveReport(body, user.id, userName, orgId));
   }
 
   @Delete('saved/:id')
   deleteSaved(@CurrentUser() user: User, @Param('id') id: string) {
     const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
-    return this.assertClientFeatureAccess(user).then(() => this.svc.deleteSaved(id, user.id, orgId));
+    return this.assertClientFeatureAccess(user, 'saved-reports', 'delete').then(() => this.svc.deleteSaved(id, user.id, orgId));
   }
 
   @Get('schedules')
   async listSchedules(@CurrentUser() user: User) {
-    await this.assertClientFeatureAccess(user);
+    await this.assertClientFeatureAccess(user, 'scheduled-reports', 'view');
     const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
     return {
       deliveryConfigured: this.scheduledReports.isDeliveryConfigured(),
@@ -129,7 +129,7 @@ export class ReportsController {
       reportFromTime?: string; reportToTime?: string; recipientEmails?: string[];
     },
   ) {
-    await this.assertClientFeatureAccess(user);
+    await this.assertClientFeatureAccess(user, 'scheduled-reports', 'add');
     const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
     return this.scheduledReports.create(user, orgId, body);
   }
@@ -144,26 +144,26 @@ export class ReportsController {
       recipientEmails?: string[]; reportType?: string; params?: Record<string, unknown>;
     },
   ) {
-    await this.assertClientFeatureAccess(user);
+    await this.assertClientFeatureAccess(user, 'scheduled-reports', 'edit');
     const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
     return this.scheduledReports.update(user, orgId, id, body);
   }
 
   @Delete('schedules/:id')
   async deleteSchedule(@CurrentUser() user: User, @Param('id') id: string) {
-    await this.assertClientFeatureAccess(user);
+    await this.assertClientFeatureAccess(user, 'scheduled-reports', 'delete');
     const orgId = INTERNAL_ROLES.has(user.role) ? null : (user.organizationId ?? null);
     await this.scheduledReports.remove(user, orgId, id);
     return { success: true };
   }
 
-  private async assertClientFeatureAccess(user: User): Promise<void> {
-    await assertClientFeatureAccess(user, 'reports', 'view', this.orgPermissions, this.rolePermissions);
+  private async assertClientFeatureAccess(user: User, feature: string, action: string): Promise<void> {
+    await assertClientFeatureAccess(user, feature, action, this.orgPermissions, this.rolePermissions);
   }
 
-  private async assertReportScope(user: User, vehicleIds: string, geofenceIds?: string): Promise<string | undefined> {
+  private async assertReportScope(user: User, vehicleIds: string, geofenceIds?: string, action: 'view' | 'export' = 'view'): Promise<string | undefined> {
     if (INTERNAL_ROLES.has(user.role)) return undefined;
-    await this.assertClientFeatureAccess(user);
+    await this.assertClientFeatureAccess(user, 'reports', action);
     if (!user.organizationId) throw new ForbiddenException('Organization access required');
     const grant = await this.orgPermissions.findByUser(user.id);
     if (grant && grant.orgId !== user.organizationId) throw new ForbiddenException();

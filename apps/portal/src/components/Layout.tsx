@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
-  IconBell, IconMap2, IconMapPin, IconChartBar, IconLogout, IconChevronDown, IconActivity, IconUsers, IconTool, IconCpu, IconShare, IconLayoutDashboard, IconMap, IconBolt,
+  IconBell, IconMap2, IconMapPin, IconChartBar, IconLogout, IconChevronDown, IconActivity, IconUsers, IconTool, IconCpu, IconShare, IconLayoutDashboard, IconMap, IconBolt, IconCar,
 } from '@tabler/icons-react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
@@ -114,18 +114,19 @@ export default function Layout() {
 
         {/* Nav + Panel trigger buttons */}
         <nav style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <NavButton label="Dashboard" icon={IconLayoutDashboard} to="/dashboard" active={location.pathname === '/dashboard'} />
-          <NavButton label="Map" icon={IconMap} to="/map" active={location.pathname === '/map'} />
-          <div style={{ width: 1, height: 16, background: '#ebebeb', margin: '0 4px', flexShrink: 0 }} />
+          {canDo('dashboard', 'view') && <NavButton label="Dashboard" icon={IconLayoutDashboard} to="/dashboard" active={location.pathname === '/dashboard'} />}
+          {canDo('map', 'view') && <NavButton label="Map" icon={IconMap} to="/map" active={location.pathname === '/map'} />}
+          {canDo('vehicles', 'view') && <NavButton label="Vehicles" icon={IconCar} to="/vehicles" active={location.pathname === '/vehicles'} />}
+          {(canDo('dashboard', 'view') || canDo('map', 'view')) && <div style={{ width: 1, height: 16, background: '#ebebeb', margin: '0 4px', flexShrink: 0 }} />}
           {canDo('alerts',          'view') && <PanelButton panelKey="alerts"    icon={IconBell}     label="Alerts" />}
           {canDo('geofences',       'view') && <PanelButton panelKey="geofences" icon={IconMap2}     label="Geofences" />}
           {canDo('pois',            'view') && <PanelButton panelKey="pois"      icon={IconMapPin}   label="POIs" />}
           {canDo('driver-behavior', 'view') && <PanelButton panelKey="behavior"  icon={IconActivity} label="Behavior" />}
           {canDo('reports',         'view') && <PanelButton panelKey="reports"   icon={IconChartBar} label="Reports" />}
-          <PanelButton panelKey="share-links" icon={IconShare} label="Share" />
+          {canDo('share-links',     'view') && <PanelButton panelKey="share-links" icon={IconShare} label="Share" />}
           {canDo('maintenance',     'view') && <PanelButton panelKey="maintenance" icon={IconTool} label="Maintenance" />}
-          {canDo('vehicles',        'view') && <PanelButton panelKey="device-health" icon={IconCpu} label="Device Health" />}
-          {canDo('engine_cut',      'view') && <PanelButton panelKey="command-center" icon={IconBolt} label="Commands" />}
+          {canDo('device-health',   'view') && <PanelButton panelKey="device-health" icon={IconCpu} label="Device Health" />}
+          {canDo('engine_cut',      'execute') && <PanelButton panelKey="command-center" icon={IconBolt} label="Commands" />}
           {canDo('users',           'view') && (
             <>
               <div style={{ width: 1, height: 16, background: '#ebebeb', margin: '0 6px', flexShrink: 0 }} />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { IconCar, IconSearch, IconChevronRight, IconHistory, IconX, IconDotsVertical, IconGauge } from '@tabler/icons-react';
 import api from '../api/client';
 import { fmtDate, fmtDateTime } from '../lib/date';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 
 interface Vehicle {
   id: string; displayId: number;
@@ -20,6 +21,7 @@ interface AssignmentHistory { id: string; deviceDisplayId: number; assignedAt: s
 type VehicleFilter = 'all' | 'active' | 'expired' | 'archived';
 
 export default function VehiclesPage() {
+  const { canDo } = usePortalPerms();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
@@ -158,10 +160,10 @@ export default function VehiclesPage() {
                     <td style={{ padding: '10px 16px', textAlign: 'right' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                         <button onClick={() => setSelectedVehicle(v)} title="View history" style={{ border: 0, background: 'transparent', color: '#6b7280', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}><IconHistory size={15} /> Details <IconChevronRight size={14} /></button>
-                        <button onClick={() => openOdoModal(v)} title="Set Odometer" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: '#9ca3af', display: 'inline-flex', alignItems: 'center', padding: 4, borderRadius: 4 }}
+                        {canDo('vehicles', 'edit') && <button onClick={() => openOdoModal(v)} title="Set Odometer" style={{ border: 0, background: 'transparent', cursor: 'pointer', color: '#9ca3af', display: 'inline-flex', alignItems: 'center', padding: 4, borderRadius: 4 }}
                           onMouseEnter={e => (e.currentTarget.style.color = '#2563eb')} onMouseLeave={e => (e.currentTarget.style.color = '#9ca3af')}>
                           <IconGauge size={15} />
-                        </button>
+                        </button>}
                       </div>
                     </td>
                   </tr>

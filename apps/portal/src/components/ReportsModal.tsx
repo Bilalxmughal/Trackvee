@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { IconChartBar, IconDownload, IconFileSpreadsheet, IconPrinter, IconSearch, IconBookmark, IconTrash, IconRefresh } from '@tabler/icons-react';
 import api from '../api/client';
 import VehicleMultiSelect, { type VehicleOption, type VehicleGroup } from './VehicleMultiSelect';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -159,6 +160,15 @@ function ScheduleModal({ report, existing, savedReports, configured, error, savi
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function ReportsModal({ onClose }: { onClose: () => void }) {
+  const { canDo } = usePortalPerms();
+  const canExport = canDo('reports', 'export');
+  const canViewSaved = canDo('saved-reports', 'view');
+  const canAddSaved = canDo('saved-reports', 'add');
+  const canDeleteSaved = canDo('saved-reports', 'delete');
+  const canViewSchedules = canDo('scheduled-reports', 'view');
+  const canAddSchedule = canDo('scheduled-reports', 'add');
+  const canEditSchedule = canDo('scheduled-reports', 'edit');
+  const canDeleteSchedule = canDo('scheduled-reports', 'delete');
   const [vehicles,      setVehicles]      = useState<VehicleOption[]>([]);
   const [vehicleGroups, setVehicleGroups] = useState<VehicleGroup[]>([]);
   const [geofences,     setGeofences]     = useState<{ id: string; name: string }[]>([]);
@@ -198,9 +208,9 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
       .catch(() => {});
     api.get<VehicleGroup[]>('/vehicle-groups').then(r => setVehicleGroups(r.data)).catch(() => {});
     api.get<{ id: string; name: string }[]>('/geofences').then(r => setGeofences(r.data)).catch(() => {});
-    loadSaved();
-    loadSchedules();
-  }, []);
+    if (canViewSaved) loadSaved();
+    if (canViewSchedules) loadSchedules();
+  }, [canViewSaved, canViewSchedules]);
 
   const loadSaved = () => {
     setSavedLoading(true);
@@ -335,9 +345,9 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
           <div style={{ display: 'flex', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid #f0f0f0', gap: 8, flexShrink: 0 }}>
             <IconChartBar size={16} color="#dc2626" strokeWidth={1.75} />
             <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: '#111' }}>Reports</span>
-            <button onClick={() => { setShowSaved(s => !s); }} style={{ ...btnOutline, fontSize: 11.5 }}>
+            {canViewSaved && <button onClick={() => { setShowSaved(s => !s); }} style={{ ...btnOutline, fontSize: 11.5 }}>
               <IconBookmark size={12} /> Saved
-            </button>
+            </button>}
             <button onClick={onClose} style={{ background: '#f5f5f5', border: 'none', cursor: 'pointer', color: '#666', padding: '4px 5px', borderRadius: 5, display: 'flex', marginLeft: 4 }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             </button>
@@ -377,15 +387,15 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
                           <td style={{ padding: '6px 12px' }}>
                             <div style={{ display: 'flex', gap: 6 }}>
                               <button onClick={() => loadSavedReport(sr)} style={{ ...btnOutline, padding: '3px 10px', fontSize: 11 }}>Load</button>
-                              <button onClick={() => { setScheduleError(''); setScheduleTarget({report:sr}); }} style={{ ...btnOutline, padding: '3px 9px', fontSize: 11 }}>Schedule</button>
-                              {deleteId === sr.id ? (
+                              {canAddSchedule && <button onClick={() => { setScheduleError(''); setScheduleTarget({report:sr}); }} style={{ ...btnOutline, padding: '3px 9px', fontSize: 11 }}>Schedule</button>}
+                              {canDeleteSaved && (deleteId === sr.id ? (
                                 <>
                                   <button onClick={() => handleDelete(sr.id)} style={{ padding: '3px 10px', borderRadius: 5, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, cursor: 'pointer' }}>Confirm</button>
                                   <button onClick={() => setDeleteId(null)} style={{ ...btnOutline, padding: '3px 8px', fontSize: 11 }}>Cancel</button>
                                 </>
                               ) : (
                                 <button onClick={() => setDeleteId(sr.id)} style={{ ...btnOutline, padding: '3px 7px' }}><IconTrash size={12} color="#dc2626" /></button>
-                              )}
+                              ))}
                             </div>
                           </td>
                         </tr>
@@ -394,7 +404,7 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
                   </tbody>
                 </table>
               )}
-              <div style={{ padding:'10px 12px',borderTop:'1px solid #e5e7eb' }}>
+              {canViewSchedules && <div style={{ padding:'10px 12px',borderTop:'1px solid #e5e7eb' }}>
                 <div style={{ display:'flex',alignItems:'center',gap:8,marginBottom:7 }}>
                   <span style={{fontSize:11.5,fontWeight:700,color:'#333',flex:1}}>Scheduled Delivery</span>
                   <button onClick={loadSchedules} style={{...btnOutline,padding:'3px 8px',fontSize:10.5}}><IconRefresh size={10}/>Refresh</button>
@@ -406,12 +416,12 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
                     {item.lastError&&<div title={item.lastError} style={{color:'#dc2626',marginTop:2}}>Delivery error</div>}
                   </div>
                   <span style={{fontWeight:600,color:item.active?'#16a34a':'#888'}}>{item.active?'Active':'Paused'}</span>
-                  <button onClick={()=>{setScheduleError('');setScheduleTarget({existing:item});}} style={{...btnOutline,padding:'3px 7px',fontSize:10}}>Edit</button>
-                  <button onClick={()=>void toggleSchedule(item)} style={{...btnOutline,padding:'3px 7px',fontSize:10}}>{item.active?'Pause':'Activate'}</button>
-                  <button onClick={()=>void deleteSchedule(item.id)} aria-label={`Delete ${item.title}`} style={{...btnOutline,padding:'3px 6px',color:'#dc2626'}}><IconTrash size={11}/></button>
+                  {canEditSchedule && <><button onClick={()=>{setScheduleError('');setScheduleTarget({existing:item});}} style={{...btnOutline,padding:'3px 7px',fontSize:10}}>Edit</button>
+                  <button onClick={()=>void toggleSchedule(item)} style={{...btnOutline,padding:'3px 7px',fontSize:10}}>{item.active?'Pause':'Activate'}</button></>}
+                  {canDeleteSchedule && <button onClick={()=>void deleteSchedule(item.id)} aria-label={`Delete ${item.title}`} style={{...btnOutline,padding:'3px 6px',color:'#dc2626'}}><IconTrash size={11}/></button>}
                 </div>)}
                 <div style={{fontSize:10,color:deliveryConfigured?'#999':'#dc2626',marginTop:7}}>{deliveryConfigured?'Daily reports are emailed to the schedule owner’s account email.':'Email delivery is not configured on the server yet; saved schedules will wait until setup is complete.'}</div>
-              </div>
+              </div>}
             </div>
           )}
 
@@ -539,11 +549,11 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
                     style={{ ...inpStyle, paddingLeft: 26, width: 160 }}
                     onFocus={e => e.currentTarget.style.borderColor = '#dc2626'} onBlur={e => e.currentTarget.style.borderColor = '#e5e7eb'} />
                 </div>
-                <button onClick={exportCsv} style={btnOutline}><IconDownload size={12} /> CSV</button>
-                <button onClick={exportExcel} style={btnOutline}><IconFileSpreadsheet size={12} /> Excel</button>
+                {canExport && <><button onClick={exportCsv} style={btnOutline}><IconDownload size={12} /> CSV</button>
+                <button onClick={exportExcel} style={btnOutline}><IconFileSpreadsheet size={12} /> Excel</button></>}
                 <button onClick={() => window.print()} style={btnOutline}><IconPrinter size={12} /> Print</button>
-                <button onClick={() => setShowSaveModal(true)} style={btnOutline}><IconBookmark size={12} /> Save</button>
-                <button onClick={() => { setScheduleError(''); setScheduleTarget({report:{id:'current',title:REPORT_TYPE_LABEL[reportType],type:reportType,params:buildParams(),userName:null,createdAt:new Date().toISOString()}}); }} style={btnOutline}>Create Template</button>
+                {canAddSaved && <button onClick={() => setShowSaveModal(true)} style={btnOutline}><IconBookmark size={12} /> Save</button>}
+                {canAddSchedule && <button onClick={() => { setScheduleError(''); setScheduleTarget({report:{id:'current',title:REPORT_TYPE_LABEL[reportType],type:reportType,params:buildParams(),userName:null,createdAt:new Date().toISOString()}}); }} style={btnOutline}>Create Template</button>}
               </div>
             )}
 

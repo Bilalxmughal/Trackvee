@@ -29,9 +29,11 @@
 - [API] Add the CommonJS export for shared types to resolve `ERR_PACKAGE_PATH_NOT_EXPORTED` during permission module startup; verify compiled module loading in addition to compilation.
 
 ### Added
+- [Admin/Portal/API] Complete Client Portal Roles with all portal pages, nested Vehicle Groups, Device Health, Live Sharing and Command Center; align defaults, UI visibility and API enforcement. Migration 056 seeds the missing role keys without overwriting saved grants.
 - [Admin/API] Add persistent internal role permissions for all sidebar pages, nested airline/settings/report pages, global map features, CRUD actions, imports/exports, device assignments, commands, and force sign-out. Admin and Super Admin retain locked full access; migration 055 is required before API deployment.
 
 ### Fixed
+- [Admin] Keep Role Access permission headers visible while vertically scrolling internal and client role matrices, simplify the role heading, and highlight permission rows on hover.
 - [API/Admin] Protect Super Admin accounts from user CRUD and force sign-out, restrict internal user mutations to Admin/Super Admin, and give Admin the same role-management scope as Super Admin except for the locked Super Admin role.
 - [Admin/API] Enforce saved internal role grants in navigation, page routes, selected CRUD controls, and API requests while keeping Admin and Super Admin full-access and immutable in role configuration.
 

@@ -4,6 +4,7 @@ import { IconBell, IconSearch, IconPlus, IconAlertTriangle, IconGauge, IconBolt,
   IconCar, IconParking, IconChevronRight, IconChevronLeft, IconCheck, IconTool } from '@tabler/icons-react';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
+import { usePortalPerms } from '../contexts/PortalPermsContext';
 import AlertSoundPicker from './AlertSoundPicker';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -75,7 +76,7 @@ function StepDot({ n, active, done }: { n: number; active: boolean; done: boolea
   );
 }
 
-function DotMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+function DotMenu({ onEdit, onDelete }: { onEdit?: () => void; onDelete?: () => void }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const btnRef = React.useRef<HTMLButtonElement>(null);
@@ -101,7 +102,10 @@ function DotMenu({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => voi
       </button>
       {open && (
         <div onClick={e => e.stopPropagation()} style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 9500, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, boxShadow: '0 6px 20px rgba(0,0,0,.18)', minWidth: 120, overflow: 'hidden' }}>
-          {[{ label: 'Edit', action: onEdit, red: false }, { label: 'Delete', action: onDelete, red: true }].map(it => (
+          {[
+            ...(onEdit ? [{ label: 'Edit', action: onEdit, red: false }] : []),
+            ...(onDelete ? [{ label: 'Delete', action: onDelete, red: true }] : []),
+          ].map(it => (
             <button key={it.label} onClick={() => { it.action(); setOpen(false); }}
               style={{ display: 'flex', alignItems: 'center', width: '100%', padding: '9px 14px', border: 'none', background: 'transparent', color: it.red ? '#dc2626' : '#333', fontSize: 12.5, cursor: 'pointer', textAlign: 'left' }}
               onMouseEnter={e => { e.currentTarget.style.background = '#f5f5f5'; }}
@@ -567,6 +571,10 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
   initialImei?: string | null;
 }) {
   const { closePanel } = usePortalPanel();
+  const { canDo } = usePortalPerms();
+  const canAdd = canDo('alerts', 'add');
+  const canEdit = canDo('alerts', 'edit');
+  const canDelete = canDo('alerts', 'delete');
   const [alerts, setAlerts] = useState<AlertRecord[]>(initialAlerts);
   const [loading, setLoading] = useState(initialLoading);
   const [q, setQ] = useState('');
@@ -576,12 +584,12 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
 
   // Auto-open create form when a vehicle IMEI is pre-seeded from vehicle menu
   useEffect(() => {
-    if (initialImei) {
+    if (initialImei && canAdd) {
       setEditing({ vehicleImeis: [initialImei] } as AlertRecord);
       setFormOpen(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialImei]);
+  }, [initialImei, canAdd]);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [devices, setDevices] = useState<{ imei: string; label: string }[]>([]);
   const [groups, setGroups] = useState<{ id: string; name: string; imeis: string[] }[]>([]);
@@ -645,10 +653,10 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
           Alerts
           {activeCount > 0 && <span style={{ background: '#dc2626', color: '#fff', fontSize: 9, fontWeight: 700, padding: '1px 5px', borderRadius: 6, marginLeft: 5 }}>{activeCount}</span>}
         </span>
-        <button onClick={() => { setEditing(null); setFormOpen(true); }}
+        {canAdd && <button onClick={() => { setEditing(null); setFormOpen(true); }}
           style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', borderRadius: 6, border: 'none', background: '#dc2626', color: '#fff', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
           <IconPlus size={10} strokeWidth={2.5} /> New
-        </button>
+        </button>}
         <button onClick={closePanel} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#aaa', padding: 4, borderRadius: 6, display: 'flex' }}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
@@ -697,11 +705,11 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
                   {a.vehicleImeis.length > 0 && <span style={{ fontSize: 9.5, color: '#bbb' }}>{a.vehicleImeis.length} vehicles</span>}
                 </div>
               </div>
-              <button onClick={() => toggleActive(a)} title={a.active ? 'Disable' : 'Enable'}
+              {canEdit && <button onClick={() => toggleActive(a)} title={a.active ? 'Disable' : 'Enable'}
                 style={{ width: 28, height: 16, borderRadius: 8, border: 'none', background: a.active ? '#dc2626' : '#d1d5db', cursor: 'pointer', position: 'relative', flexShrink: 0, transition: 'background 0.2s' }}>
                 <span style={{ position: 'absolute', top: 1.5, left: a.active ? 13 : 2, width: 13, height: 13, background: '#fff', borderRadius: '50%', transition: 'left 0.2s', boxShadow: '0 1px 2px rgba(0,0,0,.2)' }}/>
-              </button>
-              <DotMenu onEdit={() => { setEditing(a); setFormOpen(true); }} onDelete={() => setDeleting(a.id)} />
+              </button>}
+              {(canEdit || canDelete) && <DotMenu onEdit={canEdit ? () => { setEditing(a); setFormOpen(true); } : undefined} onDelete={canDelete ? () => setDeleting(a.id) : undefined} />}
             </div>
           );
         })}
