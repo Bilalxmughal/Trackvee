@@ -19,6 +19,9 @@
 
 ## 2026-11-29
 
+### Map layout
+- [Admin] Group Zones, POIs, Speed Zones, Traffic and map style controls in a wrapping toolbar to prevent overlap and clipping when the map narrows.
+
 ### Updated
 - [Admin/API] Allow only Super Admin to edit Admin role permissions; enforce saved Admin grants in UI/API and prevent Admin from changing its own grants. Super Admin retains locked full access.
 

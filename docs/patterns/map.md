@@ -52,6 +52,8 @@ Alert presence: `alerts.some(a => a.active && a.vehicleImeis.includes(imei))`.
 
 ## Defensive map rules
 
+- Admin overlay controls share a wrapping toolbar inside the map bounds, with space reserved for Leaflet zoom controls. Do not position Zones/POIs/Traffic controls independently with fixed horizontal offsets; account for every map-style label and an open fleet panel. Anchor the style dropdown below its trigger group after wrapping and keep empty toolbar space transparent to map gestures.
+
 - Filter malformed polygon points before `L.polygon`; skip shapes with fewer than three valid points.
 - Keep react-leaflet v4.
 - Custom DivIcon markers require `leaflet-interactive` when they must receive pointer events.

@@ -1004,20 +1004,20 @@ function MapStyleSwitcher({ current, onChange, dark, trafficOn, onTrafficToggle 
   const [open, setOpen] = useState(false);
   const styles: MapStyle[] = ['street', 'satellite', 'terrain', 'dark'];
   return (
-    <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
-      <div style={{ display: 'flex', gap: 6 }}>
+    <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, maxWidth: '100%', gap: 6, pointerEvents: 'auto' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 }}>
         <button onClick={onTrafficToggle} title="Traffic overlay"
-          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 7, border: `1px solid ${trafficOn ? '#dc2626' : (dark ? '#333' : '#ddd')}`, background: trafficOn ? '#dc2626' : (dark ? '#1e1e1e' : '#fff'), color: trafficOn ? '#fff' : (dark ? '#e5e5e5' : '#333'), fontSize: 12, fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 6px rgba(0,0,0,0.18)' }}>
+          style={{ display: 'flex', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', gap: 5, padding: '5px 10px', borderRadius: 7, border: `1px solid ${trafficOn ? '#dc2626' : (dark ? '#333' : '#ddd')}`, background: trafficOn ? '#dc2626' : (dark ? '#1e1e1e' : '#fff'), color: trafficOn ? '#fff' : (dark ? '#e5e5e5' : '#333'), fontSize: 12, fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 6px rgba(0,0,0,0.18)' }}>
           🚦 Traffic
         </button>
         <button onClick={() => setOpen(o => !o)} title="Map style"
-          style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 7, border: `1px solid ${dark ? '#333' : '#ddd'}`, background: dark ? '#1e1e1e' : '#fff', color: dark ? '#e5e5e5' : '#333', fontSize: 12, fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 6px rgba(0,0,0,0.18)' }}>
+          style={{ display: 'flex', alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', gap: 5, padding: '5px 10px', borderRadius: 7, border: `1px solid ${dark ? '#333' : '#ddd'}`, background: dark ? '#1e1e1e' : '#fff', color: dark ? '#e5e5e5' : '#333', fontSize: 12, fontWeight: 600, cursor: 'pointer', boxShadow: '0 1px 6px rgba(0,0,0,0.18)' }}>
           <span>{TILE_CONFIG[current].icon}</span> {TILE_CONFIG[current].label}
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="6,9 12,15 18,9"/></svg>
         </button>
       </div>
       {open && (
-        <div style={{ position: 'absolute', right: 0, top: 36, background: dark ? '#1e1e1e' : '#fff', border: `1px solid ${dark ? '#2a2a2a' : '#e5e7eb'}`, borderRadius: 8, overflow: 'hidden', boxShadow: '0 4px 16px rgba(0,0,0,0.2)', minWidth: 130 }}>
+        <div style={{ position: 'absolute', right: 0, top: '100%', marginTop: 6, background: dark ? '#1e1e1e' : '#fff', border: `1px solid ${dark ? '#2a2a2a' : '#e5e7eb'}`, borderRadius: 8, overflow: 'hidden', boxShadow: '0 4px 16px rgba(0,0,0,0.2)', minWidth: 130 }}>
           {styles.map(s => (
             <button key={s} onClick={() => { onChange(s); setOpen(false); }}
               style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '8px 12px', border: 'none', background: s === current ? (dark ? '#2a1010' : '#fff5f5') : 'transparent', color: s === current ? '#dc2626' : (dark ? '#e5e5e5' : '#333'), fontSize: 12.5, fontWeight: s === current ? 600 : 400, cursor: 'pointer', textAlign: 'left' }}
@@ -3125,43 +3125,47 @@ export default function MapPage() {
               </button>
             )}
             {loading && <div style={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', color: dark ? '#555' : '#aaa', fontSize: 13, background: dark ? '#1a1a1a' : '#f8f9fa', borderRadius: 12 }}>Loading map…</div>}
-            <MapStyleSwitcher current={mapStyle} onChange={setMapStyle} dark={dark} trafficOn={trafficOn} onTrafficToggle={() => setTrafficOn(v => !v)}/>
-            {mapPois.length > 0 && (
-              <button
-                onClick={() => setPoisVisible(v => !v)}
-                title={poisVisible ? 'Hide POI markers' : 'Show POI markers'}
-                style={{ position: 'absolute', top: 10, right: 218, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${poisVisible ? '#fca5a5' : (dark ? '#333' : '#e5e7eb')}`, background: poisVisible ? (dark ? '#2a0a0a' : '#fff5f5') : (dark ? '#1e1e1e' : '#fff'), color: poisVisible ? '#dc2626' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/>
-                </svg>
-                POIs
-              </button>
-            )}
-            {geofences.length > 0 && (
-              <button
-                onClick={() => setGfVisible(v => !v)}
-                title={gfVisible ? 'Hide geofence zones' : 'Show geofence zones'}
-                style={{ position: 'absolute', top: 10, right: 126, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${gfVisible ? '#fca5a5' : (dark ? '#333' : '#e5e7eb')}`, background: gfVisible ? (dark ? '#2a0a0a' : '#fff5f5') : (dark ? '#1e1e1e' : '#fff'), color: gfVisible ? '#dc2626' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
-              >
-                {gfVisible
-                  ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
-                {gfVisible ? 'Zones' : 'Zones'}
-              </button>
-            )}
-            {speedZones.length > 0 && (
-              <button
-                onClick={() => setSzVisible(v => !v)}
-                title={szVisible ? 'Hide speed zones' : 'Show speed zones'}
-                style={{ position: 'absolute', top: 46, right: 126, zIndex: 1000, display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${szVisible ? '#fde68a' : (dark ? '#333' : '#e5e7eb')}`, background: szVisible ? (dark ? '#2a2000' : '#fffbeb') : (dark ? '#1e1e1e' : '#fff'), color: szVisible ? '#d97706' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
-              >
-                {szVisible
-                  ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
-                Sp. Zones
-              </button>
-            )}
+            <div style={{ position: 'absolute', top: 10, right: 10, left: 48, zIndex: 1000, display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 6, pointerEvents: 'none' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 6, maxWidth: '100%', pointerEvents: 'none' }}>
+                {mapPois.length > 0 && (
+                  <button
+                    onClick={() => setPoisVisible(v => !v)}
+                    title={poisVisible ? 'Hide POI markers' : 'Show POI markers'}
+                    style={{ flexShrink: 0, whiteSpace: 'nowrap', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${poisVisible ? '#fca5a5' : (dark ? '#333' : '#e5e7eb')}`, background: poisVisible ? (dark ? '#2a0a0a' : '#fff5f5') : (dark ? '#1e1e1e' : '#fff'), color: poisVisible ? '#dc2626' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0-6 0M17.657 16.657L13.414 20.9a2 2 0 0 1-2.827 0l-4.244-4.243a8 8 0 1 1 11.314 0z"/>
+                    </svg>
+                    POIs
+                  </button>
+                )}
+                {geofences.length > 0 && (
+                  <button
+                    onClick={() => setGfVisible(v => !v)}
+                    title={gfVisible ? 'Hide geofence zones' : 'Show geofence zones'}
+                    style={{ flexShrink: 0, whiteSpace: 'nowrap', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${gfVisible ? '#fca5a5' : (dark ? '#333' : '#e5e7eb')}`, background: gfVisible ? (dark ? '#2a0a0a' : '#fff5f5') : (dark ? '#1e1e1e' : '#fff'), color: gfVisible ? '#dc2626' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
+                  >
+                    {gfVisible
+                      ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
+                    {gfVisible ? 'Zones' : 'Zones'}
+                  </button>
+                )}
+                {speedZones.length > 0 && (
+                  <button
+                    onClick={() => setSzVisible(v => !v)}
+                    title={szVisible ? 'Hide speed zones' : 'Show speed zones'}
+                    style={{ flexShrink: 0, whiteSpace: 'nowrap', pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 5, padding: '5px 9px', borderRadius: 6, border: `1px solid ${szVisible ? '#fde68a' : (dark ? '#333' : '#e5e7eb')}`, background: szVisible ? (dark ? '#2a2000' : '#fffbeb') : (dark ? '#1e1e1e' : '#fff'), color: szVisible ? '#d97706' : (dark ? '#888' : '#555'), cursor: 'pointer', fontSize: 11, fontWeight: 600, boxShadow: '0 1px 5px rgba(0,0,0,0.2)' }}
+                  >
+                    {szVisible
+                      ? <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      : <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>}
+                    Sp. Zones
+                  </button>
+                )}
+                <MapStyleSwitcher current={mapStyle} onChange={setMapStyle} dark={dark} trafficOn={trafficOn} onTrafficToggle={() => setTrafficOn(v => !v)}/>
+              </div>
+            </div>
             <MapContainer center={[30.3753, 69.3451]} zoom={5} style={{ height: '100%', width: '100%' }} zoomControl>
               <TileLayer key={mapStyle} url={TILE_CONFIG[mapStyle].url} attribution={TILE_CONFIG[mapStyle].attribution}
                 className={TILE_CONFIG[mapStyle].darkFilter || (mapStyle === 'street' && dark) ? 'map-tiles-dark' : ''}/>
