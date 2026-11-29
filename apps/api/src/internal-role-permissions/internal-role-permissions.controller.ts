@@ -24,6 +24,7 @@ export class InternalRolePermissionsController {
   @Put(':role')
   async update(@Param('role') role: string, @Body() body: unknown, @Req() req: Request & { user: User }) {
     this.assertManager(req.user);
+    if (role === 'admin' && req.user.role !== 'super_admin') throw new ForbiddenException('Only Super Admin can change Admin permissions');
     const permissions = await this.service.updateRole(role, body);
     this.audit.log({ user: req.user, ip: (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || '' }, {
       action: 'update', entityType: 'role-permissions', entityId: role, entityName: role,

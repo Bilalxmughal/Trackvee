@@ -26,7 +26,7 @@ function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
     if (rest === 'me' || rest === 'refresh' || rest === 'login') return [{ key: 'auth', action: 'view' }];
     if (rest.startsWith('impersonate/')) return [{ key: 'users', action: 'revoke' }];
   }
-  if (root === 'role-internal-permissions' || root === 'role-portal-permissions') return [{ key: 'roles', action: 'manage' }];
+  if (root === 'role-internal-permissions' || root === 'role-portal-permissions') return [{ key: 'roles', action: verb === 'view' ? 'view' : 'manage' }];
   if (root === 'org-permissions') return [{ key: 'client-users.permissions', action: verb === 'GET' ? 'view' : 'edit' }];
 
   if (root === 'organizations') return [{ key: parts.length > 1 ? 'clients.details' : 'clients', action: verb }];
@@ -115,7 +115,7 @@ export class InternalRolePermissionInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request & { user?: { role?: string } }>();
     const role = request.user?.role;
     if (!role || !INTERNAL_STAFF_ROLES.includes(role as InternalStaffRole)) return next.handle();
-    if (role === 'super_admin' || role === 'admin') return next.handle();
+    if (role === 'super_admin') return next.handle();
     if (request.method === 'GET' && /\/api\/v\d+\/role-internal-permissions\/?$/.test(request.originalUrl ?? '')) return next.handle();
     if (request.method === 'GET' && /\/api\/v\d+\/auth\/me\/?$/.test(request.originalUrl ?? '')) return next.handle();
 

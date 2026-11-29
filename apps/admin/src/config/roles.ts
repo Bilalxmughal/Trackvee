@@ -267,7 +267,7 @@ export function isInternalRole(role: UserRole): boolean {
 
 // Who can manage whose permissions on RoleAccessPage
 export function canManageRole(currentRole: UserRole, targetRole: UserRole): boolean {
-  if (currentRole === 'super_admin') return targetRole !== 'super_admin' && targetRole !== 'admin';
+  if (currentRole === 'super_admin') return targetRole !== 'super_admin';
   if (currentRole === 'admin') return targetRole !== 'super_admin' && targetRole !== 'admin';
   return false;
 }

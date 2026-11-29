@@ -46,7 +46,7 @@ Every new client-facing page/feature must be configured for both B2B and B2C rol
 ## Internal Admin role gating
 
 - Admin page and feature grants use `INTERNAL_PERMISSION_CATALOG` from `packages/types/src/admin-permissions.ts`; internal grants are stored separately in `internal_role_permissions` and never share the client `role_portal_permissions` table.
-- Admin and Super Admin always have full access. Their rows are locked in Role Access and cannot be modified by the permission API. Super Admin user accounts remain protected from edit, delete, role assignment, and force sign-out.
+- Super Admin always has full access and its Role Access row is locked. Admin starts with full access, but only Super Admin may change its grants. Admin cannot change its own grants; saved Admin grants must be enforced by UI and API without a role bypass. Super Admin user accounts remain protected from edit, delete, role assignment, and force sign-out.
 - Internal staff receive only their own effective grant map from `GET /role-internal-permissions`; Admin and Super Admin can read all role maps and update mutable roles. API requests are checked against the permission catalog by the global internal-role interceptor. Client portal requests continue through their existing tenant and role permission checks.
 - When adding a page, nested page, or feature action, update the shared catalog, its default grants where needed, route/navigation/action visibility, and the API path-to-permission mapping together. Granting a write action also grants View for catalog entries that support View.
 - Apply `055_internal_role_permissions.sql` before deploying the API. Build and source checks do not establish that production has the migration or enforcement.

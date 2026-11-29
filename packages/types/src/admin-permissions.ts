@@ -138,4 +138,4 @@ export const DEFAULT_INTERNAL_ROLE_PERMISSIONS: Record<string, InternalRolePermi
 };
 
 export const INTERNAL_STAFF_ROLES: readonly InternalStaffRole[] = ['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer'];
-export const LOCKED_INTERNAL_ROLES: readonly InternalStaffRole[] = ['super_admin', 'admin'];
+export const LOCKED_INTERNAL_ROLES: readonly InternalStaffRole[] = ['super_admin'];

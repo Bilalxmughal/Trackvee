@@ -62,7 +62,7 @@ export function InternalRolePermsProvider({ children }: { children: ReactNode })
     perms,
     loading,
     can(role, key, action) {
-      if (role === 'super_admin' || role === 'admin') return true;
+      if (role === 'super_admin') return true;
       return !!perms[role]?.[key]?.includes(action);
     },
     setRolePerms(role, permissions) {

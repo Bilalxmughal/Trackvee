@@ -46,7 +46,7 @@ function Cell({ on, action, na, locked, onClick }: {
 export default function RoleAccessPage() {
   const { user } = useAuth();
   const { perms: loadedOrgPerms, updatePerms } = useOrgRolePerms();
-  const { perms: internalPerms, setRolePerms, saveRolePerms } = useInternalRolePerms();
+  const { perms: internalPerms, setRolePerms, saveRolePerms, can } = useInternalRolePerms();
   const currentRole = (user?.role ?? 'viewer') as UserRole;
   const isSuperAdmin = currentRole === 'super_admin';
 
@@ -82,7 +82,7 @@ export default function RoleAccessPage() {
   }, [JSON.stringify(loadedOrgPerms)]);
 
   // Trackvee helpers
-  const canManageActiveRole = canManageRole(currentRole, activeRole);
+  const canManageActiveRole = canManageRole(currentRole, activeRole) && can(currentRole, 'roles', 'manage');
   const canEdit       = canManageActiveRole;
   const isLockedRole  = LOCKED_INTERNAL_ROLES.includes(activeRole);
 
@@ -102,7 +102,7 @@ export default function RoleAccessPage() {
   }
 
   // Client portal helpers
-  const canEditOrg    = isSuperAdmin || currentRole === 'admin';
+  const canEditOrg    = (isSuperAdmin || currentRole === 'admin') && can(currentRole, 'roles', 'manage');
 
   function toggleOrgPage(action: PageAction, pageKey: string) {
     if (!canEditOrg) return;
@@ -186,7 +186,7 @@ export default function RoleAccessPage() {
               {INTERNAL_STAFF_ROLES.map(role => {
                 const on      = activeRole === role;
                 const locked  = LOCKED_INTERNAL_ROLES.includes(role);
-                const editable = canManageRole(currentRole, role);
+                const editable = canManageRole(currentRole, role) && can(currentRole, 'roles', 'manage');
                 return (
                   <button key={role} onClick={() => { setActiveRole(role); setSaved(false); setSaveError(''); }}
                     style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 16px', border: 0, textAlign: 'left', cursor: 'pointer', background: on ? 'rgba(220,38,38,0.06)' : 'transparent', borderLeft: `3px solid ${on ? '#dc2626' : 'transparent'}`, transition: 'background 0.15s' }}
@@ -205,7 +205,7 @@ export default function RoleAccessPage() {
               <div style={{ padding: '14px 16px 10px', borderTop: '1px solid var(--border)', marginTop: 8 }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: '#bbb', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Your access</div>
                 <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.6 }}>
-                  {isSuperAdmin || currentRole === 'admin' ? 'You can manage all roles except the locked Admin and Super Admin roles.' : 'Read-only view.'}
+                  {isSuperAdmin ? 'You can manage all roles except the locked Super Admin role.' : currentRole === 'admin' && can(currentRole, 'roles', 'manage') ? 'You can manage staff roles. Only Super Admin can change Admin permissions.' : 'Read-only view.'}
                 </div>
               </div>
             </div>
@@ -218,7 +218,7 @@ export default function RoleAccessPage() {
                     {isLockedRole && <span style={{ fontSize: 11, color: '#aaa', fontWeight: 400, marginLeft: 4 }}>Locked System Role — Full Access</span>}
                   </div>
                   <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {canEdit ? 'Click cells to change the saved permissions for this role.' : isLockedRole ? 'Full access is fixed for Admin and Super Admin.' : 'You do not have permission to edit this role.'}
+                  {canEdit ? 'Click cells to change the saved permissions for this role.' : isLockedRole ? 'Full access is fixed for Super Admin.' : 'You do not have permission to edit this role.'}
                   </div>
                 </div>
               </div>
@@ -284,7 +284,7 @@ export default function RoleAccessPage() {
 
               <div style={{ padding: '12px 20px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 11, color: 'var(--muted)' }}>
                 <IconShield size={12} color="#dc2626" />
-                Admin and Super Admin always have full access. Other roles are enforced in the Admin UI and API; granting any action also grants View.
+                Super Admin always has full access. Only Super Admin can change Admin permissions. Saved grants are enforced in the Admin UI and API.
               </div>
               {saveError && section === 'trackvee' && <div role="alert" style={{ padding: '0 20px 12px', color: '#dc2626', fontSize: 12 }}>{saveError}</div>}
             </div>

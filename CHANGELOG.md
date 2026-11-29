@@ -19,6 +19,9 @@
 
 ## 2026-11-29
 
+### Updated
+- [Admin/API] Allow only Super Admin to edit Admin role permissions; enforce saved Admin grants in UI/API and prevent Admin from changing its own grants. Super Admin retains locked full access.
+
 ### Runtime fix
 - [API] Add the CommonJS export for shared types to resolve `ERR_PACKAGE_PATH_NOT_EXPORTED` during permission module startup; verify compiled module loading in addition to compilation.
 

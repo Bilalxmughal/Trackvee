@@ -9,7 +9,7 @@ export class InternalRolePermissionsService {
   constructor(@InjectRepository(InternalRolePermission) private readonly repo: Repository<InternalRolePermission>) {}
 
   async can(role: string, key: string, action: string): Promise<boolean> {
-    if (role === 'super_admin' || role === 'admin') return true;
+    if (role === 'super_admin') return true;
     if (!INTERNAL_STAFF_ROLES.includes(role as InternalStaffRole)) return false;
     const permissions = await this.getRolePermissions(role as InternalStaffRole);
     return permissions[key]?.includes(action as never) ?? false;

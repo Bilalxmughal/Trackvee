@@ -448,6 +448,6 @@ Both mobile login flows default to the canonical HTTPS API origin. Restore drive
 
 **Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Production remains on the old behavior until migration 055 and the API are deployed.
 
-**Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Admin and Super Admin always receive full access and remain locked in the matrix; never allow edits to a Super Admin account. Preserve tenant checks for client roles.
+**Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Super Admin always has full access and remains locked. Only Super Admin can change Admin grants; Admin cannot change its own grants and must follow saved permissions in both UI and API. Never allow edits to a Super Admin account. Preserve tenant checks for client roles.
 
 Internal user CRUD and force sign-out follow the saved `users` grants; the API still protects Super Admin accounts and disallows creating or assigning the Super Admin role through the Users API.
