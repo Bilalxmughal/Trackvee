@@ -2,6 +2,13 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-01
+
+### Added
+- [Admin/API/Mobile] Add scheduled and immediate mobile push campaigns with user, city, client, B2B/B2C and all-client targeting; per-user/device delivery results, click/read analytics, campaign breakdowns, and CSV export.
+- [Admin/API] Replace the campaign audience mode buttons with searchable City, Client, and User dropdowns; cascade city/client/type filters and allow combined audience targeting. Remove the explanatory subtitle from the page header.
+- [Mobile/API] Add a notification inbox and unread badge on the home map header, Mark all as read, permission-scoped tracker alerts in the inbox, and authenticated click tracking. Migration 057 is required before API deployment.
+
 ---
 
 ## 2026-11-21

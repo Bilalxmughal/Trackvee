@@ -88,7 +88,7 @@ function NavigationRoot() {
     const navigateToNotification = (response: Notifications.NotificationResponse) => {
       const data = response.notification.request.content.data as { path?: unknown; logId?: unknown };
       const path = typeof data.path === 'string' ? data.path : typeof data.logId === 'string' ? `/notification/${data.logId}` : null;
-      if (!path || !/^\/notification\/[0-9a-f-]{36}$/i.test(path)) return;
+      if (!path || !/^\/(?:notification|notifications)\/[0-9a-f-]{36}$/i.test(path)) return;
       const responseId = response.notification.request.identifier;
       const now = Date.now();
       if (lastHandledNotification.current?.id === responseId && now - lastHandledNotification.current.at < 2000) return;
@@ -144,6 +144,8 @@ function NavigationRoot() {
         <Stack.Screen name="vehicle/[imei]/replay" />
         <Stack.Screen name="vehicle/[imei]/alerts" />
         <Stack.Screen name="notification/[logId]" />
+        <Stack.Screen name="notifications/index" />
+        <Stack.Screen name="notifications/[id]" />
         <Stack.Screen name="support" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="device-health" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="settings" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />

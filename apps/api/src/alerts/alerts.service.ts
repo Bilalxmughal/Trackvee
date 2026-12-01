@@ -9,6 +9,7 @@ import { OrgPermissionsService } from '../org-permissions/org-permissions.servic
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
 import { MobilePushToken } from './entities/mobile-push-token.entity.js';
 import { NotificationSound } from './entities/notification-sound.entity.js';
+import { PushNotificationsService } from '../push-notifications/push-notifications.service.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer'];
 const PUSH_SOUND_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -29,6 +30,7 @@ export class AlertsService {
     @InjectRepository(MobilePushToken) private pushTokenRepo: Repository<MobilePushToken>,
     @InjectRepository(NotificationSound) private notificationSoundRepo: Repository<NotificationSound>,
     @InjectRepository(User) private usersRepo: Repository<User>,
+    private pushNotifications: PushNotificationsService,
   ) {}
 
   async findAll(user: User, orgId?: string): Promise<AlertWithAccess[]> {
@@ -254,7 +256,7 @@ export class AlertsService {
     rawDynamicSoundIds?: unknown,
     rawSoundEnabled?: unknown,
   ): Promise<{ registered: true }> {
-    await this.assertMobileAlertsView(user);
+    this.assertClientPushAccount(user);
     if (typeof rawToken !== 'string' || !/^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/.test(rawToken)) {
       throw new BadRequestException('A valid Expo push token is required');
     }
@@ -287,7 +289,7 @@ export class AlertsService {
   }
 
   async removePushToken(user: User, rawToken: unknown): Promise<{ removed: true }> {
-    if (ADMIN_ROLES.includes(user.role) || !user.organizationId) throw new ForbiddenException('Client account is required');
+    this.assertClientPushAccount(user);
     if (typeof rawToken !== 'string' || !/^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/.test(rawToken)) {
       throw new BadRequestException('A valid Expo push token is required');
     }
@@ -296,7 +298,7 @@ export class AlertsService {
   }
 
   async updatePushTokenPreferences(user: User, rawToken: unknown, rawSoundEnabled: unknown): Promise<{ updated: true }> {
-    await this.assertMobileAlertsView(user);
+    this.assertClientPushAccount(user);
     if (typeof rawToken !== 'string' || !/^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/.test(rawToken)) {
       throw new BadRequestException('A valid Expo push token is required');
     }
@@ -341,8 +343,15 @@ export class AlertsService {
     if (!allowed) throw new ForbiddenException('Alerts access is required');
   }
 
+  private assertClientPushAccount(user: User): void {
+    if (ADMIN_ROLES.includes(user.role) || !user.role.startsWith('client_') || !user.organizationId) {
+      throw new ForbiddenException('A client account is required');
+    }
+  }
+
   private async sendMobilePush(alert: Alert, log: AlertLog): Promise<void> {
     if (alert.notifications?.appPush !== true || !alert.orgId) return;
+    const inboxWork = new Map<string, { devices: number; accepted: number; failed: number; errors: string[] }>();
     try {
       const device = await this.devices.findByImei(log.imei);
       if (!device?.vehicle || device.vehicle.organizationId !== alert.orgId) return;
@@ -367,6 +376,9 @@ export class AlertsService {
         if (permission ? !permission.alertsView : !roleCanView) continue;
         if (permission?.vehicleIds && !permission.vehicleIds.includes(device.vehicle.id)) continue;
         const registrations = await this.pushTokenRepo.find({ where: { userId: recipient.id, organizationId: alert.orgId } });
+        const notificationBody = `${device.vehicle.licensePlate || device.vehicle.name} · ${alert.type === 'maintenance' ? `${String(log.payload['serviceType'] ?? 'Maintenance')} ${String(log.payload['maintenanceStatus'] ?? 'due')}` : alert.type.replaceAll('_', ' ')}`;
+        const inboxItem = await this.pushNotifications.createAlertInboxItem(recipient, alert.orgId, log.id, alert.name, notificationBody, registrations.length);
+        inboxWork.set(inboxItem.id, { devices: registrations.length, accepted: 0, failed: 0, errors: [] });
         for (const registration of registrations) {
           const soundEnabled = alert.notifications?.appSound !== false && registration.soundEnabled !== false;
           const selected = soundOptions[selectedSoundId as keyof typeof soundOptions] ?? soundOptions.trackvee;
@@ -375,7 +387,7 @@ export class AlertsService {
           messages.push({
             to: registration.token,
             title: alert.name,
-            body: `${device.vehicle.licensePlate || device.vehicle.name} · ${alert.type === 'maintenance' ? `${String(log.payload['serviceType'] ?? 'Maintenance')} ${String(log.payload['maintenanceStatus'] ?? 'due')}` : alert.type.replaceAll('_', ' ')}`,
+            body: notificationBody,
             ...(soundEnabled
               ? modern && dynamicAvailable
                 ? registration.platform === 'ios'
@@ -388,31 +400,49 @@ export class AlertsService {
                 ? { sound: null, channelId: 'trackvee-alerts-silent-v1' }
                 : { sound: 'trackvee_alert.wav', channelId: 'trackvee-alerts-custom-v1' }),
             priority: 'high',
-            data: { path: `/notification/${log.id}`, logId: log.id },
+            data: { path: `/notifications/${inboxItem.id}`, notificationId: inboxItem.id, logId: log.id },
           });
         }
       }
       for (let start = 0; start < messages.length; start += 100) {
+        const batch = messages.slice(start, start + 100);
         const response = await fetch('https://exp.host/--/api/v2/push/send', {
           method: 'POST',
           headers: { Accept: 'application/json', 'Accept-Encoding': 'gzip, deflate', 'Content-Type': 'application/json' },
-          body: JSON.stringify(messages.slice(start, start + 100)),
+          body: JSON.stringify(batch),
           signal: AbortSignal.timeout(5000),
         });
         if (!response.ok) {
           this.logger.warn(`Expo push request failed with HTTP ${response.status}`);
+          for (const message of batch) {
+            const work = inboxWork.get(message.data['notificationId']!);
+            if (work) { work.failed++; work.errors.push(`Expo push returned HTTP ${response.status}`); }
+          }
           continue;
         }
         const result = await response.json() as { data?: Array<{ status?: string; details?: { error?: string } }> };
         const receipts = result.data ?? [];
         const rejectionCodes = [...new Set(receipts.flatMap(receipt => receipt.status === 'error' && receipt.details?.error ? [receipt.details.error] : []))];
         if (rejectionCodes.length) this.logger.warn(`Expo rejected push messages: ${rejectionCodes.join(', ')}`);
+        for (let index = 0; index < batch.length; index++) {
+          const work = inboxWork.get(batch[index]!.data['notificationId']!);
+          if (!work) continue;
+          const receipt = receipts[index];
+          if (receipt?.status === 'ok') work.accepted++;
+          else { work.failed++; work.errors.push(receipt?.details?.error ?? 'Expo rejected the push'); }
+        }
+        for (let index = receipts.length; index < batch.length; index++) {
+          const work = inboxWork.get(batch[index]!.data['notificationId']!);
+          if (work) { work.failed++; work.errors.push('Expo returned an incomplete ticket list'); }
+        }
         const invalid = receipts.flatMap((receipt, index) => receipt.status === 'error' && receipt.details?.error === 'DeviceNotRegistered' ? [messages[start + index]?.to] : []).filter((token): token is string => !!token);
         if (invalid.length) await this.pushTokenRepo.delete({ token: In(invalid) });
       }
+      for (const [id, work] of inboxWork) await this.pushNotifications.recordAlertDelivery(id, work.accepted, work.failed, work.errors[0] ?? null).catch(() => undefined);
     } catch (error) {
       // Push delivery must never interrupt telemetry ingestion or event persistence.
       this.logger.error(`Mobile push delivery failed (${error instanceof Error ? error.name : 'UnknownError'})`);
+      for (const [id, work] of inboxWork) await this.pushNotifications.recordAlertDelivery(id, work.accepted, Math.max(work.failed, work.devices - work.accepted, 1), 'Push delivery failed').catch(() => undefined);
     }
   }
 

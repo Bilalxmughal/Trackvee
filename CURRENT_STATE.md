@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-10-14 (Gateway CRC build/restart verified in production: fresh post-restart GPS persisted, zero new CRC warnings. Admin Device Health UI confirmed in production; portal IMEI-hide and API org-scoping confirmed in source. Scheduled Report pause/resume UI remains unverified in production.)
+Last verified: 2026-12-01 (mobile push campaigns/inbox implemented in source; API/admin builds, mobile typecheck/Android export, and an EAS Android preview APK verified. Migration 057, production deployment, and physical-device push QA remain pending.)
 
 ## Status
 
@@ -30,7 +30,7 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Scheduled Report Delivery in API/admin/portal source: reusable report templates with saved filters/vehicles, custom PKT report windows or rolling periods, delivery time, up to 10 extra recipients, and Active/Pause/Edit/Delete management. Production migration/configuration and delivery were verified on 2026-10-09: one active schedule, one successful send, zero recorded errors. Pause/resume UI behavior has not been independently tested in production.
 - Audit logs for internal operations.
 - Client portal topbar permission gating through DB-backed role portal permissions.
-- The repository contains SQL migrations through `055_internal_role_permissions.sql`. Apply migrations 052–055 before deploying the airline scan/trip/session and persistent internal role permission changes. Shared alert sounds can be uploaded/activated in Admin and selected in Admin, Portal, and Mobile. Mobile supports per-device push/sound preferences and optional fleet refresh on foreground return; live polling pauses while backgrounded. One EAS build containing the local native dynamic-sound module is required; later catalogue uploads do not require a rebuild. Android signing/FCM and iOS APNs credentials, native build, and physical-device delivery QA remain release prerequisites.
+- The repository contains SQL migrations through `057_mobile_push_campaigns.sql`. Apply migrations 052–057 before deploying the airline scan/trip/session, persistent role, and mobile campaign/inbox changes. Admin push campaigns support audience targeting, scheduling, recipient snapshots, and accepted/failed/click/read reporting. Mobile has an inbox and unread badge. Expo ticket acceptance is not confirmed device delivery; Android signing/FCM and iOS APNs credentials plus physical-device QA remain release prerequisites.
 
 ## Active constraints
 

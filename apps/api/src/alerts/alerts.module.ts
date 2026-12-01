@@ -12,9 +12,10 @@ import { AuditLogsModule } from '../audit-logs/audit-logs.module.js';
 import { DevicesModule } from '../devices/devices.module.js';
 import { OrgPermissionsModule } from '../org-permissions/org-permissions.module.js';
 import { RolePortalPermissionsModule } from '../role-portal-permissions/role-portal-permissions.module.js';
+import { PushNotificationsModule } from '../push-notifications/push-notifications.module.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Alert, AlertLog, MobilePushToken, NotificationSound, User]), AuditLogsModule, DevicesModule, OrgPermissionsModule, RolePortalPermissionsModule],
+  imports: [TypeOrmModule.forFeature([Alert, AlertLog, MobilePushToken, NotificationSound, User]), AuditLogsModule, DevicesModule, OrgPermissionsModule, RolePortalPermissionsModule, PushNotificationsModule],
   providers: [AlertsService, NotificationSoundsService],
   controllers: [AlertsController],
   exports: [AlertsService],

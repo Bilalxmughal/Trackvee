@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { AnimatedRegion, Circle, Marker, Polygon, UrlTile, type LatLng, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFleet, displayVehicleName, getFleetStatus, type FleetItem, type LivePoint } from '../../src/hooks/useFleet';
@@ -131,6 +131,17 @@ export default function LiveMapScreen() {
   const [odoEdit, setOdoEdit] = useState(false);
   const [odoInput, setOdoInput] = useState('');
   const [odoSaving, setOdoSaving] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    const loadUnread = () => api.get<{ count: number }>('/mobile-notifications/unread-count')
+      .then(response => { if (active) setUnreadNotifications(response.data.count); })
+      .catch(() => {});
+    void loadUnread();
+    const timer = setInterval(() => { void loadUnread(); }, 30_000);
+    return () => { active = false; clearInterval(timer); };
+  }, []));
 
   // Advanced map feature states
   const [showGeofences, setShowGeofences] = useState(true);
@@ -349,9 +360,10 @@ export default function LiveMapScreen() {
               <TablerIcon name={searchOpen ? 'close' : 'search'} size={20} color={searchOpen ? t.red : t.ink} />
               {!searchOpen && (query || selectedGroupId) ? <View style={styles.searchActiveDot} /> : null}
             </Pressable>
-            {canDo('alerts') && <Pressable accessibilityRole="button" accessibilityLabel="Open alerts" onPress={() => router.push('/alerts')} style={styles.iconButton}>
+            <Pressable accessibilityRole="button" accessibilityLabel={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'} onPress={() => router.push('/notifications')} style={styles.iconButton}>
               <TablerIcon name="bell" size={21} color={t.ink} />
-            </Pressable>}
+              {unreadNotifications > 0 && <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
+            </Pressable>
           </View>
         </View>
 
@@ -670,6 +682,8 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   logo: { height: 32, width: 128 },
   iconButton: { width: 40, height: 40, borderRadius: 10, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   searchActiveDot: { position: 'absolute', top: 7, right: 7, width: 7, height: 7, borderRadius: 4, backgroundColor: t.red, borderWidth: 1.5, borderColor: t.card },
+  notificationBadge: { position: 'absolute', top: 2, right: 1, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: 8, backgroundColor: t.red, borderWidth: 1.5, borderColor: t.card, alignItems: 'center', justifyContent: 'center' },
+  notificationBadgeText: { color: '#fff', fontSize: 8, fontWeight: '700', fontVariant: ['tabular-nums'] },
   searchPanel: { marginTop: 6, backgroundColor: t.card, borderRadius: 12, shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 4, overflow: 'hidden' },
   searchInputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, height: 46 },
   searchInput: { flex: 1, padding: 0, fontSize: 14 },

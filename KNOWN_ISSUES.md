@@ -203,7 +203,7 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 **Problem:** Push-token ownership, alert delivery, or a notification event lookup could expose another user's or tenant's vehicle activity if recipient and deep-link access are not revalidated.
 
-**Rule:** Apply migration `024_mobile_push_tokens.sql` before deploying the API. Bind token registration/removal to the authenticated user and organization. Send only to active client users with effective `alerts.view` and access to the triggering vehicle; recheck the same scope on event detail fetch. Never rely on the notification payload as authorization. Native push also requires the configured EAS project and APNs/FCM credentials.
+**Rule:** Apply migrations `024_mobile_push_tokens.sql` and `057_mobile_push_campaigns.sql` before deploying the API. Bind token registration/removal and inbox reads to the authenticated user and organization. Token registration is available to signed-in client users for service announcements; tracker-alert pushes still require effective `alerts.view` and access to the triggering vehicle, and event details must recheck both. Treat an accepted Expo push ticket as accepted for sending, not proof it reached a device. Count an inbox open as a click only after the authenticated user opens their own notification. Never rely on push payload data as authorization. Native delivery also requires the configured EAS project and APNs/FCM credentials.
 
 ---
 

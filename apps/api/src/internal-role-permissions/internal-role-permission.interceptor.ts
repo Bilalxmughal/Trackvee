@@ -88,6 +88,11 @@ function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
     if (rest.startsWith('schedules')) return [{ key: 'reports.schedules', action: verb }];
     return [{ key: 'reports', action: 'view' }];
   }
+  if (root === 'push-notifications') {
+    if (rest === 'audience/options' || rest === 'audience/preview' || rest.endsWith('/report')) return [{ key: 'push-notifications', action: 'view' }];
+    if (rest.endsWith('/cancel')) return [{ key: 'push-notifications', action: 'edit' }];
+    return [{ key: 'push-notifications', action: verb }];
+  }
   if (root === 'audit-logs') return [{ key: 'audit-logs', action: rest.startsWith('export') ? 'export' : 'view' }];
   if (root === 'cities') return [{ key: 'settings.cities', action: verb }];
   if (root === 'site-settings') {

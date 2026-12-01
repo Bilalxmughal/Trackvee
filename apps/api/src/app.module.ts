@@ -25,6 +25,7 @@ import { UploadsModule } from './uploads/uploads.module.js';
 import { ShareLinksModule } from './share-links/share-links.module.js';
 import { AirlinesModule } from './airlines/airlines.module.js';
 import { InternalRolePermissionsModule } from './internal-role-permissions/internal-role-permissions.module.js';
+import { PushNotificationsModule } from './push-notifications/push-notifications.module.js';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { InternalRolePermissionsModule } from './internal-role-permissions/inter
     ShareLinksModule,
     AirlinesModule,
     InternalRolePermissionsModule,
+    PushNotificationsModule,
   ],
 })
 export class AppModule {}
