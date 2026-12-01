@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (mobile push campaigns/inbox implemented in source; API/admin builds, mobile typecheck/Android export, and an EAS Android preview APK verified. Migration 057, production deployment, and physical-device push QA remain pending.)
+Last verified: 2026-12-01 (campaign migration 057 and API build/restart completed in production. Log review found a scheduler dispatch ID error; source fix is built and pushed, and needs a server pull/rebuild/restart. Physical-device push QA remains pending.)
 
 ## Status
 

@@ -451,3 +451,13 @@ Both mobile login flows default to the canonical HTTPS API origin. Restore drive
 **Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Super Admin always has full access and remains locked. Only Super Admin can change Admin grants; Admin cannot change its own grants and must follow saved permissions in both UI and API. Never allow edits to a Super Admin account. Preserve tenant checks for client roles.
 
 Internal user CRUD and force sign-out follow the saved `users` grants; the API still protects Super Admin accounts and disallows creating or assigning the Super Admin role through the Users API.
+
+## KI-039 — Push campaign scheduler must claim valid IDs
+
+**Status:** Fixed in source; production redeploy required
+
+**Area:** API / mobile push campaigns
+
+**Problem:** Production logs showed the due-campaign worker passing an undefined campaign ID to TypeORM. The API restarted and served requests, but scheduler processing logged an error.
+
+**Rule:** Claim due campaigns inside a transaction with `FOR UPDATE SKIP LOCKED`, update only selected IDs, validate every ID before dispatch, and isolate a failed campaign so it does not stop the remaining due batch.

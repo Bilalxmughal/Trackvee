@@ -381,16 +381,28 @@ export class PushNotificationsService implements OnModuleInit, OnModuleDestroy {
     if (this.processing) return;
     this.processing = true;
     try {
-      const claimed: Array<{ id: string }> = await this.dataSource.query(`
-        UPDATE push_notification_campaigns SET status = 'sending', started_at = now()
-        WHERE id IN (
-          SELECT id FROM push_notification_campaigns
-          WHERE status = 'scheduled' AND scheduled_at <= now()
-          ORDER BY scheduled_at LIMIT 10 FOR UPDATE SKIP LOCKED
-        ) AND status = 'scheduled'
-        RETURNING id
-      `);
-      for (const { id } of claimed) await this.dispatchCampaign(id);
+      const claimedIds: string[] = await this.dataSource.transaction(async manager => {
+        const rows: Array<{ id?: unknown }> = await manager.query(`
+          SELECT campaign.id AS id FROM push_notification_campaigns campaign
+          WHERE campaign.status = 'scheduled' AND campaign.scheduled_at <= now()
+          ORDER BY campaign.scheduled_at LIMIT 10 FOR UPDATE SKIP LOCKED
+        `);
+        const ids = rows.flatMap(row => typeof row?.id === 'string' ? [row.id] : []);
+        if (ids.length !== rows.length) {
+          this.logger.error('Due campaign query returned a row without an id; leaving invalid rows scheduled');
+        }
+        if (ids.length) {
+          await manager.query(`
+            UPDATE push_notification_campaigns SET status = 'sending', started_at = now()
+            WHERE id = ANY($1::uuid[]) AND status = 'scheduled'
+          `, [ids]);
+        }
+        return ids;
+      });
+      for (const id of claimedIds) {
+        try { await this.dispatchCampaign(id); }
+        catch (error) { this.logger.error(`Could not dispatch push campaign ${id}`, error instanceof Error ? error.stack : undefined); }
+      }
     } catch (error) {
       this.logger.error('Could not process due push campaigns', error instanceof Error ? error.stack : undefined);
     } finally {

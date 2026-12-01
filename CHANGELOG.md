@@ -9,6 +9,9 @@
 - [Admin/API] Replace the campaign audience mode buttons with searchable City, Client, and User dropdowns; cascade city/client/type filters and allow combined audience targeting. Remove the explanatory subtitle from the page header.
 - [Mobile/API] Add a notification inbox and unread badge on the home map header, Mark all as read, permission-scoped tracker alerts in the inbox, and authenticated click tracking. Migration 057 is required before API deployment.
 
+### Fixed
+- [API] Claim due push campaigns inside a row-locking transaction and validate returned IDs before dispatch, preventing a missing campaign ID from aborting scheduler processing.
+
 ---
 
 ## 2026-11-21
