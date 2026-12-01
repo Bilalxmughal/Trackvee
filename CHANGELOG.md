@@ -5,11 +5,17 @@
 ## 2026-12-01
 
 ### Added
+- [API/Admin] Assign every push campaign a globally sequenced numeric ID, show it first in campaign history, and use it in campaign detail URLs. Migration 058 backfills existing campaigns.
 - [Admin/API/Mobile] Add scheduled and immediate mobile push campaigns with user, city, client, B2B/B2C and all-client targeting; per-user/device delivery results, click/read analytics, campaign breakdowns, and CSV export.
 - [Admin/API] Replace the campaign audience mode buttons with searchable City, Client, and User dropdowns; cascade city/client/type filters and allow combined audience targeting. Remove the explanatory subtitle from the page header.
 - [Mobile/API] Add a notification inbox and unread badge on the home map header, Mark all as read, permission-scoped tracker alerts in the inbox, and authenticated click tracking. Migration 057 is required before API deployment.
 
 ### Fixed
+- [Admin] Let the Campaign date picker extend beyond the history card and replace the detail-page text back button with an arrow before the Campaign details title.
+- [Admin] Remove the campaign-overview filler copy; render the audience menus through a viewport-positioned portal so the compose modal cannot clip them. Campaign history now has a global date range and search/status/client-type/engagement/delivery filters; Date and Time lead the columns, and View opens a dedicated campaign-details route.
+- [Admin/Portal/Mobile] Standardize human-readable dates as `DD-MMM-YYYY` (and append time for timestamps) across date displays and export views; keep ISO values for date inputs and API payloads.
+- [Admin] Redesign Mobile Push Notifications as an engagement dashboard with a campaign-history table showing subject, message, status, recipients, clicks, and date. Add a detailed campaign report and an animated Compose window that closes from its explicit close control or Escape, never from an outside click.
+- [Admin] Audience filters now close the previously open dropdown when another opens or a click lands outside; select-all toggles to `Deselect all` when every visible option is selected.
 - [API] Claim due push campaigns inside a row-locking transaction and validate returned IDs before dispatch, preventing a missing campaign ID from aborting scheduler processing.
 - [API] Accept composed audience filters in preview and avoid null search parameters in the city-options query.
 

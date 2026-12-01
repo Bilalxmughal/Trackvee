@@ -7,6 +7,9 @@ export class PushCampaign {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ name: 'display_id', type: 'int', unique: true, default: () => "nextval('global_display_id_seq')" })
+  displayId: number;
+
   @Column({ type: 'varchar', length: 120 })
   subject: string;
 

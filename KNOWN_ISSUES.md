@@ -471,3 +471,11 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 **Problem:** The audience UI sent `mode: filters`, but preview validation rejected it; the city options query also passed an optional null search parameter through TypeORM.
 
 **Rule:** Keep the accepted audience modes aligned with target normalization and resolution. Add optional search predicates only when a search value exists instead of binding null to `ILIKE`.
+
+**UI regression rule:** Keep searchable audience dropdowns under one controlled open-state owner, close on outside pointer and Escape, provide a select/deselect-all toggle for visible options, and portal the menu outside scroll/overflow containers while anchoring it to its trigger. Keep the campaign-history card overflow visible so the shared date-range picker can extend outside the card. Campaign history detail must open on its own route rather than inline below the list.
+
+## KI-041 — Push campaign links and labels use the global display ID
+
+**Area:** API / Admin mobile push campaigns
+
+**Rule:** Allocate campaign `display_id` values from `global_display_id_seq` with a database unique constraint. Show the number as the first campaign-history column and use it in detail URLs. Resolve report routes by display ID, while keeping internal UUIDs for recipient relations and cancellation actions. Apply migration `058_push_campaign_global_display_id.sql` before deploying the API.

@@ -179,14 +179,16 @@ export class PushNotificationsService implements OnModuleInit, OnModuleDestroy {
     return campaigns.map(campaign => ({ ...campaign, ...(summaryMap.get(campaign.id) ?? this.emptySummary()) }));
   }
 
-  async campaignReport(id: string) {
-    const campaign = await this.campaigns.findOne({ where: { id } });
+  async campaignReport(idOrDisplayId: string) {
+    const campaign = /^\d+$/.test(idOrDisplayId)
+      ? await this.campaigns.findOne({ where: { displayId: Number(idOrDisplayId) } })
+      : await this.campaigns.findOne({ where: { id: idOrDisplayId } });
     if (!campaign) throw new NotFoundException('Campaign not found');
     const [recipients, cities, clients, types] = await Promise.all([
-      this.recipients.find({ where: { campaignId: id }, order: { organizationName: 'ASC', userName: 'ASC' }, take: 25_000 }),
-      this.breakdown(id, 'city_name', 'City'),
-      this.breakdown(id, 'organization_name', 'Client'),
-      this.breakdown(id, 'organization_type', 'Client type'),
+      this.recipients.find({ where: { campaignId: campaign.id }, order: { organizationName: 'ASC', userName: 'ASC' }, take: 25_000 }),
+      this.breakdown(campaign.id, 'city_name', 'City'),
+      this.breakdown(campaign.id, 'organization_name', 'Client'),
+      this.breakdown(campaign.id, 'organization_type', 'Client type'),
     ]);
     const summary = recipients.reduce((result, recipient) => {
       result.recipientCount++;

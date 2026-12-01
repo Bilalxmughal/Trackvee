@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (campaign migration 057 and scheduler fix deployed; API restarted successfully. Audience preview/options errors found in production; source fixes are built and need a server pull/rebuild/restart. Physical-device push QA remains pending.)
+Last verified: 2026-12-01 (campaign migrations and API scheduler/audience fixes were applied and the API restarted per server output. Push campaign dashboard, numeric global campaign IDs, separate campaign detail route, audience/date-picker overflow fixes, date filters, and project date-format consistency are updated locally and need deployment; apply migration 058 before API restart. Physical-device push QA remains pending.)
 
 ## Status
 
@@ -30,7 +30,7 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Scheduled Report Delivery in API/admin/portal source: reusable report templates with saved filters/vehicles, custom PKT report windows or rolling periods, delivery time, up to 10 extra recipients, and Active/Pause/Edit/Delete management. Production migration/configuration and delivery were verified on 2026-10-09: one active schedule, one successful send, zero recorded errors. Pause/resume UI behavior has not been independently tested in production.
 - Audit logs for internal operations.
 - Client portal topbar permission gating through DB-backed role portal permissions.
-- The repository contains SQL migrations through `057_mobile_push_campaigns.sql`. Apply migrations 052–057 before deploying the airline scan/trip/session, persistent role, and mobile campaign/inbox changes. Admin push campaigns support audience targeting, scheduling, recipient snapshots, and accepted/failed/click/read reporting. Mobile has an inbox and unread badge. Expo ticket acceptance is not confirmed device delivery; Android signing/FCM and iOS APNs credentials plus physical-device QA remain release prerequisites.
+- The repository contains SQL migrations through `058_push_campaign_global_display_id.sql`. Apply migrations 052–058 before deploying the airline scan/trip/session, persistent role, and mobile campaign/inbox changes. Admin push campaigns support audience targeting, scheduling, globally sequenced numeric campaign IDs, recipient snapshots, and accepted/failed/click/read reporting. Mobile has an inbox and unread badge. Expo ticket acceptance is not confirmed device delivery; Android signing/FCM and iOS APNs credentials plus physical-device QA remain release prerequisites.
 
 ## Active constraints
 
