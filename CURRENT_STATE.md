@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (campaign migration 057 and API build/restart completed in production. Log review found a scheduler dispatch ID error; source fix is built and pushed, and needs a server pull/rebuild/restart. Physical-device push QA remains pending.)
+Last verified: 2026-12-01 (campaign migration 057 and scheduler fix deployed; API restarted successfully. Audience preview/options errors found in production; source fixes are built and need a server pull/rebuild/restart. Physical-device push QA remains pending.)
 
 ## Status
 

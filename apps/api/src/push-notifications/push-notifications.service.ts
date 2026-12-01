@@ -59,9 +59,14 @@ export class PushNotificationsService implements OnModuleInit, OnModuleDestroy {
     const cityIds = parseIds(filters.cityIds);
     const clientIds = parseIds(filters.clientIds);
     const organizationType = filters.organizationType === 'b2b' || filters.organizationType === 'b2c' ? filters.organizationType : null;
+    const cityQuery = this.cities.createQueryBuilder('city')
+      .select(['city.id', 'city.name'])
+      .where('city.isActive = :active', { active: true })
+      .orderBy('city.name', 'ASC')
+      .take(500);
+    if (cityPattern) cityQuery.andWhere('city.name ILIKE :cityPattern', { cityPattern });
     const [cities, clients, users] = await Promise.all([
-      this.cities.createQueryBuilder('city').select(['city.id', 'city.name']).where('city.isActive = :active', { active: true })
-        .andWhere('(:search IS NULL OR city.name ILIKE :search)', { search: cityPattern }).orderBy('city.name', 'ASC').take(500).getMany(),
+      cityQuery.getMany(),
       this.dataSource.query(`
         SELECT o.id, o.name, o.type AS "organizationType", o.city_id AS "cityId", c.name AS "cityName",
           COUNT(DISTINCT u.id)::int AS "userCount", COUNT(DISTINCT p.id)::int AS "deviceCount"
@@ -299,7 +304,7 @@ export class PushNotificationsService implements OnModuleInit, OnModuleDestroy {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('Choose a notification audience');
     const target = raw as Record<string, unknown>;
     const rawMode = target['mode'];
-    if (typeof rawMode !== 'string' || !['all', 'users', 'cities', 'clients', 'organization_type'].includes(rawMode)) throw new BadRequestException('Choose a supported audience');
+    if (typeof rawMode !== 'string' || !['all', 'users', 'cities', 'clients', 'organization_type', 'filters'].includes(rawMode)) throw new BadRequestException('Choose a supported audience');
     const mode = rawMode as PushAudienceMode;
     if (mode === 'organization_type') {
       if (target['organizationType'] !== 'b2b' && target['organizationType'] !== 'b2c') throw new BadRequestException('Choose B2B or B2C');

@@ -461,3 +461,13 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 **Problem:** Production logs showed the due-campaign worker passing an undefined campaign ID to TypeORM. The API restarted and served requests, but scheduler processing logged an error.
 
 **Rule:** Claim due campaigns inside a transaction with `FOR UPDATE SKIP LOCKED`, update only selected IDs, validate every ID before dispatch, and isolate a failed campaign so it does not stop the remaining due batch.
+
+## KI-040 — Composed notification audience filters must validate and query safely
+
+**Status:** Fixed in source; production redeploy required
+
+**Area:** API / Admin mobile push campaigns
+
+**Problem:** The audience UI sent `mode: filters`, but preview validation rejected it; the city options query also passed an optional null search parameter through TypeORM.
+
+**Rule:** Keep the accepted audience modes aligned with target normalization and resolution. Add optional search predicates only when a search value exists instead of binding null to `ILIKE`.

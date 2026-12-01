@@ -11,6 +11,7 @@
 
 ### Fixed
 - [API] Claim due push campaigns inside a row-locking transaction and validate returned IDs before dispatch, preventing a missing campaign ID from aborting scheduler processing.
+- [API] Accept composed audience filters in preview and avoid null search parameters in the city-options query.
 
 ---
 
