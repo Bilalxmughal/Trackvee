@@ -9,6 +9,7 @@ import api from '../api/client';
 import SearchableSelect from '../components/SearchableSelect';
 import DateRangePicker from '../components/DateRangePicker';
 import type { DateRange } from '../components/DateRangePicker';
+import { fmtDate as formatDateLabel } from '../utils/date';
 
 interface Org { id: string; name: string; companyName: string | null; type: string; }
 
@@ -47,9 +48,7 @@ function fmt(n: number) {
 }
 
 function fmtDate(d: string) {
-  if (!d) return '';
-  const dt = new Date(d);
-  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return d ? formatDateLabel(d) : '';
 }
 
 export default function ClientStatementsPage() {

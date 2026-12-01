@@ -131,13 +131,11 @@ function UserFormModal({ initial, organizationId, currentUserId, currentUserRole
     setSaving(true); setErr('');
     const payload: Record<string, unknown> = { email: email.trim(), firstName: firstName.trim() || null, lastName: lastName.trim() || null, role, organizationId, isActive };
     if (password.trim()) payload.password = password;
+    if (canEditPerms) payload.permissions = perms;
     try {
       let u: OrgUser;
       if (initial?.id) { u = (await api.patch<OrgUser>(`/users/${initial.id}`, payload)).data; }
       else { u = (await api.post<OrgUser>('/users', payload)).data; }
-      if (canEditPerms) {
-        await api.put(`/org-permissions/${u.id}`, { ...perms, orgId: organizationId });
-      }
       onSave(u);
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;

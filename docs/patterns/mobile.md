@@ -46,6 +46,9 @@
 3. Full-screen Live Map after authentication.
 4. Bottom navigation: Map, Vehicles, Alerts/Notifications, Reports, More.
 
+- Keep Get Started fixed without scrolling; fit its hero and animated fleet illustration responsively to the available screen height. Stop its entrance and illustration animations when the screen unmounts, and label simulated artwork as a preview.
+- Keep Expo packages aligned with the installed SDK. If runtime reports a missing native module, verify platform autolinking and rebuild/reinstall the native binary; Metro restart or JavaScript export cannot add native code to an installed app.
+
 The exact visible navigation items are permission-controlled. Map remains the primary surface wherever practical.
 
 ## Core screens
@@ -56,6 +59,7 @@ The exact visible navigation items are permission-controlled. Map remains the pr
 - History map and timeline with route, arrows, P/I/STOP/start/end markers.
 - Trip Replay with docked playback controls and live telemetry line.
 - Notifications and Alert Rules.
+- Keep the Notifications inbox in the same minimal More-page language: one clear page heading, compact rows inside a single surface, thin separators, and an understated unread marker instead of a card per notification.
 - Circle/polygon Geofence drawing on the map.
 - POI creation with shared icon set.
 - Geofence and POI management routes are permission-gated from More and use the same `geofences`/`pois` role keys as the portal. API authorization must derive client organization from the authenticated user and enforce per-user CRUD overrides on every request; never trust client-supplied `orgId`, `id`, or ownership fields.

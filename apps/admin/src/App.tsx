@@ -105,6 +105,7 @@ export default function App() {
         <Route path="/roles" element={<RoleRoute page="roles"><RoleAccessPage /></RoleRoute>} />
         <Route path="/audit-logs" element={<RoleRoute page="audit-logs"><AuditLogsPage /></RoleRoute>} />
         <Route path="/push-notifications" element={<RoleRoute page="push-notifications"><PushNotificationsPage /></RoleRoute>} />
+        <Route path="/push-notifications/campaigns/:campaignId" element={<RoleRoute page="push-notifications"><PushNotificationsPage /></RoleRoute>} />
         <Route path="/reports" element={<RoleRoute page="reports"><ReportsPage /></RoleRoute>} />
         <Route path="/setup" element={<RoleRoute page="setup"><SetupGuidePage /></RoleRoute>} />
         <Route path="/financial/pricing" element={<RoleRoute page="financial-pricing"><PricingPage /></RoleRoute>} />

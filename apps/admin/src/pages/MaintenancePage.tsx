@@ -8,6 +8,7 @@ import { useToast } from '../contexts/ToastContext';
 import PageHeader from '../components/PageHeader';
 import { useAuth } from '../contexts/AuthContext';
 import type { UserRole } from '@yotrack/types';
+import { fmtDate as formatDateLabel } from '../utils/date';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 
 interface Org { id: string; name: string; }
@@ -22,8 +23,8 @@ const today = () => {
 };
 const blank = (vehicleId = ''): Form => ({ vehicleId, serviceType: 'Engine Oil', customServiceType: '', serviceDate: today(), odometerKm: null, provider: null, cost: null, notes: null, nextDueDate: null, nextDueOdometerKm: null, reminderDaysBefore: 30, reminderKmBefore: 500 });
 const SERVICE_TYPES = ['Engine Oil','Tuning','Oil Filter','Air Filter','AC Filter','Fuel Filter','Brake Pads','Brake Fluid','Coolant','Transmission Oil','Battery','Tyre Rotation','General Inspection','Other'];
-const formatDate = (value: string | null | undefined) => value ? `${value.slice(8,10)}-${value.slice(5,7)}-${value.slice(0,4)}` : '—';
-const dateInput = (value: string | null, onChange: (value: string | null) => void) => <div style={{ position: 'relative' }}><input readOnly value={value ? formatDate(value) : ''} placeholder="DD-MM-YYYY" style={input}/><input aria-label="Choose date" type="date" value={value ?? ''} onChange={e => onChange(e.target.value || null)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}/></div>;
+const formatDate = (value: string | null | undefined) => formatDateLabel(value);
+const dateInput = (value: string | null, onChange: (value: string | null) => void) => <div style={{ position: 'relative' }}><input readOnly value={value ? formatDate(value) : ''} placeholder="DD-MMM-YYYY" style={input}/><input aria-label="Choose date" type="date" value={value ?? ''} onChange={e => onChange(e.target.value || null)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}/></div>;
 const field: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 5 };
 const input: React.CSSProperties = { height: 34, border: '1px solid var(--input-border)', borderRadius: 6, background: 'var(--input-bg)', color: 'var(--input-color)', padding: '0 9px', fontSize: 12, outline: 'none' };
 const statusColor = { completed: '#6b7280', scheduled: '#6b7280', upcoming: '#b45309', overdue: '#dc2626' };

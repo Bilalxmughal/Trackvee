@@ -10,6 +10,7 @@ import SkeletonTable from '../components/SkeletonTable';
 import DateRangePicker from '../components/DateRangePicker';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { fmtDate } from '../utils/date';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
 
 interface Org { id: string; displayId: number; name: string; isActive: boolean; createdAt: string; }
@@ -107,7 +108,7 @@ export default function OrganizationsPage() {
                 <td style={{ padding: '10px 16px', color: '#aaa' }}>#{o.displayId}</td>
                 <td style={{ padding: '10px 16px', fontWeight: 500 }}>{o.name}</td>
                 <td style={{ padding: '10px 16px', color: o.isActive ? '#16a34a' : '#aaa' }}>{o.isActive ? 'Active' : 'Inactive'}</td>
-                <td style={{ padding: '10px 16px', color: '#aaa' }}>{new Date(o.createdAt).toLocaleDateString()}</td>
+                <td style={{ padding: '10px 16px', color: '#aaa' }}>{fmtDate(o.createdAt)}</td>
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', gap: 4 }}>
                     <button onClick={() => openEdit(o)} className="tbl-action"><IconEdit size={14} /></button>

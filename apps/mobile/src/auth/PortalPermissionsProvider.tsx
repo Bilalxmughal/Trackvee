@@ -10,6 +10,9 @@ const FALLBACK: Record<string, RoleMap> = {
   client_admin: { map: ['view'], vehicles: ['view'], alerts: ['view'], geofences: ['view'], pois: ['view'], 'driver-behavior': ['view'], maintenance: ['view','add','edit'], reports: ['view'], users: ['view','add','edit'] },
   client_user: { map: ['view'], vehicles: ['view'], alerts: ['view'], 'driver-behavior': ['view'], maintenance: ['view'], reports: ['view'] },
 };
+const B2C_CLIENT_USER_FALLBACK: RoleMap = {
+  dashboard: ['view'], map: ['view'], vehicles: ['view'], 'device-health': ['view'], alerts: ['view'], 'share-links': ['view'],
+};
 interface PermissionValue { canDo: (feature: string, action?: string) => boolean; loading: boolean; }
 const Context = createContext<PermissionValue | null>(null);
 
@@ -28,9 +31,11 @@ export function PortalPermissionsProvider({ children }: React.PropsWithChildren)
     ])
       .then(([rolesResult, orgResult]) => {
         if (!current) return;
-        const roleMap = rolesResult.status === 'fulfilled' ? rolesResult.value.data[user.role] : undefined;
+        const roleKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
+        const roleMap = rolesResult.status === 'fulfilled' ? rolesResult.value.data[roleKey] : undefined;
         const orgPerm = orgResult.status === 'fulfilled' ? orgResult.value : null;
-        const next: RoleMap = { ...(FALLBACK[user.role] ?? { map: ['view'] }), ...(roleMap ?? {}) };
+        const fallback = roleKey === 'client_user_b2c' ? B2C_CLIENT_USER_FALLBACK : FALLBACK[user.role] ?? { map: ['view'] };
+        const next: RoleMap = { ...fallback, ...(roleMap ?? {}) };
         if (orgPerm) for (const [feature, prefix] of Object.entries({
           vehicles: 'vehicles', alerts: 'alerts', geofences: 'geofences', pois: 'pois',
           'driver-behavior': 'driverBehavior', reports: 'reports', users: 'users',
@@ -46,9 +51,9 @@ export function PortalPermissionsProvider({ children }: React.PropsWithChildren)
         setPermissions(next);
         setResolvedUserId(user.id);
       })
-      .catch(() => { if (current) { setPermissions(FALLBACK[user.role] ?? { map: ['view'] }); setResolvedUserId(user.id); } });
+      .catch(() => { if (current) { setPermissions(user.role === 'client_user' && user.organizationType === 'b2c' ? B2C_CLIENT_USER_FALLBACK : FALLBACK[user.role] ?? { map: ['view'] }); setResolvedUserId(user.id); } });
     return () => { current = false; };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, user?.organizationType]);
   const value = useMemo(() => ({
     canDo: (feature: string, action = 'view') => resolvedUserId === user?.id && !!permissions[feature]?.includes(action),
     loading: !!user && resolvedUserId !== user.id,

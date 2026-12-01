@@ -12,6 +12,7 @@ export interface MobileUser {
   role: string;
   organizationId: string | null;
   organizationName?: string | null;
+  organizationType?: string | null;
 }
 
 const CLIENT_ROLES = new Set(['client_owner', 'client_super_admin', 'client_admin', 'client_user']);

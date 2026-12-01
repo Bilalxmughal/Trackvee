@@ -6,6 +6,7 @@ import { endOfDay, isWithinInterval, startOfDay } from 'date-fns';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import TableCard from '../components/TableCard';
+import TablePagination, { useTablePagination } from '../components/TablePagination';
 import DateRangePicker, { type DateRange } from '../components/DateRangePicker';
 import { useTheme } from '../contexts/ThemeContext';
 import { useToast } from '../contexts/ToastContext';
@@ -45,6 +46,7 @@ export default function PushNotificationsPage() {
   const role = user?.role ?? 'viewer';
   const canCreate = can(role, 'push-notifications', 'add');
   const canCancel = can(role, 'push-notifications', 'edit');
+  const canExport = can(role, 'push-notifications', 'export');
   const surface = dark ? '#171717' : '#fff';
   const border = dark ? '#303030' : '#e5e7eb';
   const secondary = dark ? '#a3a3a3' : '#6b7280';
@@ -67,6 +69,8 @@ export default function PushNotificationsPage() {
   const [sendMode, setSendMode] = useState<'now' | 'scheduled'>('now');
   const [scheduledAt, setScheduledAt] = useState(localDateTime());
   const [saving, setSaving] = useState(false);
+  const [exportingHistory, setExportingHistory] = useState(false);
+  const [exportingReport, setExportingReport] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange | undefined>();
   const [searchText, setSearchText] = useState('');
@@ -201,15 +205,51 @@ export default function PushNotificationsPage() {
     catch { toast('Could not cancel this campaign.', 'error'); }
   }
 
-  function downloadReport() {
-    if (!selectedReport) return;
-    const rows = [
-      ['User', 'Email', 'Client', 'Client type', 'City', 'Push status', 'Devices', 'Accepted', 'Failed', 'Clicked', 'Read', 'Error'],
-      ...selectedReport.recipients.map(recipient => [recipient.userName, recipient.userEmail, recipient.organizationName, recipient.organizationType, recipient.cityName, recipient.status, recipient.deviceCount, recipient.acceptedCount, recipient.failedCount, recipient.openedAt ? 'Yes' : 'No', recipient.readAt ? 'Yes' : 'No', recipient.error]),
-    ];
-    const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n');
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `push-campaign-${selectedReport.campaign.displayId}.csv` });
-    link.click(); URL.revokeObjectURL(link.href);
+  async function exportCampaignHistory() {
+    if (exportingHistory) return;
+    setExportingHistory(true);
+    try {
+      const { data: exportCampaigns } = await api.get<CampaignSummary[]>('/push-notifications/export');
+      const filteredIds = new Set(filteredCampaigns.map(campaign => campaign.id));
+      const campaignsToExport = exportCampaigns.filter(campaign => filteredIds.has(campaign.id));
+      if (!campaignsToExport.length) return;
+      const rows: unknown[][] = [
+        ['Campaign ID', 'Date', 'Time', 'Subject', 'Message', 'Status', 'Recipients', 'Push accepted recipients', 'No-device recipients', 'Failed recipients', 'Target devices', 'Accepted devices', 'Failed devices', 'Clicked', 'Read', 'Client type'],
+        ...campaignsToExport.map(campaign => {
+          const timestamp = campaign.completedAt ?? campaign.scheduledAt ?? campaign.createdAt;
+          return [campaign.displayId, fmtDate(timestamp, 'Asia/Karachi'), formatTime(timestamp), campaign.subject, campaign.body, statusLabel(campaign.status), campaign.recipientCount, campaign.pushRecipients, campaign.noDeviceRecipients, campaign.failedRecipients, campaign.targetDevices, campaign.acceptedDevices, campaign.failedDevices, campaign.openedCount, campaign.readCount, campaign.target?.organizationType?.toUpperCase() ?? 'All'];
+        }),
+      ];
+      downloadCsv(rows, `push-campaign-history-${fmtDate(new Date(), 'Asia/Karachi')}.csv`);
+    } catch { toast('Could not export campaign history.', 'error'); }
+    finally { setExportingHistory(false); }
+  }
+
+  async function downloadReport() {
+    if (!selectedReport || exportingReport) return;
+    setExportingReport(true);
+    try {
+      const response = await api.get<CampaignReport>(`/push-notifications/${selectedReport.campaign.displayId}/report/export`);
+      const report = response.data;
+      const campaign = report.campaign;
+      const summary = report.summary;
+      const rows = [
+        ['Campaign summary'],
+        ['Campaign ID', campaign.displayId], ['Subject', campaign.subject], ['Message', campaign.body], ['Status', statusLabel(campaign.status)],
+        ['Campaign date', fmtDate(campaign.completedAt ?? campaign.scheduledAt ?? campaign.createdAt, 'Asia/Karachi')],
+        ['Campaign time', formatTime(campaign.completedAt ?? campaign.scheduledAt ?? campaign.createdAt)],
+        ['Recipients', summary.recipientCount], ['Push-accepted recipients', summary.pushRecipients], ['No-device recipients', summary.noDeviceRecipients],
+        ['Failed recipients', summary.failedRecipients], ['Target devices', summary.targetDevices], ['Accepted devices', summary.acceptedDevices],
+        ['Failed devices', summary.failedDevices], ['Clicked', summary.openedCount], ['Click rate', `${summary.clickRate}%`], ['Read', summary.readCount],
+        [], ['Audience breakdown'], ['Dimension', 'Name', 'Recipients', 'Push accepted', 'Clicked', 'Read'],
+        ...(['cities', 'clients', 'clientTypes'] as const).flatMap(key => report.breakdown[key].map(row => [row['label'] ?? key, row['name'] ?? 'Unassigned', row['recipients'] ?? 0, row['sent'] ?? 0, row['opened'] ?? 0, row['read'] ?? 0])),
+        [], ['Recipient details'],
+        ['User name', 'Email', 'Client', 'City', 'Client type', 'Push status', 'Devices', 'Accepted devices', 'Failed devices', 'Sent at', 'Clicked at', 'Read at', 'Error'],
+        ...report.recipients.map(recipient => [recipient.userName ?? 'Client user', recipient.userEmail ?? '', recipient.organizationName ?? '', recipient.cityName ?? '', recipient.organizationType?.toUpperCase() ?? '', statusLabel(recipient.status), recipient.deviceCount, recipient.acceptedCount, recipient.failedCount, recipient.sentAt ? fmtDateTime(recipient.sentAt, 'Asia/Karachi') : '', recipient.openedAt ? fmtDateTime(recipient.openedAt, 'Asia/Karachi') : '', recipient.readAt ? fmtDateTime(recipient.readAt, 'Asia/Karachi') : '', recipient.error ?? '']),
+      ];
+      downloadCsv(rows, `push-campaign-${campaign.displayId}-report.csv`);
+    } catch { toast('Could not export the full campaign report.', 'error'); }
+    finally { setExportingReport(false); }
   }
 
   const fieldStyle: React.CSSProperties = { display: 'grid', gap: 6, fontSize: 11.5, color: secondary, fontWeight: 600 };
@@ -230,6 +270,10 @@ export default function PushNotificationsPage() {
     }
     return true;
   }), [campaigns, searchText, statusFilter, clientTypeFilter, engagementFilter, deliveryFilter, dateRange]);
+  const pagination = useTablePagination(filteredCampaigns, JSON.stringify([
+    searchText, statusFilter, clientTypeFilter, engagementFilter, deliveryFilter,
+    dateRange?.from?.getTime(), dateRange?.to?.getTime(),
+  ]));
   const sentCampaigns = filteredCampaigns.filter(campaign => ['sent', 'partial'].includes(campaign.status)).length;
   const scheduledCampaigns = filteredCampaigns.filter(campaign => campaign.status === 'scheduled').length;
   const totalRecipients = filteredCampaigns.reduce((sum, campaign) => sum + (campaign.recipientCount ?? 0), 0);
@@ -286,7 +330,7 @@ export default function PushNotificationsPage() {
       </div>}
 
       <div style={{ ...cardStyle, padding: 0, overflow: 'visible' }}>
-        <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${border}` }}><div style={{ display: 'flex', alignItems: 'center', gap: 8, color: dark ? '#f5f5f5' : '#111', fontSize: 13, fontWeight: 600 }}><IconCalendarEvent size={16} color="#dc2626" />Campaign history</div><button type="button" onClick={() => void loadCampaigns()} aria-label="Refresh campaign history" style={iconAction}><IconRefresh size={15} /></button></div>
+        <div style={{ padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${border}` }}><div style={{ display: 'flex', alignItems: 'center', gap: 8, color: dark ? '#f5f5f5' : '#111', fontSize: 13, fontWeight: 600 }}><IconCalendarEvent size={16} color="#dc2626" />Campaign history</div><div style={{ display: 'flex', gap: 6 }}>{canExport && <button type="button" onClick={() => void exportCampaignHistory()} disabled={!filteredCampaigns.length || exportingHistory} title="Export filtered campaign history" aria-label="Export campaign history CSV" style={{ ...iconAction, width: 'auto', padding: '0 8px', gap: 5, opacity: filteredCampaigns.length && !exportingHistory ? 1 : 0.5 }}><IconDownload size={14} />{exportingHistory ? 'Exporting…' : 'CSV'}</button>}<button type="button" onClick={() => void loadCampaigns()} aria-label="Refresh campaign history" style={iconAction}><IconRefresh size={15} /></button></div></div>
         <div style={{ padding: '12px 14px', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, borderBottom: `1px solid ${border}` }}>
           <label style={{ position: 'relative', flex: '1 1 220px', maxWidth: 360 }}><IconSearch size={15} style={{ position: 'absolute', left: 9, top: 10, color: secondary }} /><input aria-label="Search campaigns" value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="Search subject or message" style={{ ...inputStyle, paddingLeft: 30 }} /></label>
           <DateRangePicker value={dateRange} onChange={setDateRange} placeholder="Campaign date" />
@@ -299,17 +343,18 @@ export default function PushNotificationsPage() {
           <label style={filterLabel}>Engagement<select value={engagementFilter} onChange={event => setEngagementFilter(event.target.value)} style={filterSelect}><option value="all">All campaigns</option><option value="clicked">With clicks</option><option value="not_clicked">No clicks</option></select></label>
           <label style={filterLabel}>Delivery<select value={deliveryFilter} onChange={event => setDeliveryFilter(event.target.value)} style={filterSelect}><option value="all">All outcomes</option><option value="failed">Has failures</option><option value="no_failed">No failures</option></select></label>
         </div>}
-        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', minWidth: 1160, borderCollapse: 'collapse', fontSize: 11.5 }}><thead><tr style={{ background: dark ? '#202020' : '#f8fafc', color: secondary, textAlign: 'left' }}>{['Campaign ID', 'Date', 'Time', 'Subject', 'Message', 'Status', 'Recipients', 'Clicked', ''].map(title => <th key={title || 'actions'} style={th}>{title}</th>)}</tr></thead><tbody>
-          {loadingCampaigns ? <tr><td colSpan={9} style={{ padding: 22, color: secondary }}>Loading campaigns…</td></tr> : filteredCampaigns.length ? filteredCampaigns.map(campaign => { const campaignTime = campaign.completedAt ?? campaign.scheduledAt ?? campaign.createdAt; return <tr className="campaign-row" key={campaign.id} style={{ borderTop: `1px solid ${border}`, color: dark ? '#eee' : '#222' }}>
-            <td style={{ ...td, whiteSpace: 'nowrap', fontWeight: 650 }}>#{campaign.displayId}</td><td style={{ ...td, whiteSpace: 'nowrap' }}>{fmtDate(campaignTime, 'Asia/Karachi')}</td><td style={{ ...td, whiteSpace: 'nowrap' }}>{formatTime(campaignTime)}</td><td style={{ ...td, minWidth: 160, maxWidth: 220, fontWeight: 650 }}>{campaign.subject}</td><td style={{ ...td, minWidth: 220, maxWidth: 360, color: secondary }}><div style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{campaign.body}</div></td><td style={td}><StatusLabel status={campaign.status} /></td><td style={td}>{(campaign.recipientCount ?? 0).toLocaleString()}</td><td style={td}>{(campaign.openedCount ?? 0).toLocaleString()}</td>
-            <td style={{ ...td, whiteSpace: 'nowrap' }}><button type="button" title="View campaign details" onClick={() => refreshReport(campaign.displayId)} style={iconAction}><IconEye size={15} /></button>{campaign.status === 'scheduled' && canCancel && <button type="button" title="Cancel scheduled notification" onClick={() => void cancelCampaign(campaign)} style={{ ...iconAction, marginLeft: 5, color: '#dc2626' }}><IconX size={15} /></button>}</td>
+        <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', minWidth: 1160, borderCollapse: 'collapse', fontSize: 11.5 }}><thead><tr style={{ background: dark ? '#202020' : '#f8fafc', color: secondary, textAlign: 'left' }}>{['Campaign ID', 'Date', 'Time', 'Subject', 'Message', 'Status', 'Recipients', 'Clicked', ''].map(title => <th key={title || 'actions'} style={compactTh}>{title}</th>)}</tr></thead><tbody>
+          {loadingCampaigns ? <tr><td colSpan={9} style={{ padding: 22, color: secondary }}>Loading campaigns…</td></tr> : filteredCampaigns.length ? pagination.pagedItems.map(campaign => { const campaignTime = campaign.completedAt ?? campaign.scheduledAt ?? campaign.createdAt; return <tr className="campaign-row" key={campaign.id} style={{ borderTop: `1px solid ${border}`, color: dark ? '#eee' : '#222' }}>
+            <td style={{ ...compactTd, whiteSpace: 'nowrap', fontWeight: 650 }}>{campaign.displayId}</td><td style={{ ...compactTd, whiteSpace: 'nowrap' }}>{fmtDate(campaignTime, 'Asia/Karachi')}</td><td style={{ ...compactTd, whiteSpace: 'nowrap' }}>{formatTime(campaignTime)}</td><td title={campaign.subject} style={{ ...compactTd, minWidth: 160, maxWidth: 220, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{campaign.subject}</td><td title={campaign.body} style={{ ...compactTd, minWidth: 220, maxWidth: 360, color: secondary }}><div style={{ overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }}>{campaign.body}</div></td><td style={compactTd}><StatusLabel status={campaign.status} title={campaignStatusDetail(campaign)} /></td><td style={compactTd}>{(campaign.recipientCount ?? 0).toLocaleString()}</td><td style={compactTd}>{(campaign.openedCount ?? 0).toLocaleString()}</td>
+            <td style={{ ...compactTd, whiteSpace: 'nowrap' }}><button type="button" title="View campaign details" onClick={() => refreshReport(campaign.displayId)} style={iconAction}><IconEye size={15} /></button>{campaign.status === 'scheduled' && canCancel && <button type="button" title="Cancel scheduled notification" onClick={() => void cancelCampaign(campaign)} style={{ ...iconAction, marginLeft: 5, color: '#dc2626' }}><IconX size={15} /></button>}</td>
           </tr>; }) : <tr><td colSpan={9} style={{ padding: 25, textAlign: 'center', color: secondary }}>No campaigns match these filters.</td></tr>}
         </tbody></table></div>
+        {!loadingCampaigns && <TablePagination page={pagination.page} pageSize={pagination.pageSize} total={filteredCampaigns.length} onPageChange={pagination.setPage} onPageSizeChange={pagination.setPageSize} />}
       </div>
 
       </>}
       {campaignId && (reportLoading ? <div style={{ ...cardStyle, color: secondary }}>Loading campaign details…</div> : selectedReport ? <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, borderBottom: `1px solid ${border}` }}><div style={{ minWidth: 0 }}><div style={{ color: dark ? '#f5f5f5' : '#111', fontSize: 14, fontWeight: 650 }}>{selectedReport.campaign.subject}</div><div style={{ marginTop: 5 }}><StatusLabel status={selectedReport.campaign.status} /></div><div style={{ color: dark ? '#ddd' : '#444', fontSize: 12, lineHeight: 1.5, marginTop: 10, whiteSpace: 'pre-wrap' }}>{selectedReport.campaign.body}</div><div style={{ color: secondary, fontSize: 10.5, marginTop: 8 }}>Campaign details · {formatDate(selectedReport.campaign.completedAt ?? selectedReport.campaign.scheduledAt ?? selectedReport.campaign.createdAt)}</div></div><button type="button" onClick={downloadReport} style={{ ...iconAction, width: 'auto', padding: '0 9px', gap: 5, flexShrink: 0 }}><IconDownload size={14} />CSV</button></div>
+          <div style={{ padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 12, borderBottom: `1px solid ${border}` }}><div style={{ minWidth: 0 }}><div style={{ color: dark ? '#f5f5f5' : '#111', fontSize: 14, fontWeight: 650 }}>{selectedReport.campaign.subject}</div><div style={{ marginTop: 5 }}><StatusLabel status={selectedReport.campaign.status} title={campaignStatusDetail(selectedReport.campaign)} /></div><div style={{ color: dark ? '#ddd' : '#444', fontSize: 12, lineHeight: 1.5, marginTop: 10, whiteSpace: 'pre-wrap' }}>{selectedReport.campaign.body}</div><div style={{ color: secondary, fontSize: 10.5, marginTop: 8 }}>Campaign details · {formatDate(selectedReport.campaign.completedAt ?? selectedReport.campaign.scheduledAt ?? selectedReport.campaign.createdAt)}</div></div>{canExport && <button type="button" disabled={exportingReport} onClick={() => void downloadReport()} style={{ ...iconAction, width: 'auto', padding: '0 9px', gap: 5, flexShrink: 0, opacity: exportingReport ? 0.6 : 1 }}><IconDownload size={14} />{exportingReport ? 'Exporting…' : 'Export full report'}</button>}</div>
           {reportLoading ? <div style={{ padding: 18, color: secondary, fontSize: 12 }}>Loading report…</div> : <>
             <div style={{ padding: 12, display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>
               <Metric label="Recipients" value={selectedReport.summary.recipientCount} secondary={secondary} border={border} />
@@ -320,7 +365,7 @@ export default function PushNotificationsPage() {
               <Metric label="Device errors" value={selectedReport.summary.failedDevices} secondary={secondary} border={border} />
             </div>
             <div style={{ padding: '0 12px 12px', display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 8 }}>{[['Cities', selectedReport.breakdown.cities], ['Clients', selectedReport.breakdown.clients], ['B2B / B2C', selectedReport.breakdown.clientTypes]].map(([title, rawRows]) => <Breakdown key={String(title)} title={String(title)} rows={rawRows as Array<Record<string, unknown>>} secondary={secondary} />)}</div>
-            <TableCard style={{ padding: 0 }} maxHeight="330px"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}><thead><tr style={{ position: 'sticky', top: 0, background: dark ? '#202020' : '#f8fafc', color: secondary, zIndex: 1 }}><th style={th}>User</th><th style={th}>Client / city</th><th style={th}>Push</th><th style={th}>Clicked</th><th style={th}>Read</th></tr></thead><tbody>{selectedReport.recipients.map(recipient => <tr key={recipient.id} style={{ borderTop: `1px solid ${border}`, color: dark ? '#eee' : '#222' }}><td style={td}><b>{recipient.userName ?? 'Client user'}</b><div style={{ color: secondary, fontSize: 10 }}>{recipient.userEmail}</div></td><td style={td}>{recipient.organizationName ?? '—'}<div style={{ color: secondary, fontSize: 10 }}>{recipient.organizationType?.toUpperCase() ?? '—'} · {recipient.cityName ?? 'No city'}</div></td><td style={td}>{statusLabel(recipient.status)}<div style={{ color: secondary, fontSize: 10 }}>{recipient.acceptedCount}/{recipient.deviceCount} devices</div></td><td style={td}>{recipient.openedAt ? formatDate(recipient.openedAt) : 'No'}</td><td style={td}>{recipient.readAt ? formatDate(recipient.readAt) : 'No'}</td></tr>)}</tbody></table></TableCard>
+            <TableCard style={{ padding: 0 }} maxHeight="330px"><table style={{ width: '100%', minWidth: 1120, borderCollapse: 'collapse', fontSize: 11 }}><thead><tr style={{ position: 'sticky', top: 0, background: dark ? '#202020' : '#f8fafc', color: secondary, zIndex: 1 }}><th style={th}>User name</th><th style={th}>Email</th><th style={th}>Client</th><th style={th}>City</th><th style={th}>Client type</th><th style={th}>Push status</th><th style={th}>Devices</th><th style={th}>Accepted</th><th style={th}>Failed</th><th style={th}>Clicked</th><th style={th}>Read</th><th style={th}>Error</th></tr></thead><tbody>{selectedReport.recipients.map(recipient => <tr key={recipient.id} style={{ borderTop: `1px solid ${border}`, color: dark ? '#eee' : '#222' }}><td style={td}>{recipient.userName ?? 'Client user'}</td><td style={td}>{recipient.userEmail ?? '—'}</td><td style={td}>{recipient.organizationName ?? '—'}</td><td style={td}>{recipient.cityName ?? '—'}</td><td style={td}>{recipient.organizationType?.toUpperCase() ?? '—'}</td><td style={td}>{statusLabel(recipient.status)}</td><td style={td}>{recipient.deviceCount}</td><td style={td}>{recipient.acceptedCount}</td><td style={td}>{recipient.failedCount}</td><td style={td}>{recipient.openedAt ? formatDate(recipient.openedAt) : 'No'}</td><td style={td}>{recipient.readAt ? formatDate(recipient.readAt) : 'No'}</td><td style={{ ...td, minWidth: 180 }}>{recipient.error ?? '—'}</td></tr>)}</tbody></table></TableCard>
           </>}
         </div> : <div style={{ ...cardStyle, color: secondary }}>Campaign details are unavailable.</div>)}
     </div>
@@ -330,6 +375,8 @@ export default function PushNotificationsPage() {
 const iconAction: React.CSSProperties = { height: 29, width: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5, border: '1px solid var(--border)', borderRadius: 5, color: 'var(--text2)', background: 'transparent', cursor: 'pointer', fontSize: 11 };
 const th: React.CSSProperties = { padding: '9px 10px', textAlign: 'left', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', whiteSpace: 'nowrap' };
 const td: React.CSSProperties = { padding: '9px 10px', verticalAlign: 'top' };
+const compactTh: React.CSSProperties = { ...th, padding: '7px 8px' };
+const compactTd: React.CSSProperties = { ...td, padding: '5px 8px', verticalAlign: 'middle' };
 const filterLabel: React.CSSProperties = { display: 'grid', gap: 5, color: 'var(--text2)', fontSize: 10.5, fontWeight: 600 };
 const filterSelect: React.CSSProperties = { ...selectStyle, width: '100%', height: 34 };
 function formatTime(value?: string | null) {
@@ -338,9 +385,26 @@ function formatTime(value?: string | null) {
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }).format(date);
 }
 function statusLabel(status: string) { return ({ scheduled: 'Scheduled', sending: 'Sending', sent: 'Sent', partial: 'Partially sent', failed: 'Failed', cancelled: 'Cancelled', queued: 'Queued', no_device: 'No app device' } as Record<string, string>)[status] ?? status; }
-function StatusLabel({ status }: { status: string }) {
+function campaignStatusDetail(campaign: CampaignSummary) {
+  if (campaign.status !== 'partial') return undefined;
+  const reasons = [
+    campaign.noDeviceRecipients ? `${campaign.noDeviceRecipients} recipient(s) had no registered push device` : '',
+    campaign.failedDevices ? `${campaign.failedDevices} device push(es) were not accepted` : '',
+  ].filter(Boolean).join('; ');
+  return `At least one push was accepted, but not every target device accepted it${reasons ? `: ${reasons}` : ''}. Expo acceptance does not confirm that a push reached the handset. In-app inbox notifications remain available.`;
+}
+function downloadCsv(rows: unknown[][], filename: string) {
+  const csv = rows.map(row => row.map(value => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function StatusLabel({ status, title }: { status: string; title?: string }) {
   const color = status === 'sent' ? '#16a34a' : status === 'partial' ? '#d97706' : status === 'failed' || status === 'cancelled' ? '#dc2626' : '#6b7280';
-  return <span style={{ display: 'inline-block', paddingLeft: 7, borderLeft: `2px solid ${color}`, color, whiteSpace: 'nowrap' }}>{statusLabel(status)}</span>;
+  return <span title={title} style={{ display: 'inline-block', paddingLeft: 7, borderLeft: `2px solid ${color}`, color, whiteSpace: 'nowrap' }}>{statusLabel(status)}</span>;
 }
 function Metric({ label, value, secondary, border }: { label: string; value: string | number; secondary: string; border: string }) { return <div style={{ padding: '9px 10px', border: `1px solid ${border}`, borderRadius: 6, minWidth: 0 }}><div style={{ color: secondary, fontSize: 9.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</div><div style={{ color: 'var(--text)', fontSize: 14, fontWeight: 700, marginTop: 4 }}>{value}</div></div>; }
 function Breakdown({ title, rows, secondary }: { title: string; rows: Array<Record<string, unknown>>; secondary: string }) { return <div style={{ padding: 9, border: '1px solid var(--border)', borderRadius: 6, minWidth: 0 }}><div style={{ color: secondary, fontSize: 10, fontWeight: 700, marginBottom: 6 }}>{title}</div>{rows.slice(0, 4).map((row, index) => <div key={`${String(row['name'])}-${index}`} style={{ color: 'var(--text)', fontSize: 10, display: 'flex', justifyContent: 'space-between', gap: 4, marginTop: 4 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{String(row['name'])}</span><span style={{ color: secondary, flexShrink: 0 }}>{String(row['sent'] ?? 0)}/{String(row['recipients'] ?? 0)} · {String(row['opened'] ?? 0)} click</span></div>)}{!rows.length && <div style={{ color: secondary, fontSize: 10 }}>No data</div>}</div>; }

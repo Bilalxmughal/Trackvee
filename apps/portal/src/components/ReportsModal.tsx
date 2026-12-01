@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import * as XLSX from 'xlsx';
 import { IconChartBar, IconDownload, IconFileSpreadsheet, IconPrinter, IconSearch, IconBookmark, IconTrash, IconRefresh } from '@tabler/icons-react';
 import api from '../api/client';
+import { fmtDateTime } from '../lib/date';
 import VehicleMultiSelect, { type VehicleOption, type VehicleGroup } from './VehicleMultiSelect';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
 
@@ -411,7 +412,7 @@ export default function ReportsModal({ onClose }: { onClose: () => void }) {
                 </div>
                 {scheduleError && <div role="alert" style={{fontSize:11,color:'#dc2626',marginBottom:7}}>{scheduleError}</div>}
                 {!schedules.length ? <div style={{fontSize:11,color:'#888'}}>No scheduled reports yet.</div> : schedules.map(item=><div key={item.id} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 0',borderTop:'1px solid #eee',fontSize:11}}>
-                  <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,color:'#222'}}>{item.title}</div><div style={{color:'#777',marginTop:2}}>{item.period==='daily_window'?`Daily ${item.reportFromTime}–${item.reportToTime}`:(SCHEDULE_PERIODS.find(p=>p.value===item.period)?.label??item.period)} · {item.timePkt} PKT · {item.lastSentAt?`Last sent ${new Date(item.lastSentAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'short',timeStyle:'short'})}`:'Not sent yet'}</div>
+                  <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,color:'#222'}}>{item.title}</div><div style={{color:'#777',marginTop:2}}>{item.period==='daily_window'?`Daily ${item.reportFromTime}–${item.reportToTime}`:(SCHEDULE_PERIODS.find(p=>p.value===item.period)?.label??item.period)} · {item.timePkt} PKT · {item.lastSentAt?`Last sent ${fmtDateTime(item.lastSentAt,'Asia/Karachi')}`:'Not sent yet'}</div>
                     {item.recipientEmails?.length>0&&<div title={item.recipientEmails.join(', ')} style={{color:'#999',marginTop:2}}>Account email + {item.recipientEmails.length} additional recipient{item.recipientEmails.length===1?'':'s'}</div>}
                     {item.lastError&&<div title={item.lastError} style={{color:'#dc2626',marginTop:2}}>Delivery error</div>}
                   </div>

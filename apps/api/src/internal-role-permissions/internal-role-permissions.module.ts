@@ -6,9 +6,10 @@ import { InternalRolePermission } from './internal-role-permission.entity.js';
 import { InternalRolePermissionsController } from './internal-role-permissions.controller.js';
 import { InternalRolePermissionsService } from './internal-role-permissions.service.js';
 import { InternalRolePermissionInterceptor } from './internal-role-permission.interceptor.js';
+import { User } from '../users/entities/user.entity.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([InternalRolePermission]), AuditLogsModule],
+  imports: [TypeOrmModule.forFeature([InternalRolePermission, User]), AuditLogsModule],
   providers: [InternalRolePermissionsService, { provide: APP_INTERCEPTOR, useClass: InternalRolePermissionInterceptor }],
   controllers: [InternalRolePermissionsController],
   exports: [InternalRolePermissionsService],

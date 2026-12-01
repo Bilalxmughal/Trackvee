@@ -6,6 +6,7 @@ import {
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import api from '../api/client';
+import { fmtDate as formatDateLabel } from '../utils/date';
 
 interface OrgSummary { id: string; name: string; }
 interface Invoice {
@@ -41,8 +42,7 @@ const STATUS_LABEL: Record<Invoice['status'], string> = {
 };
 
 function fmtDate(val: string | null) {
-  if (!val) return '—';
-  return new Date(val).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return formatDateLabel(val);
 }
 function fmtCurrency(n: number) {
   return 'PKR ' + n.toLocaleString('en-PK', { minimumFractionDigits: 0, maximumFractionDigits: 0 });

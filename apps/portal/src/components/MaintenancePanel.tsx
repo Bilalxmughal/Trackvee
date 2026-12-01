@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { IconArrowLeft, IconCalendarDue, IconPencil, IconPlus, IconTrash, IconTool } from '@tabler/icons-react';
 import api from '../api/client';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
+import { fmtDate as formatDateLabel } from '../lib/date';
 
 interface Vehicle { id: string; name: string; licensePlate: string | null; make: string | null; model: string | null; displayId: number; }
 interface VehicleGroup { id: string; name: string; vehicleIds: string[]; }
@@ -24,8 +25,8 @@ const today = () => {
 };
 const emptyForm = (vehicleId = ''): FormState => ({ vehicleId, serviceType: 'Engine Oil', customServiceType: '', serviceDate: today(), odometerKm: null, provider: null, cost: null, notes: null, nextDueDate: null, nextDueOdometerKm: null, reminderDaysBefore: 30, reminderKmBefore: 500 });
 const SERVICE_TYPES = ['Engine Oil','Tuning','Oil Filter','Air Filter','AC Filter','Fuel Filter','Brake Pads','Brake Fluid','Coolant','Transmission Oil','Battery','Tyre Rotation','General Inspection','Other'];
-const formatDate = (value: string | null | undefined) => value ? `${value.slice(8,10)}-${value.slice(5,7)}-${value.slice(0,4)}` : '—';
-const dateInput = (value: string | null, onChange: (value: string | null) => void) => <div style={{ position: 'relative' }}><input readOnly value={value ? formatDate(value) : ''} placeholder="DD-MM-YYYY" style={input}/><input aria-label="Choose date" type="date" value={value ?? ''} onChange={e => onChange(e.target.value || null)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}/></div>;
+const formatDate = (value: string | null | undefined) => formatDateLabel(value);
+const dateInput = (value: string | null, onChange: (value: string | null) => void) => <div style={{ position: 'relative' }}><input readOnly value={value ? formatDate(value) : ''} placeholder="DD-MMM-YYYY" style={input}/><input aria-label="Choose date" type="date" value={value ?? ''} onChange={e => onChange(e.target.value || null)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}/></div>;
 const labelVehicle = (v: Vehicle) => `${v.licensePlate || `#${v.displayId}`} · ${[v.make, v.model].filter(Boolean).join(' ') || v.name}`;
 const input: React.CSSProperties = { width: '100%', boxSizing: 'border-box', height: 34, padding: '0 9px', border: '1px solid #e5e7eb', borderRadius: 5, background: '#fff', color: '#111', fontSize: 12, outline: 'none' };
 const field: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 };

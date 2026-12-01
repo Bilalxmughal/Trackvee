@@ -9,6 +9,7 @@ import { useAuth } from '../contexts/AuthContext';
 import type { UserRole } from '@yotrack/types';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import api from '../api/client';
+import { fmtDateTime } from '../utils/date';
 
 interface VehicleCmd {
   id: string;
@@ -223,7 +224,7 @@ export default function CommandCenterPage() {
                       </span>
                     </td>
                     <td style={{ ...cell, fontSize: 11.5, color: dark ? '#9ca3af' : '#6b7280' }}>
-                      {v.lastSeen ? new Date(v.lastSeen).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '—'}
+                      {fmtDateTime(v.lastSeen)}
                     </td>
                     <td style={{ ...cell, textAlign: 'center' }}>
                       {noImei ? <span style={{ fontSize: 11, color: dark ? '#6b7280' : '#9ca3af' }}>No device</span> : !canUse ? (

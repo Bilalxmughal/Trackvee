@@ -176,53 +176,31 @@ function LiveTimer({ checkinAt }: { checkinAt: string }) {
 // ─── OTP PIN Input ────────────────────────────────────────────────────────────
 
 function PinInput({ value, onChange, theme }: { value: string; onChange: (v: string) => void; theme: AppTheme }) {
-  const ref0 = useRef<TextInput>(null);
-  const ref1 = useRef<TextInput>(null);
-  const ref2 = useRef<TextInput>(null);
-  const ref3 = useRef<TextInput>(null);
-  const refs = [ref0, ref1, ref2, ref3];
-  const [focused, setFocused] = useState(-1);
-  const digits = value.split('').concat(['', '', '', '']).slice(0, 4);
-
-  const handleChange = (index: number, text: string) => {
-    const digit = text.replace(/\D/g, '').slice(-1);
-    const arr = digits.map((d, i) => (i === index ? digit : d));
-    onChange(arr.join(''));
-    if (digit && index < 3) refs[index + 1].current?.focus();
-  };
-
-  const handleKeyPress = (index: number, key: string) => {
-    if (key === 'Backspace' && !digits[index] && index > 0) {
-      const arr = digits.map((d, i) => (i === index - 1 ? '' : d));
-      onChange(arr.join(''));
-      refs[index - 1].current?.focus();
-    }
-  };
+  const [focused, setFocused] = useState(false);
+  const digits = value.split('').slice(0, 4);
 
   return (
-    <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', marginTop: 8 }}>
-      {digits.map((d, i) => (
-        <TextInput
-          key={i}
-          ref={refs[i]}
-          style={{
-            width: 62, height: 60, borderRadius: 7,
-            borderWidth: focused === i ? 2 : 1,
-            borderColor: focused === i ? '#dc2626' : theme.border,
-            fontSize: 26, fontWeight: '700' as const,
-            textAlign: 'center', color: theme.ink,
-            backgroundColor: theme.inputBg,
-          }}
-          value={d}
-          onChangeText={text => handleChange(i, text)}
-          onKeyPress={({ nativeEvent }) => handleKeyPress(i, nativeEvent.key)}
-          onFocus={() => setFocused(i)}
-          onBlur={() => setFocused(-1)}
-          keyboardType="number-pad"
-          maxLength={2}
-          secureTextEntry
-        />
-      ))}
+    <View style={{ width: '100%', height: 54, position: 'relative', flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+      <View pointerEvents="none" style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        {[0, 1, 2, 3].map(index => (
+          <View key={index} style={{ flex: 1, height: 50, alignItems: 'center', justifyContent: 'center', position: 'relative', borderWidth: focused && index === Math.min(digits.length, 3) ? 2 : 1, borderColor: focused && index === Math.min(digits.length, 3) ? '#dc2626' : theme.border, borderRadius: 9, backgroundColor: theme.inputBg }}>
+            <Text style={{ color: theme.ink, fontSize: 19, fontWeight: '600' }}>{digits[index] ? '•' : focused && index === digits.length ? '|' : ''}</Text>
+          </View>
+        ))}
+      </View>
+      <TextInput
+        accessibilityLabel="Four-digit PIN"
+        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.02, color: 'transparent' }}
+        value={value}
+        onChangeText={text => onChange(text.replace(/\D/g, '').slice(0, 4))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        keyboardType="number-pad"
+        maxLength={4}
+        secureTextEntry
+        caretHidden
+        selectTextOnFocus
+      />
     </View>
   );
 }
@@ -467,34 +445,34 @@ export default function ScanScreen() {
         <Pressable onPress={() => router.replace('/login')} style={s.loginBack}>
           <TablerIcon name="arrow-left" size={20} color={t.ink} />
         </Pressable>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
             contentContainerStyle={s.loginScroll}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
           >
             <Image source={logo} resizeMode="contain" style={s.loginLogo} accessibilityLabel="Trackvee" />
 
-            <View style={[s.loginBadge, { backgroundColor: `${t.red}14` }]}>
-              <TablerIcon name="nfc" size={26} color={t.red} />
-            </View>
             <Text style={s.loginTitle}>Driver Login</Text>
             <Text style={s.loginSubtitle}>Enter your vehicle number and PIN to begin scanning crew cards.</Text>
 
             {loginError ? <Text style={s.loginError}>{loginError}</Text> : null}
 
-            <View style={[s.loginCard, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
+            <View style={s.loginCard}>
               <Text style={s.loginLabel}>Vehicle Number</Text>
-              <TextInput
-                style={[s.loginInput, { borderColor: t.border, color: t.ink, backgroundColor: t.inputBg }]}
-                value={plateInput}
-                onChangeText={v => setPlateInput(v.toUpperCase())}
-                placeholder="Enter vehicle number"
-                placeholderTextColor={t.muted}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                returnKeyType="next"
-              />
+              <View style={[s.loginInputWrap, { borderColor: t.border, backgroundColor: t.inputBg }]}>
+                <TextInput
+                  style={[s.loginInput, { color: t.ink }]}
+                  value={plateInput}
+                  onChangeText={v => setPlateInput(v.toUpperCase())}
+                  placeholder="Enter vehicle number"
+                  placeholderTextColor={t.muted}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                />
+              </View>
 
               <Text style={[s.loginLabel, { marginTop: 20 }]}>PIN</Text>
               <PinInput value={pinInput} onChange={setPinInput} theme={t} />
@@ -691,15 +669,15 @@ function makeStyles(t: AppTheme) {
     // ── Login screen ──
     loginSafe:      { flex: 1, backgroundColor: t.bg },
     loginBack:      { height: 42, width: 42, justifyContent: 'center', marginLeft: 22 },
-    loginScroll:    { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingTop: 12, paddingBottom: 40 },
-    loginLogo:      { width: 160, height: 48, alignSelf: 'center', marginBottom: 24 },
-    loginBadge:     { width: 68, height: 68, borderRadius: 20, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginBottom: 18 },
-    loginTitle:     { fontSize: 28, fontWeight: '800' as const, color: t.ink, letterSpacing: -0.5, textAlign: 'center' },
-    loginSubtitle:  { fontSize: 14, color: t.secondary, marginTop: 8, textAlign: 'center', lineHeight: 20 },
-    loginCard:      { borderRadius: 20, borderWidth: 1, padding: 20, marginTop: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 3 },
-    loginLabel:     { fontSize: 13, fontWeight: '600' as const, color: t.ink, marginBottom: 8 },
-    loginInput:     { height: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontSize: 15 },
-    loginBtn:       { marginTop: 24, height: 54, alignItems: 'center', justifyContent: 'center', backgroundColor: t.red, borderRadius: 12 },
+    loginScroll:    { flexGrow: 1, justifyContent: 'flex-start', paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
+    loginLogo:      { width: 160, height: 48, alignSelf: 'center', marginBottom: 28 },
+    loginTitle:     { fontSize: 25, fontWeight: '700' as const, color: t.ink, letterSpacing: -0.3, textAlign: 'center' },
+    loginSubtitle:  { fontSize: 13, color: t.secondary, marginTop: 7, textAlign: 'center', lineHeight: 19 },
+    loginCard:      { marginTop: 24, padding: 18, borderRadius: 14, borderWidth: 1, borderColor: t.cardBorder, backgroundColor: t.card, shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 2 },
+    loginLabel:     { fontSize: 12, fontWeight: '600' as const, color: t.ink, marginBottom: 8 },
+    loginInputWrap: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 9, paddingHorizontal: 12 },
+    loginInput:     { flex: 1, height: 50, paddingHorizontal: 0, fontSize: 14 },
+    loginBtn:       { marginTop: 22, height: 50, alignItems: 'center', justifyContent: 'center', backgroundColor: t.red, borderRadius: 9 },
     loginBtnText:   { color: '#fff', fontSize: 16, fontWeight: '700' as const },
     loginError:     { color: t.red, fontSize: 13, marginBottom: 8, textAlign: 'center' as const },
 

@@ -10,6 +10,7 @@ import { EngineCutDialog } from '../../src/components/EngineCutDialog';
 import { useTheme } from '../../src/hooks/useTheme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import api from '../../src/lib/api';
+import { formatDateTime } from '../../src/lib/date';
 
 const STATUS_COLOR_LIGHT = { moving: '#16a34a', idle: '#f59e0b', parked: '#6b7280', offline: '#9ca3af' };
 const STATUS_BG = { moving: '#dcfce7', idle: '#fef3c7', parked: '#f1f5f9', offline: '#f1f5f9' };
@@ -112,7 +113,7 @@ export default function VehiclesScreen() {
 
   const exportPDF = async () => {
     try {
-      const now = new Date().toLocaleString();
+      const now = formatDateTime(new Date());
       const statusDot = (status: string) => {
         const colors: Record<string, string> = { moving: '#16a34a', idle: '#f59e0b', parked: '#6b7280', offline: '#9ca3af' };
         return `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colors[status] ?? '#9ca3af'};margin-right:5px;vertical-align:middle"></span>`;
@@ -123,7 +124,7 @@ export default function VehiclesScreen() {
         const speed = status === 'offline' ? '—' : `${Math.round(pt?.speedKmh ?? 0)} km/h`;
         const ignResolved = (pt?.speedKmh ?? 0) >= 5 ? true : (pt?.ignition ?? null);
         const ign = ignResolved === true ? '<span style="color:#16a34a;font-weight:600">ON</span>' : ignResolved === false ? '<span style="color:#dc2626;font-weight:600">OFF</span>' : '—';
-        const lastUpdate = pt?.timestamp ? new Date(pt.timestamp).toLocaleString() : '—';
+        const lastUpdate = pt?.timestamp ? formatDateTime(pt.timestamp) : '—';
         return `<tr>
           <td>${plateFor(item)}</td>
           <td style="color:#64748b">${displayVehicleName(item.vehicle) ?? '—'}</td>

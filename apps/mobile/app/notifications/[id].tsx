@@ -6,9 +6,10 @@ import { TablerIcon } from '../../src/components/TablerIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
+import { formatDateTime } from '../../src/lib/date';
 
 type NotificationDetail = { id: string; notificationType: 'campaign' | 'alert'; alertLogId: string | null; subject: string; body: string; sentAt: string; readAt: string | null; openedAt: string | null };
-function formatTime(value: string) { return new Intl.DateTimeFormat('en-PK', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Karachi' }).format(new Date(value)); }
+function formatTime(value: string) { return formatDateTime(value, 'Asia/Karachi'); }
 
 export default function NotificationDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();

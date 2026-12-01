@@ -24,6 +24,7 @@ import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
+import { fmtDateTime } from '../utils/date';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -137,9 +138,7 @@ interface TripDetailData {
   eta: { arrivalAt: string; estimatedAt: string; remainingKm: number } | null;
 }
 
-const tripTime = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Karachi',
-});
+const tripTime = { format: (date: Date) => fmtDateTime(date, 'Asia/Karachi') };
 const tripClock = new Intl.DateTimeFormat('en-GB', { timeStyle: 'medium', timeZone: 'Asia/Karachi' });
 
 function tripDuration(milliseconds: number) {
@@ -547,7 +546,7 @@ export default function AirlinesPage() {
   // ── Styles ────────────────────────────────────────────────────────────────
   const badge = (color: string, bg: string): React.CSSProperties => ({ display: 'inline-block', padding: '2px 8px', borderRadius: 20, fontSize: 11, fontWeight: 500, color, background: bg });
   const tabBtn = (active: boolean): React.CSSProperties => ({ padding: '8px 18px', border: 'none', borderBottom: active ? '2px solid #dc2626' : '2px solid transparent', background: 'none', color: active ? '#dc2626' : 'var(--muted)', fontSize: 13, fontWeight: active ? 600 : 400, cursor: 'pointer' });
-  const fmtDt = (s: string | null) => { if (!s) return '—'; const d = new Date(s); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  const fmtDt = (s: string | null) => fmtDateTime(s, 'Asia/Karachi');
 
   // ── Loaders ───────────────────────────────────────────────────────────────
 
@@ -923,7 +922,7 @@ export default function AirlinesPage() {
 
   const exportAirlines = () => {
     const rows = [['ID', 'Name', 'IATA Code', 'Contact Person', 'Contact Phone', 'Crew Count', 'Vehicle Count', 'Created At']];
-    airlines.forEach(a => rows.push([a.id, a.name, a.iataCode ?? '', a.contactPerson ?? '', a.contactPhone ?? '', String(a.crewCount), String(a.vehicleCount), a.createdAt]));
+    airlines.forEach(a => rows.push([a.id, a.name, a.iataCode ?? '', a.contactPerson ?? '', a.contactPhone ?? '', String(a.crewCount), String(a.vehicleCount), fmtDateTime(a.createdAt, 'Asia/Karachi')]));
     const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -935,7 +934,7 @@ export default function AirlinesPage() {
     allCrews.forEach(c => {
       const cityName = cities.find(ct => ct.id === c.cityId)?.name ?? '';
       const coords = c.stopLat != null && c.stopLng != null ? `${c.stopLat}, ${c.stopLng}` : '';
-      rows.push([c.id, c.name, c.designation ?? '', cityName, c.airlineName ?? '', c.stopName ?? '', coords, c.nfcCardUid ?? '', c.phone ?? '', c.status ?? 'active', c.createdAt]);
+      rows.push([c.id, c.name, c.designation ?? '', cityName, c.airlineName ?? '', c.stopName ?? '', coords, c.nfcCardUid ?? '', c.phone ?? '', c.status ?? 'active', fmtDateTime(c.createdAt, 'Asia/Karachi')]);
     });
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });

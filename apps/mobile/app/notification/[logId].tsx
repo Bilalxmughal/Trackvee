@@ -6,6 +6,7 @@ import api from '../../src/lib/api';
 import { TablerIcon } from '../../src/components/TablerIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
+import { formatDateTime } from '../../src/lib/date';
 
 type AlertEvent = {
   id: string;
@@ -17,7 +18,7 @@ type AlertEvent = {
 };
 
 function displayTime(value: string): string {
-  return new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Karachi' }).format(new Date(value));
+  return formatDateTime(value, 'Asia/Karachi');
 }
 
 export default function NotificationEventScreen() {

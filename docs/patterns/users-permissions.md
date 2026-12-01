@@ -19,12 +19,15 @@ Tabs: Profile, Vehicles, Permissions.
 
 Per-user access uses `GET /org-permissions/:userId` and `PUT /org-permissions/:userId`; vehicle IDs are stored in the same permission record.
 
+When saving a client-managed user and their access together, include `permissions` in the same `POST /users` or `PATCH /users/:id` payload. The API validates the grant as `add` or `edit` and persists it with the user operation; do not follow a successful profile write with a separately gated permissions request. Internal staff must use the separate `/org-permissions` endpoints and require `client-users.permissions.view/edit`.
+
 ## Mobile organization users
 
 - The More > Users screen is available only with effective `users.view`; create, edit, and delete actions require their matching `users` action.
 - User management is limited to the caller's organization and strictly lower roles. A user can update their own profile but cannot change their own role, permissions, active state, or delete themselves. `client_owner` is fixed and cannot be managed.
 - The editor has Profile, Vehicles, and Permissions sections. Vehicle choices come from `/users/vehicle-access-options`, are limited to the caller's vehicle scope, and retain searchable, collapsible group selection. `vehicleIds: null` means all organization vehicles; `[]` means none.
 - Permission templates are bounded by the caller's own effective grants. Custom module actions are enforced by the API as well as the UI; granting Add/Edit/Delete also grants View. Users, Reports, and Driver Behavior overrides inherit role defaults when their per-user columns are `NULL`.
+- The authenticated user payload includes `organizationType`; use `client_user_b2c` for B2C client users in mobile permission resolution, including fallback behavior when role defaults cannot be fetched.
 - `/users/org-users`, `/users/vehicle-access-options`, user CRUD, and `/org-permissions/:userId` derive organization scope from the authenticated client. Never trust a submitted organization ID or allow grants outside the caller's vehicle/action scope.
 - Migration `027_extended_user_permissions.sql` adds nullable per-user Driver Behavior, Reports, and Users grants and backfills missing Reports:view role defaults. Apply it before deploying the updated API.
 
@@ -49,6 +52,7 @@ Every new client-facing page/feature must be configured for both B2B and B2C rol
 - Super Admin always has full access and its Role Access row is locked. Admin starts with full access, but only Super Admin may change its grants. Admin cannot change its own grants; saved Admin grants must be enforced by UI and API without a role bypass. Super Admin user accounts remain protected from edit, delete, role assignment, and force sign-out.
 - Internal staff receive only their own effective grant map from `GET /role-internal-permissions`; Admin and Super Admin can read all role maps and update mutable roles. API requests are checked against the permission catalog by the global internal-role interceptor. Client portal requests continue through their existing tenant and role permission checks.
 - When adding a page, nested page, or feature action, update the shared catalog, its default grants where needed, route/navigation/action visibility, and the API path-to-permission mapping together. Granting a write action also grants View for catalog entries that support View.
+- Route `/users` API actions for internal staff by the target account type: client roles use `client-users` grants, internal staff roles use `users` grants. Keep `org-permissions` GET on `client-users.permissions.view` and writes on `.edit`; never show its UI or issue requests without the matching grant.
 - Apply `055_internal_role_permissions.sql` before deploying the API. Build and source checks do not establish that production has the migration or enforcement.
 - Keep permission-matrix column headers sticky within the matrix scroll container so action labels remain visible while reviewing long role definitions. Apply the same behavior to internal roles, client portal roles, and their topbar-feature tables.
 

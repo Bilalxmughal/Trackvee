@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import { useTheme } from '../contexts/ThemeContext';
 import DateRangePicker, { type DateRange } from '../components/DateRangePicker';
+import { fmtDate } from '../utils/date';
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 interface Stats { users: number; organizations: number; vehicles: number; devices: number; }
@@ -506,7 +507,7 @@ export default function DashboardPage() {
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 11.5, fontFamily: 'monospace', color: dark ? '#ccc' : '#555', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f9fafb'}` }}>{d.imei}</td>
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 12, color: 'var(--text)', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f9fafb'}` }}>{d.vehicleLicensePlate ?? d.vehicleName ?? '—'}</td>
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 11.5, color: dark ? '#ccc' : '#555', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f9fafb'}` }}>
-                      {new Date(d.expiresAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {fmtDate(d.expiresAt)}
                     </td>
                     <td style={{ padding: '8px 0', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f9fafb'}` }}>
                       <span style={{ fontSize: 10, fontWeight: 700, color, background: bg, borderRadius: 4, padding: '2px 6px' }}>

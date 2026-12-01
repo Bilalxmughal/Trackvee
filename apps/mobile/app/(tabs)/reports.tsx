@@ -10,6 +10,7 @@ import { TablerIcon } from '../../src/components/TablerIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
+import { formatDateTime } from '../../src/lib/date';
 
 type ReportType =
   | 'travel_summary' | 'stops_move_summary' | 'stoppage_summary' | 'move_summary'
@@ -113,7 +114,7 @@ function presetRange(label: string) {
 function displayPkt(value: string) {
   const date = pktDate(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat('en-PK', { timeZone: PKT, day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(date);
+  return formatDateTime(date, PKT);
 }
 function csvCell(value: string | number | null | undefined) {
   const text = value == null ? '' : String(value);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
+import { fmtDate } from '../utils/date';
 import { ORG_ROLES } from '../config/roles';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 
@@ -30,8 +31,7 @@ interface Props {
 const BASE_URL = (import.meta.env.VITE_SHARE_BASE_URL as string | undefined) ?? 'https://trackvee.com';
 
 function fmt(dt: string | null) {
-  if (!dt) return '—';
-  return new Date(dt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return fmtDate(dt);
 }
 
 function isExpired(expiresAt: string | null) {

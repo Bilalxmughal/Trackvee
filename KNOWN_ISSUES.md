@@ -222,6 +222,12 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 **Rule:** On successful sign-in or authenticated startup from a public route, dismiss the public stack history before replacing the route with `/map`. Test Android hardware back and iOS swipe-back from the authenticated root.
 
+## KI-044 — Get Started must open sign-in on the first tap
+
+**Area:** Mobile authentication / navigation
+
+**Rule:** Make the Get Started action idempotent and replace the public intro route with `/login`, so rapid taps cannot stack duplicate login pages. The login back arrow returns to `/` with the same unframed arrow treatment used across mobile navigation.
+
 ---
 
 ## KI-018 — Per-alert mobile sounds require provisioned native channels
@@ -471,4 +477,28 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 
 **Area:** API / Admin mobile push campaigns
 
-**Rule:** Allocate campaign `display_id` values from `global_display_id_seq` with a database unique constraint. Show the number as the first campaign-history column and use it in detail URLs. Resolve report routes by display ID, while keeping internal UUIDs for recipient relations and cancellation actions. Apply migration `058_push_campaign_global_display_id.sql` before deploying the API.
+**Rule:** Allocate campaign `display_id` values from `global_display_id_seq` with a database unique constraint. Show the plain numeric ID (without a `#` prefix) as the first campaign-history column and use it in detail URLs. Resolve report routes by display ID, while keeping internal UUIDs for recipient relations and cancellation actions. Treat `partial` as at least one Expo push accepted and at least one target device failed or had no registration; it is not proof of handset delivery. Keep separate user, email, client, and city columns in the report, and make its CSV include the campaign summary, audience breakdown, and recipient-level outcomes. Apply migration `058_push_campaign_global_display_id.sql` before deploying the API.
+
+## KI-042 — Expo native modules must exist in the installed app binary
+
+**Area:** Mobile / Expo runtime
+
+**Problem:** A JavaScript bundle may fail at startup with `Cannot find native module 'ExpoAsset'`, followed by `main has not been registered`, when the installed Expo Go/development/production binary does not include the native module expected by the bundle.
+
+**Rule:** Keep Expo packages on the versions recommended for the installed SDK, verify native module autolinking for Android/iOS, and rebuild/reinstall the app binary after adding or upgrading native modules. Restarting Metro or exporting JavaScript cannot add a missing native module to an already installed binary.
+
+## KI-043 — Keep onboarding vehicle rotation a native transform string
+
+**Area:** Mobile / Get Started animation
+
+**Problem:** Interpolating string headings into the car image's `rotate` transform can produce a nested transform object at runtime on the installed React Native/Expo combination, triggering `Transform with key of "rotate" must be a string` and preventing app startup.
+
+**Rule:** Keep the onboarding route position animated, but pass a plain degree string to the image rotation transform. Do not feed a string interpolation object into this transform unless verified on the target native runtime.
+
+## KI-044 — Keep client-user access permissions aligned across surfaces
+
+**Area:** Admin / client portal / mobile / API
+
+**Problem:** Admin UI permission keys can differ from the global API route mapping, portal profile and permission saves can partially succeed when split across requests, and mobile must select B2C defaults from the authenticated organization type.
+
+**Rule:** Route internal-staff `/users` actions by the target user's role (`client-users` for client accounts, `users` for staff); map org-permissions GET to `client-users.permissions.view` and writes to `.edit`. Hide permission editors unless the caller has the corresponding grant. For client-managed user create/update, include permission changes in the same user payload so the API validates the grant against `add`/`edit`. Keep mobile `client_user_b2c` role-map selection and fallback tied to `organizationType`. Preserve API tenant, role-hierarchy, action-grant, and vehicle-scope checks.

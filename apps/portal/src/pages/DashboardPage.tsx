@@ -8,6 +8,7 @@ import {
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
+import { fmtDate } from '../lib/date';
 
 interface LivePoint {
   imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string;
@@ -511,7 +512,7 @@ export default function DashboardPage() {
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 12, color: '#111', borderBottom: '1px solid #f9fafb' }}>{d.vehicle?.licensePlate ?? '—'}</td>
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 11.5, fontFamily: 'monospace', color: '#555', borderBottom: '1px solid #f9fafb' }}>{d.imei}</td>
                     <td style={{ padding: '8px 12px 8px 0', fontSize: 11.5, color: '#555', borderBottom: '1px solid #f9fafb' }}>
-                      {new Date(d.expiresAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      {fmtDate(d.expiresAt)}
                     </td>
                     <td style={{ padding: '8px 0', borderBottom: '1px solid #f9fafb' }}>
                       <span style={{ fontSize: 10, fontWeight: 700, color: days <= 0 ? '#dc2626' : days <= 7 ? '#f59e0b' : '#6b7280', background: days <= 0 ? '#fef2f2' : days <= 7 ? '#fffbeb' : '#f9fafb', borderRadius: 4, padding: '2px 6px' }}>

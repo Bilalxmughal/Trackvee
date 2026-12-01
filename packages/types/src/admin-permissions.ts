@@ -63,7 +63,7 @@ export const INTERNAL_PERMISSION_CATALOG: readonly InternalPermissionDefinition[
   { key: 'settings.website', label: 'Website Settings', group: 'Administration', parentKey: 'settings', actions: ['view', 'edit'] },
   { key: 'settings.app', label: 'App Settings', group: 'Administration', parentKey: 'settings', actions: ['view', 'edit'] },
   { key: 'notification-sounds', label: 'Notification Sounds', group: 'Administration', actions: ['view', 'add', 'edit', 'delete', 'manage'] },
-  { key: 'push-notifications', label: 'Mobile Push Notifications', group: 'Administration', actions: ['view', 'add', 'edit'] },
+  { key: 'push-notifications', label: 'Mobile Push Notifications', group: 'Administration', actions: ['view', 'add', 'edit', 'export'] },
   { key: 'setup', label: 'Setup Guide', group: 'Administration', actions: VIEW },
   { key: 'alerts', label: 'Alerts', group: 'Global Features', actions: CRUD },
   { key: 'geofences', label: 'Geofences', group: 'Global Features', actions: CRUD },

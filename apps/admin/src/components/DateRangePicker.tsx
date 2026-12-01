@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconCalendar, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
-import { format } from 'date-fns';
+import { fmtDate as formatDateLabel } from '../utils/date';
 
 export interface DateRange {
   from: Date | undefined;
@@ -54,7 +54,7 @@ function monthCells(year: number, month: number): (number | null)[] {
 }
 
 function fmtDate(d: Date) {
-  return format(d, 'd MMM yyyy');
+  return formatDateLabel(d);
 }
 
 function todayISO() {

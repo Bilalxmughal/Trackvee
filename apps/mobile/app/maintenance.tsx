@@ -5,6 +5,7 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
 import { TablerIcon } from '../src/components/TablerIcon';
 import api from '../src/lib/api';
+import { formatDate as formatDateLabel } from '../src/lib/date';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
 
@@ -19,7 +20,7 @@ const today = () => {
 };
 const createForm = (vehicleId = ''): Form => ({ vehicleId, serviceType: 'Engine Oil', customServiceType: '', serviceDate: today(), odometerKm: '', provider: '', cost: '', notes: '', nextDueDate: '', nextDueDistanceKm: '', reminderDaysBefore: '', reminderKmBefore: '' });
 const SERVICE_TYPES = ['Engine Oil','Tuning','Oil Filter','Air Filter','AC Filter','Fuel Filter','Brake Pads','Brake Fluid','Coolant','Transmission Oil','Battery','Tyre Rotation','General Inspection','Other'];
-const formatDate = (value: string) => /^\d{4}-\d{2}-\d{2}/.test(value) ? `${value.slice(8,10)}-${value.slice(5,7)}-${value.slice(0,4)}` : value;
+const formatDate = (value: string) => formatDateLabel(value);
 const parseDate = (value: string) => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
@@ -78,7 +79,7 @@ export default function MaintenanceScreen() {
     finally { setSaving(false); }
   };
   const remove = (row: Row) => Alert.alert('Delete service record?', `Remove ${row.serviceType} for ${label(row.vehicle)}?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: async () => { try { await api.delete(`/maintenance/${row.id}`); await load(true); } catch { Alert.alert('Could not delete record', 'Please try again.'); } } }]);
-  const textField = (title: string, key: keyof Form, opts: { numeric?: boolean; date?: boolean; multiline?: boolean } = {}) => <View style={s.field} key={key}><Text style={s.label}>{title}</Text><TextInput value={opts.date ? formatDate((form?.[key] as string | undefined) ?? '') : (form?.[key] as string | undefined) ?? ''} onChangeText={value => update(key, value)} keyboardType={opts.numeric ? 'decimal-pad' : opts.date ? 'numbers-and-punctuation' : 'default'} placeholder={opts.date ? 'DD-MM-YYYY' : ''} autoCapitalize="sentences" multiline={opts.multiline} style={[s.input, opts.multiline && s.multiline]}/></View>;
+  const textField = (title: string, key: keyof Form, opts: { numeric?: boolean; date?: boolean; multiline?: boolean } = {}) => <View style={s.field} key={key}><Text style={s.label}>{title}</Text><TextInput value={opts.date ? formatDate((form?.[key] as string | undefined) ?? '') : (form?.[key] as string | undefined) ?? ''} onChangeText={value => update(key, value)} keyboardType={opts.numeric ? 'decimal-pad' : opts.date ? 'numbers-and-punctuation' : 'default'} placeholder={opts.date ? 'DD-MMM-YYYY' : ''} autoCapitalize="sentences" multiline={opts.multiline} style={[s.input, opts.multiline && s.multiline]}/></View>;
   if (permissionsLoading || !canDo('maintenance')) return <SafeAreaView style={s.screen} edges={['top']}><ActivityIndicator style={{ marginTop: 25 }} color={t.red}/></SafeAreaView>;
   return <SafeAreaView style={s.screen} edges={['top']}>
     <Stack.Screen options={{ headerBackButtonMenuEnabled: false }} />

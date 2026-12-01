@@ -9,6 +9,7 @@ import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
 import VehicleMultiSelect, { VehicleOption, VehicleGroup } from '../components/VehicleMultiSelect';
+import { fmtDate, fmtDateTime } from '../utils/date';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 type ReportType =
@@ -317,7 +318,6 @@ export default function ReportsPage() {
 
   const displayRows = q ? result?.rows.filter(row=>row.some(c=>String(c??'').toLowerCase().includes(q.toLowerCase()))) : result?.rows;
 
-  const fmtDate = (iso: string) => { const d=new Date(iso); return `${String(d.getDate()).padStart(2,'0')}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]}-${d.getFullYear()}`; };
 
   return (
     <div style={{padding:'0 0 60px'}} id="reports-page">
@@ -550,8 +550,8 @@ export default function ReportsPage() {
               <td style={{padding:'8px 9px'}}>{item.title}</td>
               <td style={{padding:'8px 9px'}}>{item.period==='daily_window'?`Daily ${item.reportFromTime}–${item.reportToTime}`:(SCHEDULE_PERIODS.find(p=>p.value===item.period)?.label??item.period)}</td>
               <td style={{padding:'8px 9px'}}>{item.timePkt}</td>
-              <td style={{padding:'8px 9px',whiteSpace:'nowrap'}}>{new Date(item.nextRunAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium',timeStyle:'short'})}</td>
-              <td style={{padding:'8px 9px',whiteSpace:'nowrap'}} title={item.recipientEmails?.join(', ')}>{item.lastSentAt?new Date(item.lastSentAt).toLocaleString('en-PK',{timeZone:'Asia/Karachi',dateStyle:'medium',timeStyle:'short'}):'—'}{item.recipientEmails?.length?` · +${item.recipientEmails.length} recipients`:''}</td>
+              <td style={{padding:'8px 9px',whiteSpace:'nowrap'}}>{fmtDateTime(item.nextRunAt, 'Asia/Karachi')}</td>
+              <td style={{padding:'8px 9px',whiteSpace:'nowrap'}} title={item.recipientEmails?.join(', ')}>{item.lastSentAt?fmtDateTime(item.lastSentAt, 'Asia/Karachi'):'—'}{item.recipientEmails?.length?` · +${item.recipientEmails.length} recipients`:''}</td>
               <td title={item.lastError??''} style={{padding:'8px 9px',color:item.lastError?'#dc2626':item.active?'#16a34a':'var(--text-muted)',fontWeight:600}}>{item.lastError?'Delivery error':item.active?'Active':'Paused'}</td>
               <td style={{padding:'8px 9px',whiteSpace:'nowrap'}}><div style={{display:'flex',alignItems:'center',gap:6}}><button style={btnActionS} onClick={()=>{setScheduleError('');setScheduleTarget({existing:item});}}>Edit</button><button style={btnActionS} onClick={()=>toggleSchedule(item)}>{item.active?'Pause':'Activate'}</button><button title="Delete" aria-label={`Delete scheduled report ${item.title}`} style={{...btnActionS,width:27,height:27,padding:0,color:'#dc2626'}} onClick={()=>deleteSchedule(item.id)}><IconTrash size={13}/></button></div></td>
             </tr>)}</tbody>

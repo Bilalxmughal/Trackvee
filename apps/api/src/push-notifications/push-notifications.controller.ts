@@ -38,6 +38,11 @@ export class PushNotificationsController {
     return this.service.listCampaigns();
   }
 
+  @Get('export')
+  exportCampaigns() {
+    return this.service.listCampaigns();
+  }
+
   @Post()
   createCampaign(@CurrentUser() user: User, @Body() body: { subject?: unknown; body?: unknown; target?: unknown; scheduledAt?: unknown; sendNow?: unknown }) {
     return this.service.createCampaign(user, body ?? {});
@@ -45,6 +50,11 @@ export class PushNotificationsController {
 
   @Get(':id/report')
   campaignReport(@Param('id') id: string) {
+    return this.service.campaignReport(id);
+  }
+
+  @Get(':id/report/export')
+  exportCampaignReport(@Param('id') id: string) {
     return this.service.campaignReport(id);
   }
 

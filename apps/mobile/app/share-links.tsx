@@ -6,6 +6,7 @@ import { TablerIcon } from '../src/components/TablerIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
+import { formatDate as formatDateLabel } from '../src/lib/date';
 
 const SHARE_BASE = process.env.EXPO_PUBLIC_SHARE_BASE_URL ?? 'https://admin.trackvee.com';
 
@@ -30,15 +31,16 @@ const today = () => {
 
 const fmt = (value: string) =>
   /^\d{4}-\d{2}-\d{2}/.test(value)
-    ? `${value.slice(8, 10)}-${value.slice(5, 7)}-${value.slice(0, 4)}`
+    ? formatDateLabel(value)
     : value;
 
 const parseDate = (value: string): string | null => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(value);
+  const match = /^(\d{2})-([A-Za-z]{3}|\d{2})-(\d{4})$/.exec(value);
   if (!match) return null;
   const [, day, month, year] = match;
-  return `${year}-${month}-${day}`;
+  const monthNumber = /^\d{2}$/.test(month!) ? Number(month) : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].findIndex(item => item.toLowerCase() === month!.toLowerCase()) + 1;
+  return monthNumber >= 1 && monthNumber <= 12 ? `${year}-${String(monthNumber).padStart(2, '0')}-${day}` : null;
 };
 
 const linkStatus = (link: ShareLink): 'active' | 'expired' | 'inactive' => {
@@ -113,7 +115,7 @@ export default function ShareLinksScreen() {
     if (!form?.name.trim()) { Alert.alert('Check details', 'Please enter a name for this share link.'); return; }
     if (!editing && !form.imei) { Alert.alert('Check details', 'Please select a vehicle.'); return; }
     const expiresAt = form.expiresAt ? (parseDate(form.expiresAt) ?? null) : null;
-    if (form.expiresAt && !expiresAt) { Alert.alert('Check details', 'Enter expiry as DD-MM-YYYY or leave blank.'); return; }
+    if (form.expiresAt && !expiresAt) { Alert.alert('Check details', 'Enter expiry as DD-MMM-YYYY or leave blank.'); return; }
     const badSlot = form.schedules.find(slot => !slot.start.trim() || !slot.end.trim());
     if (badSlot) { Alert.alert('Check schedule', 'Each slot needs both a start and end time.'); return; }
     setSaving(true);

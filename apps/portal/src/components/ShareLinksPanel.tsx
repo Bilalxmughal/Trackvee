@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../api/client';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
+import { fmtDate } from '../lib/date';
 
 interface ScheduleSlot { start: string; end: string; }
 interface ShareLink {
@@ -26,8 +27,7 @@ interface Props {
 const BASE_URL = (import.meta.env.VITE_SHARE_BASE_URL as string | undefined) ?? 'https://trackvee.com';
 
 function fmt(dt: string | null) {
-  if (!dt) return '—';
-  return new Date(dt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return fmtDate(dt);
 }
 
 function isExpired(expiresAt: string | null) {

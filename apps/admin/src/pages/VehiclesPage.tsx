@@ -8,7 +8,7 @@ import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
 import { useToast } from '../contexts/ToastContext';
 import SkeletonTable from '../components/SkeletonTable';
-import { fmtDate } from '../utils/date';
+import { fmtDate, fmtDateTime } from '../utils/date';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
@@ -420,8 +420,8 @@ export default function VehiclesPage() {
               ['Vehicle', detailVehicle.licensePlate || `Vehicle ${detailVehicle.displayId}`],
               ['Make / Model', [detailVehicle.make, detailVehicle.model, detailVehicle.year].filter(Boolean).join(' ') || '—'],
               ['Lifecycle', detailVehicle.lifecycleStatus === 'expired' ? 'Expired' : detailVehicle.lifecycleStatus === 'archived' ? 'Archived' : 'Active'],
-              ['Added', new Date(detailVehicle.createdAt).toLocaleDateString()],
-              ['Expiry', detailVehicle.expiresAt ? new Date(detailVehicle.expiresAt).toLocaleDateString() : 'No expiry'],
+              ['Added', fmtDate(detailVehicle.createdAt)],
+              ['Expiry', detailVehicle.expiresAt ? fmtDate(detailVehicle.expiresAt) : 'No expiry'],
             ].map(([label, value]) => <div key={label} style={{ padding: 12, borderLeft: '2px solid #dc2626', background: 'var(--bg2)' }}><div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>{label}</div><div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{value}</div></div>)}
             <div style={{ padding: 12, borderLeft: '2px solid #2563eb', background: 'var(--bg2)' }}>
               <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 6 }}>Odometer</div>
@@ -459,7 +459,7 @@ export default function VehiclesPage() {
           {assignmentLoading ? <Spinner /> : assignmentRows.length ? <div style={{ borderTop: '1px solid var(--border)' }}>
             {assignmentRows.map(row => <div key={row.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(160px, 1fr) minmax(190px, 1.2fr) minmax(150px, 1fr)', gap: 12, padding: '13px 4px', borderBottom: '1px solid var(--border2)', fontSize: 12 }}>
               <div><strong>Device {row.deviceDisplayId}</strong><div style={{ marginTop: 5, fontFamily: 'monospace', color: 'var(--muted)' }}>{row.imei}</div><div style={{ marginTop: 3, color: 'var(--muted)' }}>SIM {row.simNumber || '—'}</div></div>
-              <div style={{ color: 'var(--text2)' }}>{new Date(row.assignedAt).toLocaleString()}<div style={{ marginTop: 4, color: 'var(--muted)' }}>To {row.unassignedAt ? new Date(row.unassignedAt).toLocaleString() : 'Current'}</div><div style={{ marginTop: 4, color: row.unassignedAt ? 'var(--muted)' : '#16a34a' }}>{row.action === 'legacy' ? 'Existing assignment' : row.action}</div></div>
+              <div style={{ color: 'var(--text2)' }}>{fmtDateTime(row.assignedAt)}<div style={{ marginTop: 4, color: 'var(--muted)' }}>To {row.unassignedAt ? fmtDateTime(row.unassignedAt) : 'Current'}</div><div style={{ marginTop: 4, color: row.unassignedAt ? 'var(--muted)' : '#16a34a' }}>{row.action === 'legacy' ? 'Existing assignment' : row.action}</div></div>
               <div style={{ color: 'var(--text2)' }}>{row.reason || row.notes || 'No work notes'}{row.odometerKm != null ? <div style={{ marginTop: 5 }}>Odometer {Number(row.odometerKm).toLocaleString()} km</div> : null}</div>
             </div>)}
           </div> : <div style={{ padding: 18, color: 'var(--muted)', fontSize: 12 }}>No device assignment records found.</div>}

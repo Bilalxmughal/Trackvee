@@ -3,6 +3,9 @@ import { INTERNAL_STAFF_ROLES, type InternalStaffRole } from '@yotrack/types';
 import { Request } from 'express';
 import { Observable, defer, from, mergeMap } from 'rxjs';
 import { InternalRolePermissionsService } from './internal-role-permissions.service.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { User } from '../users/entities/user.entity.js';
 
 interface PermissionCheck { key: string; action: string; }
 
@@ -14,7 +17,7 @@ function actionFor(method: string): string {
   return '';
 }
 
-function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
+function resolvePermission(method: string, rawPath: string, targetRole?: string, bodyRole?: unknown): PermissionCheck[] {
   const path = rawPath.split('?')[0].replace(/^\/api\/v\d+/, '').replace(/\/$/, '') || '/';
   const verb = actionFor(method);
   const parts = path.split('/').filter(Boolean);
@@ -27,14 +30,16 @@ function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
     if (rest.startsWith('impersonate/')) return [{ key: 'users', action: 'revoke' }];
   }
   if (root === 'role-internal-permissions' || root === 'role-portal-permissions') return [{ key: 'roles', action: verb === 'view' ? 'view' : 'manage' }];
-  if (root === 'org-permissions') return [{ key: 'client-users.permissions', action: verb === 'GET' ? 'view' : 'edit' }];
+  if (root === 'org-permissions') return [{ key: 'client-users.permissions', action: method === 'GET' ? 'view' : 'edit' }];
 
   if (root === 'organizations') return [{ key: parts.length > 1 ? 'clients.details' : 'clients', action: verb }];
   if (root === 'users') {
     if (rest === 'org-users') return [{ key: 'client-users', action: verb }];
     if (rest === 'vehicle-access-options') return [{ key: 'client-users.permissions', action: 'view' }];
     if (/^[^/]+\/revoke$/.test(rest)) return [{ key: 'users', action: 'revoke' }];
-    return [{ key: 'users', action: verb }];
+    const assignedRole = method === 'POST' ? (typeof bodyRole === 'string' ? bodyRole : 'client_user') : targetRole;
+    const isClientUser = assignedRole?.startsWith('client_') ?? false;
+    return [{ key: isClientUser ? 'client-users' : 'users', action: verb }];
   }
   if (root === 'vehicles') {
     if (rest.includes('/command')) return [{ key: 'vehicles.commands', action: 'execute' }];
@@ -89,6 +94,7 @@ function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
     return [{ key: 'reports', action: 'view' }];
   }
   if (root === 'push-notifications') {
+    if (rest === 'export' || rest.endsWith('/report/export')) return [{ key: 'push-notifications', action: 'export' }];
     if (rest === 'audience/options' || rest === 'audience/preview' || rest.endsWith('/report')) return [{ key: 'push-notifications', action: 'view' }];
     if (rest.endsWith('/cancel')) return [{ key: 'push-notifications', action: 'edit' }];
     return [{ key: 'push-notifications', action: verb }];
@@ -114,7 +120,10 @@ function resolvePermission(method: string, rawPath: string): PermissionCheck[] {
 
 @Injectable()
 export class InternalRolePermissionInterceptor implements NestInterceptor {
-  constructor(private readonly permissions: InternalRolePermissionsService) {}
+  constructor(
+    private readonly permissions: InternalRolePermissionsService,
+    @InjectRepository(User) private readonly users: Repository<User>,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<Request & { user?: { role?: string } }>();
@@ -124,9 +133,15 @@ export class InternalRolePermissionInterceptor implements NestInterceptor {
     if (request.method === 'GET' && /\/api\/v\d+\/role-internal-permissions\/?$/.test(request.originalUrl ?? '')) return next.handle();
     if (request.method === 'GET' && /\/api\/v\d+\/auth\/me\/?$/.test(request.originalUrl ?? '')) return next.handle();
 
-    const checks = resolvePermission(request.method, request.originalUrl ?? request.url);
-    if (checks.length === 0) return from(Promise.reject(new ForbiddenException('No permission is configured for this API action')));
     return defer(async () => {
+      const path = (request.originalUrl ?? request.url).split('?')[0]!.replace(/^\/api\/v\d+/, '').replace(/\/$/, '') || '/';
+      const parts = path.split('/').filter(Boolean);
+      let targetRole: string | undefined;
+      if (parts[0] === 'users' && parts.length === 2 && ['GET', 'PATCH', 'PUT', 'DELETE'].includes(request.method)) {
+        targetRole = (await this.users.findOne({ where: { id: parts[1] }, select: { id: true, role: true } }))?.role;
+      }
+      const checks = resolvePermission(request.method, request.originalUrl ?? request.url, targetRole, request.body?.role);
+      if (checks.length === 0) throw new ForbiddenException('No permission is configured for this API action');
       const granted = await Promise.all(checks.map(check => this.permissions.can(role, check.key, check.action)));
       if (!granted.every(Boolean)) throw new ForbiddenException('Insufficient role permission');
     }).pipe(mergeMap(() => next.handle()));

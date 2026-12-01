@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import api from '../lib/api';
+import { formatDateTime } from '../lib/date';
 import { TablerIcon } from './TablerIcon';
 import { usePortalPermissions } from '../auth/PortalPermissionsProvider';
 import { useTheme } from '../hooks/useTheme';
@@ -60,7 +61,6 @@ const DEDUCTION_FIELDS = [
   { key: 'deductionSharpTurn', label: 'Sharp Turn Deduction' },
   { key: 'deductionOverspeed', label: 'Overspeed Deduction' },
 ] as const;
-const PKT_DATETIME = new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
 
 function scoreColor(score: number) { return score >= 80 ? '#16a34a' : score >= 60 ? '#f59e0b' : '#dc2626'; }
 function vehicleTitle(row: LeaderboardRow) { return row.vehicleLicensePlate || row.vehicleName || row.vehicleId.slice(0, 8); }
@@ -290,7 +290,7 @@ function EventRow({ event }: { event: DriverEvent }) {
   };
   return <View style={s.eventRow}>
     <View style={s.eventIcon}><TablerIcon name={meta.icon} size={17} color={t.red}/></View>
-    <View style={s.eventCopy}><Text style={s.eventTitle}>{meta.label}</Text><Text style={s.eventTime}>{PKT_DATETIME.format(new Date(event.timestamp))} PKT · {Math.round(Number(event.speedKmh)||0)} km/h</Text></View>
+    <View style={s.eventCopy}><Text style={s.eventTitle}>{meta.label}</Text><Text style={s.eventTime}>{formatDateTime(event.timestamp, 'Asia/Karachi')} PKT · {Math.round(Number(event.speedKmh)||0)} km/h</Text></View>
     <Text style={[s.severity, { color }]}>{event.severity[0]?.toUpperCase()}{event.severity.slice(1)}</Text>
     <Pressable onPress={openMap} disabled={event.latitude == null || event.longitude == null} style={s.mapAction} accessibilityLabel="Open event location in maps"><TablerIcon name="map-pin" size={17} color={event.latitude == null || event.longitude == null ? t.muted : t.red}/></Pressable>
   </View>;

@@ -257,7 +257,7 @@ export default function ClientUsersPage() {
     const org = orgs.find(o => o.id === u.organizationId);
     setForm({ clientType: (org?.type as 'b2b' | 'b2c') ?? 'b2b', firstName: u.firstName ?? '', lastName: u.lastName ?? '', email: u.email, password: '', role: u.role, isActive: u.isActive, organizationId: u.organizationId ?? '' });
     setActiveTab('profile');
-    if (u.role !== 'client_owner') {
+    if (u.role !== 'client_owner' && (isOrgScoped ? cuCanEdit && (CLIENT_ROLE_LEVEL[u.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanManagePermissions)) {
       try { const r = await api.get<OrgPerm>(`/org-permissions/${u.id}`); setPerm(r.data ?? DEFAULT_PERM); }
       catch { setPerm(DEFAULT_PERM); }
     } else { setPerm(DEFAULT_PERM); }
@@ -308,10 +308,14 @@ export default function ClientUsersPage() {
       const cityId = org ? (orgs.find(o => o.id === org.id) as any)?.cityId ?? null : null;
       const payload: Record<string, unknown> = { ...form, organizationId: form.organizationId || null, cityId };
       if (!payload.password) delete payload.password;
+      const assignPermissions = form.role !== 'client_owner' && !!form.organizationId && (isOrgScoped
+        ? (editing ? cuCanEdit && (CLIENT_ROLE_LEVEL[editing.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanAdd)
+        : cuCanManagePermissions);
+      if (assignPermissions && isOrgScoped) payload.permissions = perm;
       let userId = editing?.id;
       if (editing) await api.patch(`/users/${editing.id}`, payload);
       else { const r = await api.post<{ id: string }>('/users', payload); userId = r.data.id; }
-      if (form.role !== 'client_owner' && userId && form.organizationId) {
+      if (assignPermissions && !isOrgScoped && userId && form.organizationId) {
         await api.put(`/org-permissions/${userId}`, { ...perm, orgId: form.organizationId });
       }
       await load(); setModal(false); setEditing(null);
@@ -357,7 +361,9 @@ export default function ClientUsersPage() {
     a.click(); URL.revokeObjectURL(a.href);
   };
 
-  const canAssignPermissions = form.role !== 'client_owner' && !!form.organizationId;
+  const canAssignPermissions = form.role !== 'client_owner' && !!form.organizationId && (isOrgScoped
+    ? (editing ? cuCanEdit && (CLIENT_ROLE_LEVEL[editing.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanAdd)
+    : cuCanManagePermissions);
   const tabs = [{ key: 'profile' as const, label: 'Profile' }, ...(canAssignPermissions ? [{ key: 'permissions' as const, label: 'Permissions' }] : [])];
 
   const myOrg = myOrgId ? orgs.find(o => o.id === myOrgId) : null;

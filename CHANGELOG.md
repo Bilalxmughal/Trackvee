@@ -2,6 +2,20 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-02
+
+### Fixed
+- [Admin/Portal/Mobile/API] Align Client Users permission checks across surfaces: route internal API permissions by target user role, fix org-permission read grants, prevent partial user/access saves, hide unauthorized permission editors, and apply B2C role defaults in Mobile.
+- [Admin/Mobile] Remove the `#` prefix from campaign IDs, explain partial push status, split campaign recipient details into User name/Email/Client/City columns, add filtered history CSV and full summary/breakdown/recipient report export, and simplify the mobile notification inbox into flat More-style rows.
+- [Mobile] Remove the NFC scan badge from Driver Login, style vehicle and PIN controls as framed fields with four PIN cells, and reduce login screen movement when the keyboard opens.
+- [Mobile] Refresh Get Started with clearer fleet-focused copy and a more polished, faded 3D-style illustrated DHA route map, while keeping the moving demo vehicle and scroll-free responsive layout.
+- [Mobile] Replace the Get Started map with an animated 3D fleet-tracking illustration and a clearly labeled tracking preview badge.
+- [Mobile] Keep the Get Started demo vehicle rotation as a plain degree string to prevent an invalid animated transform from stopping app startup.
+- [Mobile] Align Expo SDK 57 native package versions and verify that `expo-asset` is included in Android autolinking, addressing the `ExpoAsset` runtime compatibility error. A fresh native build is still required for the updated modules.
+- [Mobile] Redesign Sign in with a focused credential card, clearer email/password fields, accessible focus feedback, and a richer Airline Driver Login outline action while preserving authentication flows.
+- [Mobile] Standardize the shared `back` and `arrow-left` Tabler glyphs so navigation back buttons render consistently across screens.
+- [Mobile] Make Get Started open Sign in on its first tap without stacking duplicate routes, and replace the rounded Sign in back control with a plain arrow that returns to onboarding.
+
 ## 2026-12-01
 
 ### Deployment
@@ -16,6 +30,7 @@
 - [Mobile/API] Add a notification inbox and unread badge on the home map header, Mark all as read, permission-scoped tracker alerts in the inbox, and authenticated click tracking. Migration 057 is required before API deployment.
 
 ### Fixed
+- [Admin] Compact the Campaign history rows, truncate long subject/message previews to one line, and add filter-aware pagination with the shared table controls.
 - [Admin] Let the Campaign date picker extend beyond the history card and replace the detail-page text back button with an arrow before the Campaign details title.
 - [Admin] Remove the campaign-overview filler copy; render the audience menus through a viewport-positioned portal so the compose modal cannot clip them. Campaign history now has a global date range and search/status/client-type/engagement/delivery filters; Date and Time lead the columns, and View opens a dedicated campaign-details route.
 - [Admin/Portal/Mobile] Standardize human-readable dates as `DD-MMM-YYYY` (and append time for timestamps) across date displays and export views; keep ISO values for date inputs and API payloads.
