@@ -3,7 +3,7 @@
 ## Source and branch
 
 - Git branch: `main`
-- Oracle repository: `/home/ubuntu/yotrack` (`~/yotrack`)
+- Oracle repository: `/root/yotrack` (`~/yotrack` as root)
 - Do not use `/var/www/yutrack` or `/home/ubuntu/YuTrack`.
 
 ## Frontends
@@ -24,30 +24,56 @@ Frontend-only changes do not require PM2 restart. There is no PM2 process named 
 
 The native app at `apps/mobile` runs through Expo and is not deployed by Vercel or PM2. Local development: `pnpm --filter @yotrack/mobile start`. EAS profiles are in `apps/mobile/eas.json`: `preview` creates an internally distributed Android APK for device testing, and `production` creates an Android App Bundle. Link the Expo-owned project with `npx eas-cli@latest init` from `apps/mobile`, then use `npx eas-cli@latest build --profile preview --platform android` for a device test. Set `GOOGLE_MAPS_ANDROID_API_KEY` in the EAS build environment; provide `GOOGLE_SERVICES_JSON` when the EAS project does not already have the Firebase config. EAS-managed Android app-signing credentials can be generated at the first build; configure the Firebase FCM v1 service-account key in the linked Expo project's credentials for remote Android push delivery. iOS builds additionally require Apple Developer credentials and APNs push credentials. Never commit signing keys or service-account files. Bundled Android notification sound resources must use valid lowercase resource names such as `trackvee_alert.wav`.
 
-Mobile push campaign/inbox API changes require migration `057_mobile_push_campaigns.sql` before restarting the API. Apply it using the production API's `DATABASE_URL` and the standard migration procedure below, then build `@yotrack/types` and `@yotrack/api` and restart the API. The inbox can display campaign notices without device push tokens; remote push still requires EAS FCM/APNs credentials. Reports distinguish Expo-accepted tickets from confirmed handset delivery.
+Mobile push campaign/inbox API changes require migration `057_mobile_push_campaigns.sql` before the API starts using that schema. The automatic deployment runner applies pending migrations; production push still requires EAS FCM/APNs credentials. Reports distinguish Expo-accepted tickets from confirmed handset delivery.
 
-## API deployment on Oracle
+## Automatic API deployment on Oracle
 
-The API loads shared runtime constants from `@yotrack/types`. Build that package first and check compiled module loading before restarting the API:
+Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, applies pending database migrations, builds `@yotrack/types` and `@yotrack/api`, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
+
+Configure these repository Actions secrets once before enabling the workflow:
+
+| Secret | Value |
+|---|---|
+| `DEPLOY_HOST` | Oracle VM address, currently `2.31.172.140` |
+| `DEPLOY_USER` | `root` for the current server setup |
+| `DEPLOY_SSH_PRIVATE_KEY` | Private half of a dedicated Ed25519 deploy key; never commit or paste it into chat |
+| `DEPLOY_KNOWN_HOSTS` | Verified SSH host-key line for the server |
+
+On Windows PowerShell, generate a dedicated key and install only the public half on the VM:
+
+```powershell
+ssh-keygen -t ed25519 -C "github-actions-trackvee-api" -f "$env:USERPROFILE\.ssh\trackvee-api-deploy"
+Get-Content "$env:USERPROFILE\.ssh\trackvee-api-deploy.pub" | ssh root@2.31.172.140 "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+ssh -i "$env:USERPROFILE\.ssh\trackvee-api-deploy" root@2.31.172.140 "echo Deploy key works"
+```
+
+When `ssh-keygen` asks for a passphrase, press Enter twice so the workflow can load the key non-interactively. Store it only in the repository secret and keep the file protected on the workstation.
+
+Leave the private key on the workstation until it is pasted directly into GitHub's `DEPLOY_SSH_PRIVATE_KEY` secret. Verify the VM host key before saving it: on the VM run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`; in PowerShell run `ssh-keyscan -t ed25519 2.31.172.140 > "$env:TEMP\trackvee-known-hosts"` followed by `ssh-keygen -lf "$env:TEMP\trackvee-known-hosts"`. Compare the SHA256 fingerprints; only if they match, paste the full output of `Get-Content "$env:TEMP\trackvee-known-hosts"` into `DEPLOY_KNOWN_HOSTS`. Do not disable host-key checking.
+
+Add secrets under GitHub repository **Settings → Secrets and variables → Actions**: `DEPLOY_HOST` is `2.31.172.140`, `DEPLOY_USER` is `root`, `DEPLOY_SSH_PRIVATE_KEY` is the full private key text, and `DEPLOY_KNOWN_HOSTS` is the verified host-key line. After they are set, push the workflow to `main`; `workflow_dispatch` is available for a deliberate manual retry. A missing secret or SSH/build/migration/health-check failure makes the workflow fail visibly without hiding the cause. Do not store `.env` or database credentials in GitHub; the runner reads the existing `/root/yotrack/.env` on the VM.
+
+### Database migration runner
+
+Use `pnpm --filter @yotrack/api db:migrate` to apply SQL files from `apps/api/migrations/`. The runner takes a PostgreSQL advisory lock, applies each migration in its own transaction, records its SHA-256 checksum, and refuses a changed already-applied migration. Keep numbered migration files immutable after deployment.
+
+On the first run, migration `059_schema_migration_ledger.sql` creates the ledger. If the database already has the verified migration-058 schema (including `global_display_id_seq` and `push_notification_campaigns.display_id`), the runner records existing migrations through 058 as baseline without rerunning them. A non-empty database that does not match that baseline is left untouched and deployment stops for manual review. On an empty database, the ledger is bootstrapped first, then application migrations run in filename order. Future numbered migrations are applied automatically on deployment.
+
+One-time setup is required to install the SSH deploy key and configure GitHub secrets. Once the workflow reports a successful deployment, subsequent API changes on `main` deploy without manually SSHing to the VM.
+
+Manual API recovery, if GitHub Actions itself is unavailable:
 
 ```bash
-cd ~/yotrack
+cd /root/yotrack
+git pull --ff-only origin main
+pnpm install --frozen-lockfile
 pnpm --filter @yotrack/types build
+pnpm --filter @yotrack/api db:migrate
 pnpm --filter @yotrack/api build
-cd apps/api
-node -e "require('./dist/internal-role-permissions/internal-role-permissions.module.js'); console.log('API permission module runtime load OK')"
+pm2 restart trackvee-api
 ```
 
-Use the existing PM2 process name on the target server (`trackvee-api` on the replacement server). A build succeeding does not prove runtime imports resolve.
-
-```bash
-cd ~/yotrack
-git pull origin main
-pnpm --filter api build
-pm2 restart yotrack-api
-```
-
-Scheduled report delivery requires migration `030_scheduled_report_delivery.sql` and Resend email credentials. Set these in `/home/ubuntu/yotrack/.env` without committing them:
+Scheduled report delivery requires migration `030_scheduled_report_delivery.sql` and Resend email credentials. Set these in `/root/yotrack/.env` without committing them:
 
 ```dotenv
 RESEND_API_KEY=<Resend API key>
@@ -64,7 +90,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/030_scheduled_report_delivery.sql
 pnpm --filter api build
-pm2 restart yotrack-api --update-env
+pm2 restart trackvee-api --update-env
 ```
 
 Use `--update-env` only when environment variables changed.
@@ -79,7 +105,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/032_vehicle_device_lifecycle_reason.sql
 pnpm --filter api build
-pm2 restart yotrack-api
+pm2 restart trackvee-api
 ```
 
 ## Gateway deployment on Oracle
@@ -88,14 +114,14 @@ pm2 restart yotrack-api
 cd ~/yotrack
 git pull origin main
 pnpm --filter gateway build
-pm2 restart yotrack-gateway
+pm2 restart trackvee-gateway
 ```
 
 For a controlled synthetic live-tracking capacity check, follow [`LOAD_TESTING.md`](LOAD_TESTING.md). It seeds a separate `LOADTEST` organization, simulates up to 300 GT06 devices through localhost port 5023, and includes a bounded cleanup procedure. Do not run load against customer records or a public gateway address.
 
 ## Database migrations
 
-Schema changes require a numbered SQL migration in `apps/api/migrations/`. Apply the exact new migration before restarting code that depends on it. Never enable TypeORM synchronization.
+Schema changes require a numbered SQL migration in `apps/api/migrations/`. Never enable TypeORM synchronization. Automatic API deployments apply pending migrations through `pnpm --filter @yotrack/api db:migrate`; the manual snippets below are for recovery or historical one-time operations.
 
 The shared notification sound catalogue requires migration `026_notification_sound_library.sql`; migration 025 must already be applied because it adds the base push-sound capability fields. Apply 026 on Oracle before deploying the API:
 
@@ -107,7 +133,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/026_notification_sound_library.sql
 pnpm --filter api build
-pm2 restart yotrack-api
+pm2 restart trackvee-api
 ```
 
 Maintenance service history and role grants require migration `029_maintenance_records.sql`. Apply it on Oracle before deploying the maintenance API:
@@ -120,7 +146,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/029_maintenance_records.sql
 pnpm --filter api build
-pm2 restart yotrack-api
+pm2 restart trackvee-api
 ```
 
 Device assignment history and vehicle lifecycle require migration `031_device_assignment_and_vehicle_lifecycle.sql`. Apply it before building/restarting the API so TypeORM can read the new columns and report generation can resolve telemetry against assignment periods:
@@ -133,7 +159,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/031_device_assignment_and_vehicle_lifecycle.sql
 pnpm --filter api build
-pm2 restart yotrack-api
+pm2 restart trackvee-api
 ```
 
 The migration backfills each current device link from the earliest retained telemetry point (or device creation time when no telemetry exists); those legacy dates are estimates. New assignment/transfer/replacement records have operational timestamps and attribution metadata.
@@ -148,7 +174,7 @@ set +a
 : "${DATABASE_URL:?DATABASE_URL is not set in .env}"
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f apps/api/migrations/033_core_user_permissions.sql
 pnpm --filter api build
-pm2 restart yotrack-api
+pm2 restart trackvee-api
 ```
 
 The mobile dynamic sound module needs one signed EAS build after it is first added. Once that version is installed, adding or deactivating uploaded catalogue sounds is server-side and does not require another app build. Use device QA for Android and iOS push playback.
@@ -164,7 +190,7 @@ sudo systemctl reload nginx
 
 ## Verification
 
-After backend deploy, verify `pm2 list` shows `yotrack-api` and `yotrack-gateway` online. A successful frontend build verifies compilation but does not prove Vercel promoted that commit to production.
+After backend deploy, verify `pm2 list` shows `trackvee-api` and `trackvee-gateway` online. A successful frontend build verifies compilation but does not prove Vercel promoted that commit to production.
 
 ### Airline crew trip details
 

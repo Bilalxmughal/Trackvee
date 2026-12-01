@@ -97,7 +97,7 @@ Use `repo.query()` for any query with `DISTINCT ON`. Document the raw SQL inline
 Vercel gives zero-config CDN and CI deploys for the React frontend. Oracle Cloud Free Tier provides a persistent VM for the long-running API, gateway, and database.
 
 **Rule:**
-Frontend changes auto-deploy on push to main. API changes require: `git pull → pnpm --filter api build → pm2 restart yotrack-api` on the server.
+Frontend changes auto-deploy through Vercel from `main`. API changes deploy through GitHub Actions over a dedicated SSH key to `/root/yotrack`; the workflow applies pending tracked SQL migrations, builds shared types and API, verifies runtime loading and local HTTP response, then restarts PM2 process `trackvee-api`. Keep `.env` on the VM and never place database credentials in GitHub Actions. A manual SSH procedure remains documented for CI recovery.
 
 ---
 

@@ -6,22 +6,15 @@
 
 ## KI-001 — Server must be rebuilt after every git pull
 
-**Status:** Active (operational constraint)
+**Status:** Automation implemented in source; GitHub deployment secrets must be configured before activation
 
 **Area:** API / Deployment
 
 **Problem:**
-PM2 runs compiled JS from `dist/`. `git pull origin main` alone does NOT update what PM2 runs. New source code changes will not take effect until the API is rebuilt.
-
-**Required action (every deploy):**
-```
-git pull origin main
-pnpm --filter api build
-pm2 restart yotrack-api
-```
+PM2 runs compiled JS from `dist`; pulling source alone does not update the running API. The previous deployment workflow also targeted a retired server path, user, and PM2 process name.
 
 **Rule:**
-Never announce an API fix as "deployed" until `pnpm --filter api build` has run on the Oracle server.
+Use `.github/workflows/deploy.yml` for API changes after configuring `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_PRIVATE_KEY`, and verified `DEPLOY_KNOWN_HOSTS` repository secrets. The workflow must apply pending migrations, build, verify the compiled module and local HTTP response, and restart only `trackvee-api`. Do not announce deployment until its Actions run succeeds. Keep the documented manual recovery procedure for CI outages.
 
 ---
 
@@ -251,7 +244,7 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 **Problem:** Mobile Users adds nullable per-user grants for Driver Behavior, Reports, and Users. The API entity expects these columns, so deploying the API before the production database migration can fail permission queries.
 
-**Rule:** Apply `apps/api/migrations/027_extended_user_permissions.sql` to production before rebuilding/restarting `yotrack-api`. Keep `NULL` as role-default inheritance; `false` is an explicit denial. User CRUD and permission writes must continue enforcing organization, role hierarchy, action grant bounds, and vehicle scope in the API.
+**Rule:** Apply `apps/api/migrations/027_extended_user_permissions.sql` to production before rebuilding/restarting `trackvee-api`. Keep `NULL` as role-default inheritance; `false` is an explicit denial. User CRUD and permission writes must continue enforcing organization, role hierarchy, action grant bounds, and vehicle scope in the API.
 
 ---
 

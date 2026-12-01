@@ -168,7 +168,7 @@ yotrack/
 
 | Component | Platform |
 |---|---|
-| API | Oracle Cloud Free Tier VM, PM2, port 3000 |
+| API | Oracle Cloud VM, PM2 process `trackvee-api`, port 3000 |
 | Gateway | Oracle Cloud VM, port 5023 |
 | PostgreSQL | Oracle Cloud VM |
 | Redis | Oracle Cloud VM |
@@ -176,12 +176,7 @@ yotrack/
 | Admin/Portal | Vercel (auto-deploy from main) |
 | DNS | Hostinger, trackvee.com |
 
-**Deploy procedure (every API change):**
-```bash
-git pull origin main
-pnpm --filter api build
-pm2 restart yotrack-api
-```
+**Deploy procedure:** GitHub Actions deploys API changes from `main` to `/root/yotrack`, applies pending SQL migrations, builds the API, and restarts PM2 process `trackvee-api`. GitHub Actions uses a dedicated SSH key and verified host key stored in repository secrets; production `.env` stays on the VM. Admin and portal deploy independently through Vercel.
 
 ## 10. Security Requirements
 

@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (campaign migrations and API scheduler/audience fixes were applied and the API restarted per server output. Push campaign dashboard, numeric global campaign IDs, separate campaign detail route, audience/date-picker overflow fixes, date filters, and project date-format consistency are updated locally and need deployment; apply migration 058 before API restart. Physical-device push QA remains pending.)
+Last verified: 2026-12-01 (campaign numeric IDs and migration 058 were deployed to Oracle successfully. GitHub Actions API deployment and tracked migration runner are prepared locally; configure four repository SSH secrets before activation. Physical-device push QA remains pending.)
 
 ## Status
 
@@ -8,8 +8,8 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 
 ## Production architecture
 
-- API: Oracle Cloud VM, PM2 process `yotrack-api`, port 3000.
-- Gateway: Oracle Cloud VM, PM2 process `yotrack-gateway`, TCP port 5023.
+- API: Oracle Cloud VM, PM2 process `trackvee-api`, port 3000.
+- Gateway: Oracle Cloud VM, PM2 process `trackvee-gateway`, TCP port 5023.
 - Database: PostgreSQL, TypeORM `synchronize: false`.
 - Frontends: Vite admin and portal projects deployed from `main` through Vercel.
 - Repository on Oracle: `~/yotrack`.
@@ -30,13 +30,14 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Scheduled Report Delivery in API/admin/portal source: reusable report templates with saved filters/vehicles, custom PKT report windows or rolling periods, delivery time, up to 10 extra recipients, and Active/Pause/Edit/Delete management. Production migration/configuration and delivery were verified on 2026-10-09: one active schedule, one successful send, zero recorded errors. Pause/resume UI behavior has not been independently tested in production.
 - Audit logs for internal operations.
 - Client portal topbar permission gating through DB-backed role portal permissions.
-- The repository contains SQL migrations through `058_push_campaign_global_display_id.sql`. Apply migrations 052–058 before deploying the airline scan/trip/session, persistent role, and mobile campaign/inbox changes. Admin push campaigns support audience targeting, scheduling, globally sequenced numeric campaign IDs, recipient snapshots, and accepted/failed/click/read reporting. Mobile has an inbox and unread badge. Expo ticket acceptance is not confirmed device delivery; Android signing/FCM and iOS APNs credentials plus physical-device QA remain release prerequisites.
+- The repository contains SQL migrations through `059_schema_migration_ledger.sql`. Production has migrations through 058; the automatic runner establishes the verified baseline and applies future migrations. Push campaigns use globally sequenced numeric IDs with recipient snapshots and accepted/failed/click/read reporting; mobile includes a notification inbox and unread badge. Physical-device push QA remains pending.
 
 ## Active constraints
 
 - Every schema change requires a migration.
 - Internal role permission source changes are implemented locally; run migration 055 before deploying the API. Production behavior is not verified until migration and API deployment.
-- API/gateway production changes require build plus PM2 restart after pull.
+- API changes deploy through GitHub Actions after SSH secrets are configured; gateway changes still use the gateway deployment procedure.
+- API auto-deploy targets Oracle /root/yotrack and PM2 trackvee-api; activation waits for DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_PRIVATE_KEY, and verified DEPLOY_KNOWN_HOSTS secrets in GitHub.
 - Every new client-facing page/feature must be configured for both B2B and B2C role profiles, role-management controls, and UI/API guards as applicable; B2B grants do not imply B2C access.
 - Synthetic live-tracking test fleet `LOADTEST sep30a` is retained in production after 10/50/100/300-device stages passed at 30-second intervals (1,840 ACKed packets, zero session failures). Do not clean it up until the user says load testing is complete; reuse the staged runbook in `docs/LOAD_TESTING.md` for further tests.
 - Preserve react-leaflet v4 and custom marker pointer-event behavior.

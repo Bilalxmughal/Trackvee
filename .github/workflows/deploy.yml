@@ -1,32 +1,86 @@
-name: Deploy to Oracle Cloud
+name: Deploy API to Oracle
 
 on:
   push:
     branches: [main]
+    paths:
+      - '.github/workflows/deploy.yml'
+      - 'apps/api/**'
+      - 'packages/types/**'
+      - 'packages/utils/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-api-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    name: Build, migrate, and restart API
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Deploy via SSH
+      - name: Configure SSH
         env:
-          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_HOST: ${{ secrets.SSH_HOST }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
-          mkdir -p ~/.ssh
-          echo "$SSH_KEY" | base64 -d > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no ubuntu@"$SSH_HOST" "
-            cd /home/ubuntu/yotrack &&
-            git pull origin main &&
-            pnpm install --frozen-lockfile &&
-            pnpm --filter @yotrack/protocol build &&
-            pnpm --filter @yotrack/utils build &&
-            pnpm --filter @yotrack/api build &&
-            pnpm --filter @yotrack/gateway build &&
-            pnpm --filter @yotrack/admin build &&
-            pm2 restart yotrack-api --update-env &&
-            pm2 restart yotrack-gateway --update-env &&
-            echo Deploy complete
-          "
+          set -euo pipefail
+          : "${DEPLOY_HOST:?Add the DEPLOY_HOST repository secret}"
+          : "${DEPLOY_USER:?Add the DEPLOY_USER repository secret}"
+          : "${DEPLOY_SSH_PRIVATE_KEY:?Add the DEPLOY_SSH_PRIVATE_KEY repository secret}"
+          : "${DEPLOY_KNOWN_HOSTS:?Add the DEPLOY_KNOWN_HOSTS repository secret}"
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_PRIVATE_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/deploy_key" "$HOME/.ssh/known_hosts"
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'printf "SSH connection ready\\n"'
+
+      - name: Deploy on Oracle
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          ssh -i "$HOME/.ssh/deploy_key" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          cd /root/yotrack
+          git pull --ff-only origin main
+          pnpm install --frozen-lockfile
+          pnpm --filter @yotrack/types build
+          pnpm --filter @yotrack/api db:migrate
+          pnpm --filter @yotrack/api build
+          node -e "require('./apps/api/dist/internal-role-permissions/internal-role-permissions.module.js'); console.log('API runtime load OK')"
+          pm2 restart trackvee-api
+
+          for attempt in $(seq 1 15); do
+            status="$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/v1/auth/me || true)"
+            if [[ "$status" == '200' || "$status" == '401' ]]; then
+              echo "API HTTP check OK ($status)"
+              pm2 status trackvee-api
+              exit 0
+            fi
+            sleep 2
+          done
+
+          pm2 status trackvee-api
+          pm2 logs trackvee-api --lines 60 --nostream
+          echo "API did not become healthy after restart (last HTTP status: ${status:-none})" >&2
+          exit 1
+          REMOTE

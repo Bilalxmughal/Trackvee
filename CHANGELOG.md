@@ -4,6 +4,10 @@
 
 ## 2026-12-01
 
+### Deployment
+- [API/Operations] Replace the retired Oracle deploy target with a guarded GitHub Actions API deployment and add a PostgreSQL migration ledger runner with checksums and production-baseline checks. Configure the documented SSH secrets before activation.
+
+
 ### Added
 - [API/Admin] Assign every push campaign a globally sequenced numeric ID, show it first in campaign history, and use it in campaign detail URLs. Migration 058 backfills existing campaigns.
 - [Admin/API/Mobile] Add scheduled and immediate mobile push campaigns with user, city, client, B2B/B2C and all-client targeting; per-user/device delivery results, click/read analytics, campaign breakdowns, and CSV export.
