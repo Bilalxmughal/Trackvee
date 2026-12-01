@@ -6,6 +6,7 @@
 
 ### Deployment
 - [API/Operations] Replace the retired Oracle deploy target with a guarded GitHub Actions API deployment and add a PostgreSQL migration ledger runner with checksums and production-baseline checks. Configure the documented SSH secrets before activation.
+- [API/Operations] Decode the deploy key from a Base64 GitHub secret before SSH setup after Actions could not parse the raw key secret.
 
 
 ### Added

@@ -14,7 +14,7 @@
 PM2 runs compiled JS from `dist`; pulling source alone does not update the running API. The previous deployment workflow also targeted a retired server path, user, and PM2 process name.
 
 **Rule:**
-Use `.github/workflows/deploy.yml` for API changes after configuring `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_PRIVATE_KEY`, and verified `DEPLOY_KNOWN_HOSTS` repository secrets. The workflow must apply pending migrations, build, verify the compiled module and local HTTP response, and restart only `trackvee-api`. Do not announce deployment until its Actions run succeeds. Keep the documented manual recovery procedure for CI outages.
+Use `.github/workflows/deploy.yml` for API changes after configuring `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS` repository secrets. The workflow must apply pending migrations, build, verify the compiled module and local HTTP response, and restart only `trackvee-api`. Do not announce deployment until its Actions run succeeds. Keep the documented manual recovery procedure for CI outages.
 
 ---
 

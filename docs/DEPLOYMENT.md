@@ -36,7 +36,7 @@ Configure these repository Actions secrets once before enabling the workflow:
 |---|---|
 | `DEPLOY_HOST` | Oracle VM address, currently `2.31.172.140` |
 | `DEPLOY_USER` | `root` for the current server setup |
-| `DEPLOY_SSH_PRIVATE_KEY` | Private half of a dedicated Ed25519 deploy key; never commit or paste it into chat |
+| `DEPLOY_SSH_PRIVATE_KEY_B64` | Base64-encoded private half of a dedicated Ed25519 deploy key; never commit or paste it into chat |
 | `DEPLOY_KNOWN_HOSTS` | Verified SSH host-key line for the server |
 
 On Windows PowerShell, generate a dedicated key and install only the public half on the VM:
@@ -49,9 +49,9 @@ ssh -i "$env:USERPROFILE\.ssh\trackvee-api-deploy" root@2.31.172.140 "echo Deplo
 
 When `ssh-keygen` asks for a passphrase, press Enter twice so the workflow can load the key non-interactively. Store it only in the repository secret and keep the file protected on the workstation.
 
-Leave the private key on the workstation until it is pasted directly into GitHub's `DEPLOY_SSH_PRIVATE_KEY` secret. Verify the VM host key before saving it: on the VM run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`; in PowerShell run `ssh-keyscan -t ed25519 2.31.172.140 > "$env:TEMP\trackvee-known-hosts"` followed by `ssh-keygen -lf "$env:TEMP\trackvee-known-hosts"`. Compare the SHA256 fingerprints; only if they match, paste the full output of `Get-Content "$env:TEMP\trackvee-known-hosts"` into `DEPLOY_KNOWN_HOSTS`. Do not disable host-key checking.
+Keep the private key on the workstation and add its Base64-encoded bytes to GitHub's `DEPLOY_SSH_PRIVATE_KEY_B64` secret. In PowerShell, copy the encoded value with `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE\.ssh\trackvee-api-deploy")) | Set-Clipboard`. Verify the VM host key before saving it: on the VM run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`; in PowerShell run `ssh-keyscan -t ed25519 2.31.172.140 > "$env:TEMP\trackvee-known-hosts"` followed by `ssh-keygen -lf "$env:TEMP\trackvee-known-hosts"`. Compare the SHA256 fingerprints; only if they match, paste the full output of `Get-Content "$env:TEMP\trackvee-known-hosts"` into `DEPLOY_KNOWN_HOSTS`. Do not disable host-key checking.
 
-Add secrets under GitHub repository **Settings → Secrets and variables → Actions**: `DEPLOY_HOST` is `2.31.172.140`, `DEPLOY_USER` is `root`, `DEPLOY_SSH_PRIVATE_KEY` is the full private key text, and `DEPLOY_KNOWN_HOSTS` is the verified host-key line. After they are set, push the workflow to `main`; `workflow_dispatch` is available for a deliberate manual retry. A missing secret or SSH/build/migration/health-check failure makes the workflow fail visibly without hiding the cause. Do not store `.env` or database credentials in GitHub; the runner reads the existing `/root/yotrack/.env` on the VM.
+Add secrets under GitHub repository **Settings → Secrets and variables → Actions**: `DEPLOY_HOST` is `2.31.172.140`, `DEPLOY_USER` is `root`, `DEPLOY_SSH_PRIVATE_KEY_B64` is the Base64-encoded private key, and `DEPLOY_KNOWN_HOSTS` is the verified host-key line. After they are set, push the workflow to `main`; `workflow_dispatch` is available for a deliberate manual retry. A missing secret or SSH/build/migration/health-check failure makes the workflow fail visibly without hiding the cause. Do not store `.env` or database credentials in GitHub; the runner reads the existing `/root/yotrack/.env` on the VM.
 
 ### Database migration runner
 
