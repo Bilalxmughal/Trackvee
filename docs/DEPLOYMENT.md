@@ -61,6 +61,8 @@ On the first run, migration `059_schema_migration_ledger.sql` creates the ledger
 
 One-time setup is required to install the SSH deploy key and configure GitHub secrets. Once the workflow reports a successful deployment, subsequent API changes on `main` deploy without manually SSHing to the VM.
 
+Deployment was verified on 2026-12-01 by Actions run `46715901627` for commit `7b8855c` (`Use base64 SSH key in API deployment`). The SSH configuration and Oracle deploy steps both succeeded, including the migration runner, API build, PM2 restart, and local HTTP health check. If SSH reports `Load key ... error in libcrypto`, check that `DEPLOY_SSH_PRIVATE_KEY_B64` contains the Base64 output from the exact private-key file; do not paste the raw key into chat. The prior raw multiline secret format failed in Actions, while Base64 worked.
+
 Manual API recovery, if GitHub Actions itself is unavailable:
 
 ```bash

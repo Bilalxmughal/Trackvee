@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (campaign numeric IDs and migration 058 were deployed to Oracle successfully. GitHub Actions API deployment and tracked migration runner are prepared locally; configure four repository SSH secrets before activation. Physical-device push QA remains pending.)
+Last verified: 2026-12-01 (GitHub Actions API auto-deployment to Oracle succeeded for commit `7b8855c`; SSH setup, migration runner, API build, PM2 restart, and local health check all passed. Physical-device push QA remains pending.)
 
 ## Status
 
@@ -36,8 +36,8 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 
 - Every schema change requires a migration.
 - Internal role permission source changes are implemented locally; run migration 055 before deploying the API. Production behavior is not verified until migration and API deployment.
-- API changes deploy through GitHub Actions after SSH secrets are configured; gateway changes still use the gateway deployment procedure.
-- API auto-deploy targets Oracle /root/yotrack and PM2 trackvee-api; activation waits for DEPLOY_HOST, DEPLOY_USER, Base64-encoded DEPLOY_SSH_PRIVATE_KEY_B64, and verified DEPLOY_KNOWN_HOSTS secrets in GitHub.
+- API changes on `main` deploy through GitHub Actions to Oracle; the initial deployment succeeded. Gateway changes still use the separate gateway deployment procedure.
+- API auto-deploy targets Oracle `/root/yotrack` and PM2 `trackvee-api`. GitHub Actions secrets are configured: `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS`.
 - Every new client-facing page/feature must be configured for both B2B and B2C role profiles, role-management controls, and UI/API guards as applicable; B2B grants do not imply B2C access.
 - Synthetic live-tracking test fleet `LOADTEST sep30a` is retained in production after 10/50/100/300-device stages passed at 30-second intervals (1,840 ACKed packets, zero session failures). Do not clean it up until the user says load testing is complete; reuse the staged runbook in `docs/LOAD_TESTING.md` for further tests.
 - Preserve react-leaflet v4 and custom marker pointer-event behavior.

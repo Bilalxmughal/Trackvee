@@ -4,17 +4,17 @@
 
 ---
 
-## KI-001 — Server must be rebuilt after every git pull
+## KI-001 — API deployment uses guarded GitHub Actions workflow
 
-**Status:** Automation implemented in source; GitHub deployment secrets must be configured before activation
+**Status:** Automated workflow active; verified successful on 2026-12-01
 
 **Area:** API / Deployment
 
 **Problem:**
-PM2 runs compiled JS from `dist`; pulling source alone does not update the running API. The previous deployment workflow also targeted a retired server path, user, and PM2 process name.
+PM2 runs compiled JS from `dist`; pulling source alone does not update the running API. The previous deployment workflow targeted a retired server path, user, and PM2 process name. The first automated run also showed `Load key ... error in libcrypto` because GitHub Actions could not parse the raw multiline private-key secret.
 
 **Rule:**
-Use `.github/workflows/deploy.yml` for API changes after configuring `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS` repository secrets. The workflow must apply pending migrations, build, verify the compiled module and local HTTP response, and restart only `trackvee-api`. Do not announce deployment until its Actions run succeeds. Keep the documented manual recovery procedure for CI outages.
+Use `.github/workflows/deploy.yml` for API changes on `main`. Store the dedicated private key as Base64 in `DEPLOY_SSH_PRIVATE_KEY_B64`; the workflow decodes it before running `ssh-keygen` and SSH. Keep `DEPLOY_HOST`, `DEPLOY_USER`, and independently verified `DEPLOY_KNOWN_HOSTS` secrets configured. The workflow applies pending migrations, builds, verifies the compiled module and local HTTP response, and restarts only `trackvee-api`. The first successful deployment was commit `7b8855c` (Actions run `46715901627`); check the Actions run before reporting future deployments complete. Keep the documented manual recovery procedure for CI outages. Never put secret values in the repository or chat.
 
 ---
 
