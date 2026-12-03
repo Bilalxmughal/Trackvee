@@ -17,7 +17,7 @@ function mockRepository(rows = []) {
 
 function dependencies(perms = null) {
   return {
-    orgPermissions: { findByUser: async () => perms },
+    orgPermissions: { findByUser: async () => perms, organizationType: async () => 'b2b' },
     rolePermissions: { findAll: async () => ({}) },
   };
 }
@@ -33,7 +33,7 @@ test('geofence list is scoped to the authenticated organization', async () => {
 test('client geofence creation requires Add permission and derives org from auth', async () => {
   const repo = mockRepository();
   const denied = new GeofencesService(repo, dependencies().orgPermissions, dependencies().rolePermissions);
-  await assert.rejects(() => denied.create(client, { id: 'spoofed', orgId: 'org-b', name: 'Zone' }), { status: 403 });
+  await assert.rejects(() => denied.create(client, { id: 'spoofed', orgId: 'org-b', name: 'Zone' }), error => error.getStatus() === 403);
   const allowedPerms = { orgId: 'org-a', geofencesAdd: true };
   const allowed = new GeofencesService(repo, dependencies(allowedPerms).orgPermissions, dependencies(allowedPerms).rolePermissions);
   const created = await allowed.create(client, { id: 'spoofed', orgId: 'org-b', name: 'Zone', type: 'circle', coordinates: { center: [1, 2], radius: 300 }, triggerOnExit: true });
@@ -56,7 +56,7 @@ test('client cannot edit a geofence in another organization or transfer its own 
 test('POI delete is permission-checked and tenant-scoped', async () => {
   const repo = mockRepository([{ id: 'p-a', orgId: 'org-a' }, { id: 'p-b', orgId: 'org-b' }]);
   const denied = new PoisService(repo, dependencies().orgPermissions, dependencies().rolePermissions);
-  await assert.rejects(() => denied.remove('p-a', client), { status: 403 });
+  await assert.rejects(() => denied.remove('p-a', client), error => error.getStatus() === 403);
   const perms = { orgId: 'org-a', poisDelete: true };
   const allowed = new PoisService(repo, dependencies(perms).orgPermissions, dependencies(perms).rolePermissions);
   await assert.rejects(() => allowed.remove('p-b', client), { status: 404 });

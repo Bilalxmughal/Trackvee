@@ -5,7 +5,7 @@ const { OrgPermissionsController } = require('../dist/org-permissions/org-permis
 
 function fixture(target) {
   const saved = [];
-  const svc = { findByUser: async () => null, upsert: async (...args) => { saved.push(args); return args; } };
+  const svc = { findByUser: async () => null, organizationType: async () => 'b2b', upsert: async (...args) => { saved.push(args); return args; } };
   const roles = { findAll: async () => ({ client_admin: { users: ['view', 'add', 'edit'] } }) };
   const users = { findOne: async () => target };
   const vehicles = { find: async () => [] };

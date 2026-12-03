@@ -28,7 +28,9 @@ Mobile push campaign/inbox API changes require migration `057_mobile_push_campai
 
 ## Automatic API deployment on Oracle
 
-Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, applies pending database migrations, builds `@yotrack/types` and `@yotrack/api`, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
+Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, builds `@yotrack/types` and `@yotrack/api`, runs the API regression suite before applying pending database migrations, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
+
+The login failure limiter is in process memory and matches the current single-fork `trackvee-api` deployment. Use a shared store before scaling the API to multiple workers or instances.
 
 Configure these repository Actions secrets once before enabling the workflow:
 
@@ -57,7 +59,7 @@ Add secrets under GitHub repository **Settings → Secrets and variables → Act
 
 Use `pnpm --filter @yotrack/api db:migrate` to apply SQL files from `apps/api/migrations/`. The runner takes a PostgreSQL advisory lock, applies each migration in its own transaction, records its SHA-256 checksum, and refuses a changed already-applied migration. Keep numbered migration files immutable after deployment.
 
-On the first run, migration `059_schema_migration_ledger.sql` creates the ledger. If the database already has the verified migration-058 schema (including `global_display_id_seq` and `push_notification_campaigns.display_id`), the runner records existing migrations through 058 as baseline without rerunning them. A non-empty database that does not match that baseline is left untouched and deployment stops for manual review. On an empty database, the ledger is bootstrapped first, then application migrations run in filename order. Future numbered migrations are applied automatically on deployment.
+On the first run, migration `059_schema_migration_ledger.sql` creates the ledger. If the database already has the migration-058 signature (including `global_display_id_seq` and `push_notification_campaigns.display_id`), the runner records the historical baseline without rerunning non-idempotent migrations. It verifies both historical `055` schema markers before recording those entries; missing markers are replayed, and migration `060_reconcile_055_schema.sql` safely reconciles both tables even when an older ledger already recorded the baseline. A non-empty database without the migration-058 signature is left untouched and deployment stops for manual review. On an empty database, the ledger is bootstrapped first, then application migrations run in filename order. The two historical 055 filenames share a numeric prefix; do not rename deployed files or edit their checksums. New migrations use the next unique number. Future numbered migrations are applied automatically on deployment.
 
 One-time setup is required to install the SSH deploy key and configure GitHub secrets. Once the workflow reports a successful deployment, subsequent API changes on `main` deploy without manually SSHing to the VM.
 
@@ -70,8 +72,9 @@ cd /root/yotrack
 git pull --ff-only origin main
 pnpm install --frozen-lockfile
 pnpm --filter @yotrack/types build
-pnpm --filter @yotrack/api db:migrate
 pnpm --filter @yotrack/api build
+pnpm --filter @yotrack/api test:run
+pnpm --filter @yotrack/api db:migrate
 pm2 restart trackvee-api
 ```
 

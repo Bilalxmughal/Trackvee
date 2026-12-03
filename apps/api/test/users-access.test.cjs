@@ -17,6 +17,7 @@ function fixture(orgUsers = []) {
   const audit = { log: async () => {} };
   const orgPermissions = {
     findByUser: async () => null,
+    organizationType: async () => 'b2b',
     upsert: async (...args) => { calls.permissions.push(args); return args; },
   };
   const rolePermissions = { findAll: async () => ({

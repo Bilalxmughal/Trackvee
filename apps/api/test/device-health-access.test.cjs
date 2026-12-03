@@ -42,24 +42,24 @@ test('device health does not query telemetry when the caller has no visible devi
   assert.deepEqual(await service.getDeviceHealth(client), []);
 });
 
-test('client device health requires effective vehicles.view permission', async () => {
+test('client device health requires effective device-health.view permission', async () => {
   const result = [{ imei: 'scoped' }];
   const controller = new TelemetryController(
     { getDeviceHealth: async () => result },
     {},
-    { findByUser: async () => null },
-    { findAll: async () => ({ client_user: { vehicles: [] } }) },
+    { findByUser: async () => null, organizationType: async () => 'b2b' },
+    { findAll: async () => ({ client_user: { 'device-health': [] } }) },
   );
-  await assert.rejects(() => controller.getDeviceHealth(client), { status: 403 });
+  await assert.rejects(() => controller.getDeviceHealth(client), error => error.getStatus() === 403);
 });
 
-test('client with vehicles.view receives the scoped health result', async () => {
+test('client with device-health.view receives the scoped health result', async () => {
   const result = [{ imei: 'scoped' }];
   const controller = new TelemetryController(
     { getDeviceHealth: async () => result },
     {},
-    { findByUser: async () => null },
-    { findAll: async () => ({ client_user: { vehicles: ['view'] } }) },
+    { findByUser: async () => null, organizationType: async () => 'b2b' },
+    { findAll: async () => ({ client_user: { 'device-health': ['view'] } }) },
   );
   assert.deepEqual(await controller.getDeviceHealth(client), result);
 });

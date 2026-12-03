@@ -65,8 +65,9 @@ jobs:
           git pull --ff-only origin main
           pnpm install --frozen-lockfile
           pnpm --filter @yotrack/types build
-          pnpm --filter @yotrack/api db:migrate
           pnpm --filter @yotrack/api build
+          pnpm --filter @yotrack/api test:run
+          pnpm --filter @yotrack/api db:migrate
           node -e "require('./apps/api/dist/internal-role-permissions/internal-role-permissions.module.js'); console.log('API runtime load OK')"
           pm2 restart trackvee-api
 

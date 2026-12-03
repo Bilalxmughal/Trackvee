@@ -2,6 +2,15 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-03
+
+### Fixed
+- [API] Rate-limit failed password and airline driver PIN logins with normalized identifiers and a bounded retry window.
+- [API/Operations] Repair migration-ledger baseline handling for the two historical 055 migrations and add idempotent migration 060 to reconcile missing permission tables. Run the API regression suite before applying migrations in CI.
+- [Repository] Stop tracking generated Next.js build output, ignore `.next`, and remove the app-local npm lockfile so pnpm remains authoritative.
+- [Admin/Portal] Split route pages into lazy-loaded chunks and retain the existing loading treatment while a page loads.
+- [Mobile] Remove placeholder iOS App Store identifiers from EAS submit config and document the credentials needed when iOS submission is configured.
+
 ## 2026-12-02
 
 ### Fixed

@@ -8,6 +8,8 @@
     "start": "node dist/main.js",
     "db:migrate": "node scripts/migrate.cjs",
     "typecheck": "tsc --noEmit",
+    "test": "pnpm build && pnpm test:run",
+    "test:run": "node --test",
     "seed": "node dist/seed.js"
   },
   "dependencies": {

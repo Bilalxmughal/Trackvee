@@ -1,37 +1,38 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
 import type { UserRole } from '@yotrack/types';
 import Layout from './components/Layout';
 import Spinner from './components/Spinner';
-import LoginPage from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import UsersPage from './pages/UsersPage';
-import ClientsPage from './pages/ClientsPage';
-import ClientDetailPage from './pages/ClientDetailPage';
-import VehiclesPage from './pages/VehiclesPage';
-import DevicesPage from './pages/DevicesPage';
-import DeviceHealthPage from './pages/DeviceHealthPage';
-import TelemetryPage from './pages/TelemetryPage';
-import RoleAccessPage from './pages/RoleAccessPage';
-import AuditLogsPage from './pages/AuditLogsPage';
-import ReportsPage from './pages/ReportsPage';
-import SetupGuidePage from './pages/SetupGuidePage';
-import MapPage from './pages/MapPage';
-import SettingsPage from './pages/SettingsPage';
-import ClientUsersPage from './pages/ClientUsersPage';
-import DriverBehaviorPage from './pages/DriverBehaviorPage';
-import MaintenancePage from './pages/MaintenancePage';
-import PricingPage from './pages/PricingPage';
-import ClientStatementsPage from './pages/ClientStatementsPage';
-import OrgBillingPage from './pages/OrgBillingPage';
-import CommandCenterPage from './pages/CommandCenterPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const UsersPage = lazy(() => import('./pages/UsersPage'));
+const ClientsPage = lazy(() => import('./pages/ClientsPage'));
+const ClientDetailPage = lazy(() => import('./pages/ClientDetailPage'));
+const VehiclesPage = lazy(() => import('./pages/VehiclesPage'));
+const DevicesPage = lazy(() => import('./pages/DevicesPage'));
+const DeviceHealthPage = lazy(() => import('./pages/DeviceHealthPage'));
+const TelemetryPage = lazy(() => import('./pages/TelemetryPage'));
+const RoleAccessPage = lazy(() => import('./pages/RoleAccessPage'));
+const AuditLogsPage = lazy(() => import('./pages/AuditLogsPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const SetupGuidePage = lazy(() => import('./pages/SetupGuidePage'));
+const MapPage = lazy(() => import('./pages/MapPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const ClientUsersPage = lazy(() => import('./pages/ClientUsersPage'));
+const DriverBehaviorPage = lazy(() => import('./pages/DriverBehaviorPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const ClientStatementsPage = lazy(() => import('./pages/ClientStatementsPage'));
+const OrgBillingPage = lazy(() => import('./pages/OrgBillingPage'));
+const CommandCenterPage = lazy(() => import('./pages/CommandCenterPage'));
 import { OrgRolePermsProvider } from './contexts/OrgRolePermsContext';
 import { InternalRolePermsProvider, useInternalRolePerms } from './contexts/InternalRolePermsContext';
 import { ToastProvider } from './contexts/ToastContext';
-import LiveSharePage from './pages/LiveSharePage';
-import AirlinesPage from './pages/AirlinesPage';
-import PushNotificationsPage from './pages/PushNotificationsPage';
+const LiveSharePage = lazy(() => import('./pages/LiveSharePage'));
+const AirlinesPage = lazy(() => import('./pages/AirlinesPage'));
+const PushNotificationsPage = lazy(() => import('./pages/PushNotificationsPage'));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -79,6 +80,7 @@ export default function App() {
 
   return (
     <ToastProvider>
+    <Suspense fallback={<Spinner style={{ height: '100vh' }} />}>
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
       <Route path="/live/:token" element={<LiveSharePage />} />
@@ -117,6 +119,7 @@ export default function App() {
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
+    </Suspense>
     </ToastProvider>
   );
 }

@@ -7,6 +7,7 @@ import { AuthController } from './auth.controller.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { UsersModule } from '../users/users.module.js';
 import { AuditLogsModule } from '../audit-logs/audit-logs.module.js';
+import { LoginAttemptLimiter } from './login-attempt-limiter.js';
 
 @Module({
   imports: [
@@ -21,8 +22,8 @@ import { AuditLogsModule } from '../audit-logs/audit-logs.module.js';
       }),
     }),
   ],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, LoginAttemptLimiter],
   controllers: [AuthController],
-  exports: [AuthService, JwtModule],
+  exports: [AuthService, JwtModule, LoginAttemptLimiter],
 })
 export class AuthModule {}

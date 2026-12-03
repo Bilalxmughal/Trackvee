@@ -21,7 +21,7 @@ function fixture({ permissions = {}, orgPermission = null, vehicle = { id: 'v-1'
     deleteScore: async (...args) => args,
   };
   const roles = { findAll: async () => permissions };
-  const orgPermissions = { findByUser: async () => orgPermission };
+  const orgPermissions = { findByUser: async () => orgPermission, organizationType: async () => 'b2b' };
   const vehicles = { findOne: async ({ where }) => vehicle?.id === where.id && vehicle.organizationId === where.organizationId ? vehicle : null };
   const groups = { findOne: async ({ where }) => group?.id === where.id && group.organizationId === where.organizationId ? group : null };
   const memberRepo = { find: async () => memberships };

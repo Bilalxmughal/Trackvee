@@ -10,6 +10,15 @@ const migrationsDir = path.resolve(__dirname, '../migrations');
 const ledgerName = 'yotrack_schema_migrations';
 const baselineThrough = 58;
 const migrationLockId = 806_391_058;
+const baselineSchemaMarkers = new Map([
+  ['055_internal_role_permissions.sql', 'has_internal_role_permissions'],
+  ['055_user_city_access.sql', 'has_user_city_access'],
+]);
+
+function shouldRecordBaselineMigration(migration, schema) {
+  const marker = baselineSchemaMarkers.get(migration.name);
+  return !marker || schema[marker] === true;
+}
 
 function loadDatabaseUrl() {
   if (!process.env.DATABASE_URL) {
@@ -54,6 +63,8 @@ async function ensureLedger(db, migrations) {
       EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> $1) AS has_application_tables,
       to_regclass('public.global_display_id_seq') IS NOT NULL AS has_global_sequence,
       to_regclass('public.push_notification_campaigns') IS NOT NULL AS has_campaigns,
+      to_regclass('public.internal_role_permissions') IS NOT NULL AS has_internal_role_permissions,
+      to_regclass('public.user_city_access') IS NOT NULL AS has_user_city_access,
       EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'push_notification_campaigns' AND column_name = 'display_id'
@@ -74,7 +85,7 @@ async function ensureLedger(db, migrations) {
     );
 
     if (isProductionBaseline) {
-      for (const migration of migrations.filter(item => item.version <= baselineThrough)) {
+      for (const migration of migrations.filter(item => item.version <= baselineThrough && shouldRecordBaselineMigration(item, schema))) {
         await db.query(
           `INSERT INTO ${ledgerName} (name, checksum) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`,
           [migration.name, migration.checksum],
@@ -129,7 +140,11 @@ async function run() {
   }
 }
 
-run().catch(error => {
-  console.error(`Migration runner failed: ${error.message}`);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  run().catch(error => {
+    console.error(`Migration runner failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { readMigrations, shouldRecordBaselineMigration };

@@ -1,12 +1,13 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PortalPanelProvider } from './contexts/PortalPanelContext';
 import { PortalPermsProvider } from './contexts/PortalPermsContext';
 import Layout from './components/Layout';
-import LoginPage from './pages/LoginPage';
-import PortalMapPage from './pages/MapPage';
-import DashboardPage from './pages/DashboardPage';
-import VehiclesPage from './pages/VehiclesPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const PortalMapPage = lazy(() => import('./pages/MapPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const VehiclesPage = lazy(() => import('./pages/VehiclesPage'));
 import { usePortalPerms } from './contexts/PortalPermsContext';
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
@@ -30,6 +31,7 @@ function RequirePortalFeature({ feature, children }: { feature: 'dashboard' | 'm
 
 function AppRoutes() {
   return (
+    <Suspense fallback={<div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', fontSize: 13, color: '#888' }}>Loading...</div>}>
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth><Layout /></RequireAuth>}>
@@ -40,6 +42,7 @@ function AppRoutes() {
         <Route path="*"    element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }
 

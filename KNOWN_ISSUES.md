@@ -441,11 +441,11 @@ Both mobile login flows default to the canonical HTTPS API origin. Restore drive
 
 ## KI-038 — Keep internal permissions persistent and enforced
 
-**Status:** Implemented in source; migration `055_internal_role_permissions.sql` must be applied before API deployment
+**Status:** Implemented in source; migration `060_reconcile_055_schema.sql` reconciles the historical 055 tables on API deployment
 
 **Area:** Admin / internal roles
 
-**Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Production remains on the old behavior until migration 055 and the API are deployed.
+**Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Production remains on the old behavior until the API deployment and migration runner complete successfully.
 
 **Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Super Admin always has full access and remains locked. Only Super Admin can change Admin grants; Admin cannot change its own grants and must follow saved permissions in both UI and API. Never allow edits to a Super Admin account. Preserve tenant checks for client roles.
 
@@ -502,3 +502,39 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 **Problem:** Admin UI permission keys can differ from the global API route mapping, portal profile and permission saves can partially succeed when split across requests, and mobile must select B2C defaults from the authenticated organization type.
 
 **Rule:** Route internal-staff `/users` actions by the target user's role (`client-users` for client accounts, `users` for staff); map org-permissions GET to `client-users.permissions.view` and writes to `.edit`. Hide permission editors unless the caller has the corresponding grant. For client-managed user create/update, include permission changes in the same user payload so the API validates the grant against `add`/`edit`. Keep mobile `client_user_b2c` role-map selection and fallback tied to `organizationType`. Preserve API tenant, role-hierarchy, action-grant, and vehicle-scope checks.
+
+## KI-045 — Rate-limit public credential entry points
+
+**Status:** Implemented in source; deployment verification pending
+
+**Area:** API authentication / airline driver login
+
+**Rule:** Apply a bounded, normalized-identifier failure window to password and vehicle-PIN login routes; reset the bucket after successful authentication and return a generic retry response after the limit. Do not store raw credentials in limiter keys or logs. Revisit the store if the API is scaled beyond one PM2 process.
+
+The current limiter is process-local and suitable for the existing single-fork API. Use a shared store before scaling the API to multiple workers/instances.
+
+## KI-046 — Keep migration baseline probes aligned with required schema
+
+**Status:** Implemented in source; migration `060_reconcile_055_schema.sql` deploys automatically
+
+**Area:** API migration runner
+
+**Rule:** When a pre-ledger database is recognized from a production baseline, record a historical migration as applied only when its required schema marker exists. Preserve already deployed migration filenames/checksums; repair historical gaps with a new idempotent forward migration. Run API regression tests before applying migrations in automated deployment.
+
+## KI-047 — Do not track generated Next.js output
+
+**Status:** Fixed in source
+
+**Area:** Public website / Git
+
+**Rule:** Ignore `apps/web/.next` and commit source/configuration only. Keep the monorepo pnpm lockfile authoritative; do not retain an app-local npm lockfile that Next mutates to add platform SWC packages.
+
+## KI-048 — Configure reproducible workspace linting
+
+**Status:** Open; typechecks and builds pass, lint is not currently runnable consistently
+
+**Area:** Admin / portal / web / mobile tooling
+
+**Problem:** Admin and portal lint scripts invoke ESLint without the executable or a repository lint config. Web `next lint` opens an interactive setup prompt, while the mobile `expo lint` command does not complete non-interactively. `pnpm -r lint` therefore cannot act as a CI quality gate.
+
+**Rule:** Add and pin a deliberate shared ESLint configuration and non-interactive scripts for all workspaces before requiring lint in CI. Do not treat a passing TypeScript build as a successful lint run.

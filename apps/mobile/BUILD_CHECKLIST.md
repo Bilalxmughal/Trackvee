@@ -5,5 +5,6 @@
 - Android push builds need the Firebase `google-services.json` plus an FCM V1 service-account key in EAS Credentials. The local JSON is gitignored; upload it to EAS as a File environment variable named `GOOGLE_SERVICES_JSON` for each build environment. `app.config.js` uses that EAS-provided path. Never commit the service-account JSON.
 - Native configuration and launcher changes require a new binary. Ignored local `android/` output is generated; do not upload stale native output to EAS.
 - The commit hash identifies source, not an EAS build. Retain the EAS build URL/ID when testing an installed binary.
+- iOS App Store submission requires the real App Store Connect app ID, Apple team, and Apple credentials. Configure those in EAS Submit when supplied; do not keep placeholder IDs in `eas.json`.
 - For an app that closes at launch, capture Android `adb logcat -b crash -d` after reproducing. A successful JS export does not validate native startup.
 - Offline-map operations using `cacheDirectory`, `getInfoAsync`, `downloadAsync`, and `FileSystemSessionType` must import `expo-file-system/legacy` for SDK 57. Keep modern `File`/`Directory` callers on the modern import.

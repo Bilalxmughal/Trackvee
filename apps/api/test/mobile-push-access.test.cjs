@@ -22,17 +22,20 @@ function harness({ role = 'client_user', orgId = 'org-a', roleActions = ['view']
     findAll: async () => deviceVisible ? [{ imei: 'imei-a', vehicle }] : [],
     findByImei: async () => ({ imei: 'imei-a', vehicle }),
   };
-  const orgPerms = { findByUser: async () => orgPerm };
+  const orgPerms = { findByUser: async () => orgPerm, organizationType: async () => 'b2b' };
   const rolePerms = { findAll: async () => ({ [role]: { alerts: roleActions } }) };
   const soundsRepo = { find: async () => [], findOne: async () => null };
-  const service = new AlertsService(alertRepo, logRepo, {}, devices, orgPerms, rolePerms, tokenRepo, soundsRepo, { find: async () => [] });
+  const service = new AlertsService(alertRepo, logRepo, {}, devices, orgPerms, rolePerms, tokenRepo, soundsRepo, { find: async () => [] }, {
+    createAlertInboxItem: async recipient => ({ id: `inbox-${recipient.id}` }),
+    recordAlertDelivery: async () => undefined,
+  });
   return { service, writes, deletes, user: { id: 'user-a', role, organizationId: orgId } };
 }
 
 test('push token registration derives user and organization from the authenticated client', async () => {
   const { service, writes, user } = harness();
   await service.registerPushToken(user, 'ExpoPushToken[abc_123]', 'ios');
-  assert.deepEqual(writes[0], { userId: 'user-a', organizationId: 'org-a', token: 'ExpoPushToken[abc_123]', platform: 'ios', supportsCustomSounds: false, supportsDynamicSounds: false, dynamicSoundIds: [] });
+  assert.deepEqual(writes[0], { userId: 'user-a', organizationId: 'org-a', token: 'ExpoPushToken[abc_123]', platform: 'ios', supportsCustomSounds: false, supportsDynamicSounds: false, dynamicSoundIds: [], soundEnabled: true });
 });
 
 test('push registration records custom channel support only when explicitly reported', async () => {
@@ -56,11 +59,15 @@ async function capturePush({ platform = 'android', supportsCustomSounds, support
     const service = new AlertsService(
       {}, {}, {},
       { findByImei: async () => ({ vehicle }) },
-      { findByUser: async () => null },
+      { findByUser: async () => null, organizationType: async () => 'b2b' },
       { findAll: async () => ({ client_user: { alerts: ['view'] } }) },
       tokenRepo,
       { find: async () => [], findOne: async ({ where }) => dynamicSound?.isActive && where.id === dynamicSound.id && where.isActive ? dynamicSound : null },
       { find: async () => [recipient] },
+      {
+        createAlertInboxItem: async target => ({ id: `inbox-${target.id}` }),
+        recordAlertDelivery: async () => undefined,
+      },
     );
     await service.sendMobilePush(
       { id: 'alert-a', name: 'Speed alert', orgId: 'org-a', type: 'over_speed', notifications },
@@ -118,10 +125,10 @@ test('iOS receives the installed uploaded notification filename', async () => {
   assert.equal(message.channelId, undefined);
 });
 
-test('push token registration rejects clients without alerts view', async () => {
+test('push token registration allows signed-in clients for service announcements without alerts view', async () => {
   const { service, writes, user } = harness({ roleActions: [] });
-  await assert.rejects(() => service.registerPushToken(user, 'ExpoPushToken[abc_123]', 'ios'));
-  assert.equal(writes.length, 0);
+  await service.registerPushToken(user, 'ExpoPushToken[abc_123]', 'ios');
+  assert.equal(writes.length, 1);
 });
 
 test('a client cannot open an alert log outside its organization', async () => {
