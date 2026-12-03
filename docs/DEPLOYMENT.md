@@ -28,7 +28,7 @@ Mobile push campaign/inbox API changes require migration `057_mobile_push_campai
 
 ## Automatic API deployment on Oracle
 
-Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, builds `@yotrack/types` and `@yotrack/api`, runs the API regression suite before applying pending database migrations, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
+Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, restores only legacy tracked `apps/web/.next` artifacts before pulling, builds `@yotrack/types` and `@yotrack/api`, runs the API regression suite before applying pending database migrations, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
 
 The login failure limiter is in process memory and matches the current single-fork `trackvee-api` deployment. Use a shared store before scaling the API to multiple workers or instances.
 
