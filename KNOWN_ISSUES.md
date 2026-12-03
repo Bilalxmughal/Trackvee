@@ -441,11 +441,11 @@ Both mobile login flows default to the canonical HTTPS API origin. Restore drive
 
 ## KI-038 — Keep internal permissions persistent and enforced
 
-**Status:** Implemented in source; migration `060_reconcile_055_schema.sql` reconciles the historical 055 tables on API deployment
+**Status:** Verified in production on 2026-12-03; migration 060 applied and API deploy run `47073430169` passed
 
 **Area:** Admin / internal roles
 
-**Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Production remains on the old behavior until the API deployment and migration runner complete successfully.
+**Problem:** The old Trackvee Roles matrix was static and session-only. The replacement uses a separate internal-role permission table, a shared page/action catalog, Admin UI route/action checks, and API enforcement. Migration 060 now reconciles both historical permission tables in production.
 
 **Rule:** Keep the navigation/catalog, UI action checks, and API route mapping in sync. Every new Admin page, nested page, CRUD action, or global feature must have an explicit catalog key and API mapping. Super Admin always has full access and remains locked. Only Super Admin can change Admin grants; Admin cannot change its own grants and must follow saved permissions in both UI and API. Never allow edits to a Super Admin account. Preserve tenant checks for client roles.
 
@@ -505,7 +505,7 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 
 ## KI-045 — Rate-limit public credential entry points
 
-**Status:** Implemented in source; deployment verification pending
+**Status:** Deployed to Oracle on 2026-12-03; API deploy run `47073430169` passed
 
 **Area:** API authentication / airline driver login
 
@@ -515,7 +515,7 @@ The current limiter is process-local and suitable for the existing single-fork A
 
 ## KI-046 — Keep migration baseline probes aligned with required schema
 
-**Status:** Implemented in source; migration `060_reconcile_055_schema.sql` deploys automatically
+**Status:** Verified in production on 2026-12-03; migration 060 applied by deploy run `47073430169`
 
 **Area:** API migration runner
 
@@ -523,7 +523,7 @@ The current limiter is process-local and suitable for the existing single-fork A
 
 ## KI-047 — Do not track generated Next.js output
 
-**Status:** Fixed in source
+**Status:** Removed from Git and deployed on 2026-12-03
 
 **Area:** Public website / Git
 

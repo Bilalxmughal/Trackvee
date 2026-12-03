@@ -11,6 +11,9 @@
 - [Admin/Portal] Split route pages into lazy-loaded chunks and retain the existing loading treatment while a page loads.
 - [Mobile] Remove placeholder iOS App Store identifiers from EAS submit config and document the credentials needed when iOS submission is configured.
 
+### Deployment
+- [API/Operations] Deploy audit fixes to Oracle in GitHub Actions run `47073430169` (commit `ca277ab`): migration 060 applied, 58 API tests passed, PM2 API restart succeeded, and the local health check returned 401 as expected.
+
 ## 2026-12-02
 
 ### Fixed

@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-01 (GitHub Actions API auto-deployment to Oracle succeeded for commit `7b8855c`; SSH setup, migration runner, API build, PM2 restart, and local health check all passed. Physical-device push QA remains pending.)
+Last verified: 2026-12-03 (GitHub Actions deploy run `47073430169` succeeded for commit `ca277ab`; migration 060 applied, all 58 API tests passed, PM2 restarted `trackvee-api`, and the local API health check returned the expected unauthenticated 401. Physical-device push QA remains pending.)
 
 ## Status
 
@@ -30,13 +30,13 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Scheduled Report Delivery in API/admin/portal source: reusable report templates with saved filters/vehicles, custom PKT report windows or rolling periods, delivery time, up to 10 extra recipients, and Active/Pause/Edit/Delete management. Production migration/configuration and delivery were verified on 2026-10-09: one active schedule, one successful send, zero recorded errors. Pause/resume UI behavior has not been independently tested in production.
 - Audit logs for internal operations.
 - Client portal topbar permission gating through DB-backed role portal permissions.
-- The repository contains SQL migrations through `060_reconcile_055_schema.sql`. Production was last recorded through migration 058; the automatic runner now reconciles the two historical 055 schema tables before applying later migrations. Push campaigns use globally sequenced numeric IDs with recipient snapshots and accepted/failed/click/read reporting; mobile includes a notification inbox and unread badge. Physical-device push QA remains pending.
+- The repository contains SQL migrations through `060_reconcile_055_schema.sql`; production migration 060 was applied by the successful 2026-12-03 API deploy. The automatic runner reconciles the two historical 055 schema tables. Push campaigns use globally sequenced numeric IDs with recipient snapshots and accepted/failed/click/read reporting; mobile includes a notification inbox and unread badge. Physical-device push QA remains pending.
 
 ## Active constraints
 
 - Every schema change requires a migration.
 - Workspace typechecks and builds pass locally, but `pnpm -r lint` is not currently reproducible; see KI-048 before treating lint as a quality gate.
-- Internal role permissions and multi-city staff access are covered by migration 055 and the idempotent migration 060 reconciliation. Production behavior remains unverified until the automatic migration and API deployment complete.
+- Internal role permissions and multi-city staff access are covered by migration 055 and the idempotent migration 060 reconciliation; migration 060 and the updated API were deployed successfully on 2026-12-03.
 - API changes on `main` deploy through GitHub Actions to Oracle; the initial deployment succeeded. Gateway changes still use the separate gateway deployment procedure.
 - API auto-deploy targets Oracle `/root/yotrack` and PM2 `trackvee-api`. GitHub Actions secrets are configured: `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS`.
 - Every new client-facing page/feature must be configured for both B2B and B2C role profiles, role-management controls, and UI/API guards as applicable; B2B grants do not imply B2C access.
