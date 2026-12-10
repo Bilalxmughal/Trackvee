@@ -56,7 +56,7 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 
 ## Blockers
 
-- Mobile Android startup: fresh physical-device logs confirmed the installed binary crashes because its Android manifest has no Google Maps API key. Source now requires the EAS `GOOGLE_MAPS_ANDROID_API_KEY` for Android builds and mobile street tile URLs use the supported literal OSM host. A rebuilt APK is still required. The local Firebase config is gitignored and must be supplied to EAS as `GOOGLE_SERVICES_JSON`; the EAS FCM V1 service-account credential is not configured, blocking push delivery QA. Web browser notifications require the web app to remain open; closed-browser Web Push and custom browser sound remain unimplemented. See `apps/mobile/BUILD_CHECKLIST.md` and `KNOWN_ISSUES.md`.
+- Mobile Android startup: fresh physical-device logs confirmed the installed binary crashed without its Android Maps key. Source now requires the EAS `GOOGLE_MAPS_ANDROID_API_KEY`; the Firebase config is stored in EAS as the `GOOGLE_SERVICES_JSON` production secret file. The `preview-production` profile creates an internal APK with these production build variables. The EAS FCM V1 service-account credential is still not configured, blocking remote-push QA. Web browser notifications require the web app to remain open; closed-browser Web Push and custom browser sound remain unimplemented. See `apps/mobile/BUILD_CHECKLIST.md` and `KNOWN_ISSUES.md`.
 
 Mobile foundation is in progress. Android export is verified; native-device interaction, remaining mobile parity, signed EAS builds, and store distribution setup remain. Production maintenance also requires migration 029 before the API restart.
 
