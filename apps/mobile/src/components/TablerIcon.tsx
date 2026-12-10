@@ -1,5 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
+const BACK_ARROW = ['M19 12H5', 'm12 19-7-7 7-7'];
+
 const PATHS: Record<string, string[]> = {
   map: ['M9 18l-6 3V6l6-3m0 15l6 3m-6-3V3m6 18l6-3V3l-6 3m0 15V6m0 0L9 3'],
   truck: ['M3 7h11v10H3z', 'M14 10h4l3 3v4h-7z', 'M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4', 'M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4'],
@@ -10,7 +12,7 @@ const PATHS: Record<string, string[]> = {
   'more-vertical': ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'],
   close: ['M18 6 6 18', 'm6 6 12 12'],
   down: ['m6 9 6 6 6-6'],
-  back: ['M19 12H5', 'm12 19-7-7 7-7'],
+  back: BACK_ARROW,
   'track-back': ['M6 5v14', 'm19 5-10 7 10 7V5z'],
   'track-forward': ['M18 5v14', 'm5 5 10 7-10 7V5z'],
   forward: ['m9 18 6-6-6-6', 'M15 12h6'],
@@ -33,7 +35,7 @@ const PATHS: Record<string, string[]> = {
   gauge: ['M12 14l4-4', 'M3.3 13a9 9 0 1 1 17.4 0', 'M12 12h.01'],
   rotate: ['M20 7v5h-5', 'M4 17v-5h5', 'M5.6 9a7 7 0 0 1 11.6-2L20 12', 'M4 12l2.8 5a7 7 0 0 0 11.6-2'],
   'arrow-right': ['M5 12h14', 'm13 6 6 6-6 6'],
-  'arrow-left': ['M19 12H5', 'm12 19-7-7 7-7'],
+  'arrow-left': BACK_ARROW,
   'chevron-left': ['m15 18-6-6 6-6'],
   'chevron-right': ['m9 6 6 6-6 6'],
   'file-download': ['M14 3v4a1 1 0 0 0 1 1h4', 'M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z', 'M12 11v6', 'M9 15l3 3 3-3'],
@@ -87,8 +89,9 @@ const PATHS: Record<string, string[]> = {
 };
 
 export function TablerIcon({ name, size = 22, color = '#111827', strokeWidth = 1.8 }: { name: string; size?: number; color?: string; strokeWidth?: number }) {
+  const iconSize = name === 'back' || name === 'arrow-left' ? 20 : size;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
       {(PATHS[name] ?? []).map((d, index) => <Path key={index} d={d} />)}
       {name === 'search' && <Circle cx="11" cy="11" r="8" opacity={0} />}
       {name === 'vehicles' && <Rect x="3" y="7" width="18" height="11" rx="2" />}

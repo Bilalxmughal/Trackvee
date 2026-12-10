@@ -12,9 +12,10 @@ import { MaintenanceModule } from '../maintenance/maintenance.module.js';
 import { OrgPermissionsModule } from '../org-permissions/org-permissions.module.js';
 import { RolePortalPermissionsModule } from '../role-portal-permissions/role-portal-permissions.module.js';
 import { VehiclesModule } from '../vehicles/vehicles.module.js';
+import { PoisModule } from '../pois/poi.module.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Telemetry]), DevicesModule, AlertsModule, GeofencesModule, DriverBehaviorModule, SpeedZonesModule, MaintenanceModule, OrgPermissionsModule, RolePortalPermissionsModule, VehiclesModule],
+  imports: [TypeOrmModule.forFeature([Telemetry]), DevicesModule, AlertsModule, GeofencesModule, DriverBehaviorModule, SpeedZonesModule, MaintenanceModule, OrgPermissionsModule, RolePortalPermissionsModule, VehiclesModule, PoisModule],
   providers: [TelemetryService],
   controllers: [TelemetryController],
   exports: [TelemetryService],

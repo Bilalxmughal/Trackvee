@@ -34,6 +34,7 @@ export interface AlertRecord {
   schedule?: AlertSchedule | null; notifications?: AlertNotifications;
   createdAt?: string;
 }
+interface SpeedZoneOption { id: string; name: string; speedLimit: number; }
 
 export type AlertItem = AlertRecord;
 
@@ -134,12 +135,13 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
 }
 
 function AlertFormWizard({
-  initial, devices, groups, geofences, onSave, onClose,
+  initial, devices, groups, geofences, speedZones, onSave, onClose,
 }: {
   initial?: AlertRecord | null;
   devices: { imei: string; label: string }[];
   groups: { id: string; name: string; imeis: string[] }[];
   geofences: { id: string; name: string }[];
+  speedZones: SpeedZoneOption[];
   onSave: (r: AlertRecord) => void;
   onClose: () => void;
 }) {
@@ -153,6 +155,7 @@ function AlertFormWizard({
   const [minutes, setMinutes] = useState(initial?.config?.minutes ?? 10);
   const [level, setLevel] = useState(initial?.config?.level ?? 2);
   const [geofenceId, setGeofenceId] = useState(initial?.config?.geofenceId ?? '');
+  const [speedZoneId, setSpeedZoneId] = useState(initial?.config?.speedZoneId ?? '');
   const [geofenceEvent, setGeofenceEvent] = useState<'enter'|'exit'|'both'>(initial?.config?.geofenceEvent ?? 'both');
   const [scoreThreshold, setScoreThreshold] = useState(initial?.config?.scoreThreshold ?? 70);
   const [serviceType, setServiceType] = useState(initial?.config?.serviceType ?? '');
@@ -167,6 +170,16 @@ function AlertFormWizard({
 
   const toggleDay = (d: string) => setSchedule(s => { const days = s.days ?? []; return { ...s, days: days.includes(d) ? days.filter(x => x !== d) : [...days, d] }; });
 
+  const changeNotification = async (key: string, value: boolean) => {
+    if (key === 'webPush' && value) {
+      if (typeof Notification === 'undefined') { setErr('Browser notifications are not supported in this browser.'); return; }
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') { setErr('Allow browser notifications to enable this option.'); return; }
+    }
+    setErr('');
+    setNotif(current => ({ ...current, [key]: value, ...(key === 'webPush' && !value ? { webSound: false } : {}), ...(key === 'appPush' && value ? { appSound: current.appSound ?? true, appSoundId: current.appSoundId ?? 'trackvee' } : {}) }));
+  };
+
   const selectedType = ALERT_TYPE_MAP[type];
 
   const toggleImei = (imei: string) => setSelectedImeis(p => p.includes(imei) ? p.filter(i => i !== imei) : [...p, imei]);
@@ -178,7 +191,7 @@ function AlertFormWizard({
 
   const buildConfig = (): AlertConfig => {
     if (type === 'over_speed') return { speedLimit };
-    if (type === 'speed_zone') return { geofenceId, speedLimit };
+    if (type === 'speed_zone') return { speedZoneId };
     if (type === 'geofence') return { geofenceId, geofenceEvent };
     if (TYPES_WITH_MINUTES.includes(type)) return { minutes };
     if (type === 'low_battery') return { level };
@@ -188,6 +201,8 @@ function AlertFormWizard({
   };
 
   const submit = async () => {
+    if (type === 'geofence' && !geofenceId) { setErr('Select a geofence.'); setStep(2); return; }
+    if (type === 'speed_zone' && !speedZoneId) { setErr('Select a speed zone.'); setStep(2); return; }
     if (type === 'maintenance' && (!serviceType || (serviceType === 'Other' && !customServiceType.trim()))) { setErr('Select a service type and enter its name when choosing Other.'); setStep(2); return; }
     setSaving(true); setErr('');
     const payload = { name: name.trim(), type, config: buildConfig(), vehicleImeis: selectedImeis, active, schedule: scheduled ? schedule : null, notifications: notif };
@@ -384,15 +399,12 @@ function AlertFormWizard({
                 )}
                 {type === 'speed_zone' && (
                   <>
-                    <label style={LBL}>Select Geofence (as Speed Zone)</label>
-                    <select value={geofenceId} onChange={e => setGeofenceId(e.target.value)} style={{ ...inpSt, marginBottom: 10 }}>
-                      <option value="">— Select geofence —</option>
-                      {geofences.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    <label style={LBL}>Select Speed Zone</label>
+                    <select value={speedZoneId} onChange={e => setSpeedZoneId(e.target.value)} style={{ ...inpSt, marginBottom: 8 }}>
+                      <option value="">— Select speed zone —</option>
+                      {speedZones.map(zone => <option key={zone.id} value={zone.id}>{zone.name} · {zone.speedLimit} km/h</option>)}
                     </select>
-                    <label style={LBL}>Speed Limit inside zone (km/h)</label>
-                    <input type="number" min={1} max={300} value={speedLimit} onChange={e => setSpeedLimit(+e.target.value)} style={inpSt}
-                      onFocus={e => e.currentTarget.style.borderColor = '#dc2626'}
-                      onBlur={e => e.currentTarget.style.borderColor = '#e5e7eb'} />
+                    <div style={{ fontSize: 11, color: '#9ca3af' }}>The speed limit saved on the selected zone will be used.</div>
                   </>
                 )}
                 {type === 'low_score' && (
@@ -491,7 +503,7 @@ function AlertFormWizard({
                 <div style={{ border: '1px solid #e5e7eb', borderRadius: 10, overflow: 'hidden' }}>
                   {[
                     { key: 'appPush', label: 'App Push Notification', sub: 'Mobile app alert', iconColor: '#2563eb', bg: '#eff6ff' },
-                    { key: 'webPush', label: 'Web Push Notification', sub: 'Browser alert', iconColor: '#16a34a', bg: '#f0fdf4' },
+                    { key: 'webPush', label: 'Browser Notification', sub: 'While the client portal is open', iconColor: '#16a34a', bg: '#f0fdf4' },
                     { key: 'email', label: 'Email Notification', sub: 'Send to account email', iconColor: '#d97706', bg: '#fffbeb' },
                   ].map((item, idx, arr) => (
                     <div key={item.key}>
@@ -507,7 +519,7 @@ function AlertFormWizard({
                           <div style={{ fontSize: 12.5, fontWeight: 600, color: '#111' }}>{item.label}</div>
                           <div style={{ fontSize: 10.5, color: '#9ca3af' }}>{item.sub}</div>
                         </div>
-                        <Toggle value={!!(notif as Record<string,boolean>)[item.key]} onChange={v => setNotif(n => ({ ...n, [item.key]: v, ...(item.key === 'webPush' && !v ? { webSound: false } : {}), ...(item.key === 'appPush' && v ? { appSound: n.appSound ?? true, appSoundId: n.appSoundId ?? 'trackvee' } : {}) }))}/>
+                        <Toggle value={!!(notif as Record<string,boolean>)[item.key]} onChange={v => { void changeNotification(item.key, v); }}/>
                       </div>
                       {item.key === 'appPush' && notif.appPush && (
                         <div style={{ padding: '7px 12px 9px 50px', borderBottom: '1px solid #f5f5f5', background: '#fafafa' }}>
@@ -519,12 +531,8 @@ function AlertFormWizard({
                         </div>
                       )}
                       {item.key === 'webPush' && notif.webPush && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 12px 8px 50px', borderBottom: '1px solid #f5f5f5', background: '#fafafa' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 11.5, color: '#555' }}>Sound notification</div>
-                            <div style={{ fontSize: 10.5, color: '#9ca3af' }}>Play alert sound</div>
-                          </div>
-                          <Toggle value={!!notif.webSound} onChange={v => setNotif(n => ({ ...n, webSound: v }))}/>
+                        <div style={{ padding: '7px 12px 8px 50px', borderBottom: '1px solid #f5f5f5', background: '#fafafa', fontSize: 10.5, color: '#9ca3af' }}>
+                          Notification sound follows your browser and device settings.
                         </div>
                       )}
                     </div>
@@ -594,6 +602,7 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
   const [devices, setDevices] = useState<{ imei: string; label: string }[]>([]);
   const [groups, setGroups] = useState<{ id: string; name: string; imeis: string[] }[]>([]);
   const [geofences, setGeofences] = useState<{ id: string; name: string }[]>([]);
+  const [speedZones, setSpeedZones] = useState<SpeedZoneOption[]>([]);
 
   useEffect(() => { setAlerts(initialAlerts); }, [initialAlerts]);
   useEffect(() => { setLoading(initialLoading); }, [initialLoading]);
@@ -603,6 +612,7 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
       .then(r => setDevices(r.data.map(d => ({ imei: d.imei, label: d.vehicle?.licensePlate || `#${d.vehicle?.displayId ?? d.displayId}` }))))
       .catch(() => {});
     api.get<{ id: string; name: string }[]>('/geofences').then(r => setGeofences(r.data)).catch(() => {});
+    api.get<SpeedZoneOption[]>('/speed-zones').then(r => setSpeedZones(r.data)).catch(() => {});
     // Load vehicle groups
     const stored = localStorage.getItem('yotrack_map_groups_v1');
     if (stored) {
@@ -722,6 +732,7 @@ export default function AlertsPanel({ alerts: initialAlerts, loading: initialLoa
           devices={devices}
           groups={groups}
           geofences={geofences}
+          speedZones={speedZones}
           onSave={onSave}
           onClose={() => { setFormOpen(false); setEditing(null); }}
         />

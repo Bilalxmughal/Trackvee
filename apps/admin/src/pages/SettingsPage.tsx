@@ -17,6 +17,7 @@ import NotificationSoundsPage from './NotificationSoundsPage';
 import WebsiteSettingsPanel from './WebsiteSettingsPanel';
 import AppSettingsPanel from './AppSettingsPanel';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
+import { readAdminAlertNotifications, writeAdminAlertNotifications } from '../utils/admin-alert-notifications';
 
 interface City { id: string; displayId: number; name: string; province: string | null; isActive: boolean; createdAt: string; }
 
@@ -53,6 +54,36 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<City | null>(null);
   const [deletingId, setDeletingId] = useState(false);
+  const [adminBrowserAlerts, setAdminBrowserAlerts] = useState(() => readAdminAlertNotifications(user?.id));
+  const [confirmAdminBrowserAlerts, setConfirmAdminBrowserAlerts] = useState(false);
+  const [browserAlertsError, setBrowserAlertsError] = useState('');
+
+  useEffect(() => setAdminBrowserAlerts(readAdminAlertNotifications(user?.id)), [user?.id]);
+
+  const enableAdminBrowserAlerts = async () => {
+    setBrowserAlertsError('');
+    if (typeof Notification === 'undefined') {
+      setBrowserAlertsError('This browser does not support notifications.');
+      setConfirmAdminBrowserAlerts(false);
+      return;
+    }
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (permission !== 'granted') {
+      setBrowserAlertsError('Browser notification permission was not granted. The setting remains off.');
+      setConfirmAdminBrowserAlerts(false);
+      return;
+    }
+    if (!user?.id) return;
+    writeAdminAlertNotifications(user.id, true);
+    setAdminBrowserAlerts(true);
+    setConfirmAdminBrowserAlerts(false);
+  };
+
+  const disableAdminBrowserAlerts = () => {
+    if (!user?.id) return;
+    writeAdminAlertNotifications(user.id, false);
+    setAdminBrowserAlerts(false);
+  };
 
   const load = () => api.get<City[]>('/cities').then(r => setCities(r.data)).catch(() => {}).finally(() => setLoading(false));
   useEffect(() => {
@@ -145,7 +176,21 @@ export default function SettingsPage() {
 
         {/* Right panel */}
         <div style={{ flex: 1, overflowY: 'auto' }}>
-          {activeTab === 'notifications' && canViewSounds && <NotificationSoundsPage embedded />}
+          {activeTab === 'notifications' && canViewSounds && <>
+            <div style={{ margin: '20px 24px 0', padding: 16, border: `1px solid ${dark ? '#2a2a2a' : '#e5e7eb'}`, borderRadius: 8, background: dark ? '#1a1a1a' : '#fff', maxWidth: 1052 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>Client Alert Notifications</div>
+                  <div style={{ marginTop: 4, color: 'var(--text2)', fontSize: 12, lineHeight: 1.5 }}>When enabled, show browser popups for client alerts that have browser notifications enabled. This preference is saved for your account on this browser.</div>
+                  {browserAlertsError && <div role="alert" style={{ marginTop: 7, color: '#dc2626', fontSize: 11.5 }}>{browserAlertsError}</div>}
+                </div>
+                <button type="button" role="switch" aria-checked={adminBrowserAlerts} onClick={() => adminBrowserAlerts ? disableAdminBrowserAlerts() : setConfirmAdminBrowserAlerts(true)} style={{ flexShrink: 0, width: 98, height: 34, border: 0, borderRadius: 18, background: adminBrowserAlerts ? '#dc2626' : (dark ? '#3a3a3a' : '#d1d5db'), color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                  {adminBrowserAlerts ? 'On' : 'Off'}
+                </button>
+              </div>
+            </div>
+            <NotificationSoundsPage embedded />
+          </>}
           {activeTab === 'website' && canViewWebsite && <WebsiteSettingsPanel />}
           {activeTab === 'app-launch' && canViewApp && <AppSettingsPanel />}
           {activeTab === 'cities' && (
@@ -205,6 +250,16 @@ export default function SettingsPage() {
           </FormField>
           <FormActions onClose={closeModal} loading={saving} submitLabel={editing ? 'Update' : 'Create'} />
         </form>
+      </Modal>
+
+      <Modal open={confirmAdminBrowserAlerts} title="Enable Client Alert Notifications" onClose={() => setConfirmAdminBrowserAlerts(false)} width={440}>
+        <p style={{ margin: '0 0 20px', color: 'var(--text2)', fontSize: 13, lineHeight: 1.6 }}>
+          You will receive browser popups for client alerts with browser notifications enabled. These alerts may include repeated events from active client vehicles. You can turn notifications off here at any time.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" onClick={() => setConfirmAdminBrowserAlerts(false)} style={{ padding: '7px 14px', border: '1px solid var(--input-border)', borderRadius: 7, background: 'var(--input-bg)', color: 'var(--text2)', fontSize: 12, cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={() => void enableAdminBrowserAlerts()} style={{ padding: '7px 14px', border: 0, borderRadius: 7, background: '#dc2626', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Turn On Notifications</button>
+        </div>
       </Modal>
 
       <ConfirmDialog open={!!deleting} title="Delete City"

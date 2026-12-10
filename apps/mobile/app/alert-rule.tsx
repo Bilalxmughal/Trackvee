@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import api from '../src/lib/api';
-import { FleetAlertForm, type AlertVehicle, type AlertVehicleGroup, type AlertZone, type FleetAlertRule } from '../src/components/FleetAlertForm';
+import { FleetAlertForm, type AlertVehicle, type AlertVehicleGroup, type AlertZone, type AlertSpeedZone, type FleetAlertRule } from '../src/components/FleetAlertForm';
 import { TablerIcon } from '../src/components/TablerIcon';
 import { useAuth } from '../src/auth/AuthProvider';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
@@ -12,7 +12,7 @@ import type { AppTheme } from '../src/theme';
 
 interface Device { imei: string; vehicle: { id: string; name: string; licensePlate: string | null; make?: string | null; model?: string | null } | null; }
 interface OrgPerm { vehicleIds?: string[] | null; }
-interface FormData { initial: FleetAlertRule | null; vehicles: AlertVehicle[]; groups: AlertVehicleGroup[]; geofences: AlertZone[]; allowFleetWide: boolean; }
+interface FormData { initial: FleetAlertRule | null; vehicles: AlertVehicle[]; groups: AlertVehicleGroup[]; geofences: AlertZone[]; speedZones: AlertSpeedZone[]; allowFleetWide: boolean; }
 
 export default function AlertRuleScreen() {
   const params = useLocalSearchParams<{ ruleId?: string | string[] }>();
@@ -35,11 +35,12 @@ export default function AlertRuleScreen() {
     setError('');
     void (async () => {
       try {
-        const [ruleResult, deviceResult, groupResult, geofenceResult, permissionResult] = await Promise.all([
+        const [ruleResult, deviceResult, groupResult, geofenceResult, speedZoneResult, permissionResult] = await Promise.all([
           ruleId ? api.get<FleetAlertRule[]>('/alerts') : Promise.resolve({ data: [] as FleetAlertRule[] }),
           api.get<Device[]>('/devices').catch(() => ({ data: [] as Device[] })),
           api.get<AlertVehicleGroup[]>('/vehicle-groups').catch(() => ({ data: [] as AlertVehicleGroup[] })),
           api.get<AlertZone[]>('/geofences').catch(() => ({ data: [] as AlertZone[] })),
+          api.get<AlertSpeedZone[]>('/speed-zones').catch(() => ({ data: [] as AlertSpeedZone[] })),
           user && !['client_owner', 'client_super_admin'].includes(user.role)
             ? api.get<OrgPerm | null>(`/org-permissions/${user.id}`).then(result => ({ data: result.data, failed: false })).catch(() => ({ data: null, failed: true }))
             : Promise.resolve({ data: null, failed: false }),
@@ -58,7 +59,7 @@ export default function AlertRuleScreen() {
         const orgPerm = permissionResult.data;
         const allowFleetWide = ['client_owner', 'client_super_admin'].includes(user?.role ?? '')
           || (!permissionResult.failed && orgPerm?.vehicleIds == null);
-        if (active) setFormData({ initial, vehicles, groups: groupResult.data ?? [], geofences: geofenceResult.data ?? [], allowFleetWide });
+        if (active) setFormData({ initial, vehicles, groups: groupResult.data ?? [], geofences: geofenceResult.data ?? [], speedZones: speedZoneResult.data ?? [], allowFleetWide });
       } catch {
         if (active) setError('Alert form could not be loaded. Check your connection and try again.');
       } finally {
@@ -82,6 +83,7 @@ export default function AlertRuleScreen() {
     vehicles={formData.vehicles}
     groups={formData.groups}
     geofences={formData.geofences}
+    speedZones={formData.speedZones}
     allowFleetWide={formData.allowFleetWide}
     onClose={() => router.back()}
     onSaved={() => router.back()}

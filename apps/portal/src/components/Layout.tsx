@@ -6,6 +6,12 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
+import api from '../api/client';
+
+interface AlertBrowserNotification {
+  id: string; triggeredAt: string; alertName: string; alertType: string;
+  vehiclePlate: string | null; imei: string; webPush: boolean;
+}
 
 function PanelButton({
   label, icon: Icon, panelKey, badge,
@@ -76,6 +82,9 @@ function NavButton({ label, icon: Icon, to, active }: { label: string; icon: Rea
 export default function Layout() {
   const { user, logout } = useAuth();
   const { canDo } = usePortalPerms();
+  const { openPanel, activePanel } = usePortalPanel();
+  const activePanelRef = useRef(activePanel);
+  activePanelRef.current = activePanel;
   const navigate = useNavigate();
   const location = useLocation();
   const [profileOpen, setProfileOpen] = useState(false);
@@ -89,6 +98,47 @@ export default function Layout() {
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, [profileOpen]);
+
+  useEffect(() => {
+    if (!user || !canDo('alerts', 'view') || typeof Notification === 'undefined') return;
+    let initialized = false;
+    let cursor = 0;
+    const seen = new Set<string>();
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const { data } = await api.get<AlertBrowserNotification[]>('/alerts/logs?limit=500');
+        if (stopped) return;
+        const rows = [...data].sort((a, b) => new Date(a.triggeredAt).getTime() - new Date(b.triggeredAt).getTime());
+        if (!initialized) {
+          initialized = true;
+          cursor = rows.length ? Math.max(...rows.map(row => new Date(row.triggeredAt).getTime())) : Date.now();
+          return;
+        }
+        for (const row of rows) {
+          const at = new Date(row.triggeredAt).getTime();
+          if (at < cursor || seen.has(row.id)) continue;
+          seen.add(row.id);
+          if (!row.webPush || Notification.permission !== 'granted') continue;
+          const notice = new Notification(row.alertName, {
+            body: `${row.vehiclePlate || row.imei} · ${row.alertType.replaceAll('_', ' ')}`,
+            tag: row.id,
+          });
+          notice.onclick = () => {
+            window.focus();
+            if (activePanelRef.current !== 'alerts') openPanel('alerts');
+            navigate('/map');
+            notice.close();
+          };
+        }
+        cursor = Math.max(cursor, ...rows.map(row => new Date(row.triggeredAt).getTime()));
+        if (seen.size > 1000) seen.clear();
+      } catch { /* The API enforces alert and vehicle access. Retry on the next poll. */ }
+    };
+    void poll();
+    const timer = window.setInterval(() => { void poll(); }, 15_000);
+    return () => { stopped = true; window.clearInterval(timer); };
+  }, [user?.id, canDo, openPanel, navigate]);
 
   const handleLogout = () => { logout(); navigate('/login', { replace: true }); };
 

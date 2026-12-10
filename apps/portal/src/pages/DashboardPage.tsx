@@ -11,7 +11,7 @@ import { usePortalPerms } from '../contexts/PortalPermsContext';
 import { fmtDate } from '../lib/date';
 
 interface LivePoint {
-  imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string;
+  imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string; vehicleStatus?: 'moving' | 'idle' | 'parked' | 'offline';
 }
 interface DeviceHealth {
   deviceId: string; connection: 'online' | 'delayed' | 'offline' | 'never_seen';
@@ -33,6 +33,7 @@ interface ExpiringDevice {
 }
 
 function vehicleStatus(pt: LivePoint): 'moving' | 'idle' | 'parked' | 'offline' {
+  if (pt.vehicleStatus) return pt.vehicleStatus;
   const age = (Date.now() - new Date(pt.timestamp).getTime()) / 60000;
   if (age > 10) return 'offline';
   if (pt.speedKmh >= 5) return 'moving';

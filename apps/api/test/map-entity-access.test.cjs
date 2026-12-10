@@ -30,6 +30,12 @@ test('geofence list is scoped to the authenticated organization', async () => {
   assert.deepEqual((await service.findAll(client)).map(row => row.id), ['g-a']);
 });
 
+test('internal geofence evaluator lookup returns only the requested organization', async () => {
+  const repo = mockRepository([{ id: 'g-a', orgId: 'org-a' }, { id: 'g-b', orgId: 'org-b' }]);
+  const service = new GeofencesService(repo, dependencies().orgPermissions, dependencies().rolePermissions);
+  assert.deepEqual((await service.findAllForOrg('org-a')).map(row => row.id), ['g-a']);
+});
+
 test('client geofence creation requires Add permission and derives org from auth', async () => {
   const repo = mockRepository();
   const denied = new GeofencesService(repo, dependencies().orgPermissions, dependencies().rolePermissions);

@@ -25,6 +25,7 @@
 - Reuse the existing NestJS API, refresh-token flow, client roles, tenant isolation, and portal permission keys.
 - Mobile is a client-facing product; internal admin users must not authenticate into it.
 - Keep the login back control pinned in the top safe area, and distinguish network/server failures from invalid credentials without revealing which portal a rejected account belongs to.
+- Use one native-stack `slide_from_right` transition for pushed pages across the app; pop/back uses the matching reverse motion. Preserve interactive swipe-back on eligible screens. Keep tab switching and modal animations independently configured.
 - All tab headers must sit below the iOS status bar; map overlays apply safe-area insets exactly once, and the bottom tab bar height/padding must include the device bottom inset so labels stay visible. Keep map zoom-in as a standalone red plus and use modest 9–10px control corners.
 
 ## Visual direction
@@ -97,6 +98,7 @@ The exact visible navigation items are permission-controlled. Map remains the pr
 - History-point timestamps are displayed in `Asia/Karachi` (PKT). Address lookup uses native device reverse geocoding on tap; Android requests foreground location permission for this platform API. Do not use the public Nominatim endpoint for tracker-app reverse geocoding.
 - Use Street/OpenStreetMap, Satellite and Hybrid on iOS; native Terrain is available only on Android with a supported map provider. Map-style changes preserve the active map view.
 - Respect safe areas, platform back behavior, keyboard handling and accessibility labels.
+- Render every navigation back control with the shared left-facing `back`/`arrow-left` Tabler path at 20px. Keep calendar chevrons and media rewind/previous controls distinct; do not use them as page-back icons.
 - Do not silently broaden portal permissions on mobile.
 
 ## Data and behavior parity

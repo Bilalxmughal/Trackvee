@@ -133,12 +133,12 @@ function NavigationRoot() {
       {launchConfig && !launchDone && (
         <LaunchScreen imageUrl={launchConfig.imageUrl} duration={launchConfig.duration} onDone={() => setLaunchDone(true)} />
       )}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.surface }, animation: 'fade' }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.surface }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="alert-rule" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="users" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="alert-rule" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="users" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
         <Stack.Screen name="vehicle/[imei]" />
         <Stack.Screen name="vehicle/[imei]/history" />
         <Stack.Screen name="vehicle/[imei]/replay" />
@@ -146,13 +146,13 @@ function NavigationRoot() {
         <Stack.Screen name="notification/[logId]" />
         <Stack.Screen name="notifications/index" />
         <Stack.Screen name="notifications/[id]" />
-        <Stack.Screen name="support" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="device-health" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="settings" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="behavior" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="geofences" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="pois" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
-        <Stack.Screen name="scan" options={{ animation: 'default', animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="support" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="device-health" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="settings" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="behavior" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="geofences" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="pois" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
+        <Stack.Screen name="scan" options={{ animationMatchesGesture: true, gestureEnabled: true, fullScreenGestureEnabled: true }} />
       </Stack>
     </>
   );

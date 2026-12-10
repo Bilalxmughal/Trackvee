@@ -8,7 +8,14 @@ export interface VehicleMotionSample {
   ignition: boolean | null;
 }
 
+export interface VehicleConnectionState {
+  ignitionOffAt?: Date | string | null;
+  lastIgnition?: boolean | null;
+  lastSeenAt?: Date | string | null;
+}
+
 const OFFLINE_AFTER_MS = 10 * 60_000;
+export const IGNITION_OFFLINE_AFTER_MS = 2 * 60_000;
 const MOVING_ENTER_KMH = 5;
 const MOVING_HOLD_KMH = 2;
 const MOVING_HOLD_MS = 3 * 60_000;
@@ -23,11 +30,20 @@ function distanceMeters(a: VehicleMotionSample, b: VehicleMotionSample): number 
 
 /** Samples are newest-first. Hold the Moving state through low-speed deceleration;
  * two consecutive low-speed fixes confirm that the vehicle has stopped. */
-export function resolveVehicleLiveStatus(samples: VehicleMotionSample[], now = Date.now()): VehicleLiveStatus {
+export function resolveVehicleLiveStatus(samples: VehicleMotionSample[], now = Date.now(), connection: VehicleConnectionState = {}): VehicleLiveStatus {
+  const ignitionOffMs = connection.ignitionOffAt == null ? NaN : new Date(connection.ignitionOffAt).getTime();
+  const ignitionOffAge = Number.isFinite(ignitionOffMs) ? now - ignitionOffMs : null;
+  if (ignitionOffAge !== null && ignitionOffAge >= IGNITION_OFFLINE_AFTER_MS) return 'offline';
+  if (ignitionOffAge !== null && ignitionOffAge >= 0) return 'parked';
+
   const latest = samples[0];
-  if (!latest) return 'offline';
-  const latestMs = new Date(latest.timestamp).getTime();
-  if (!Number.isFinite(latestMs) || now - latestMs > OFFLINE_AFTER_MS) return 'offline';
+  const latestMs = latest ? new Date(latest.timestamp).getTime() : NaN;
+  const gpsAge = Number.isFinite(latestMs) ? now - latestMs : Infinity;
+  if (gpsAge > OFFLINE_AFTER_MS || !latest) {
+    const lastSeenMs = connection.lastSeenAt == null ? NaN : new Date(connection.lastSeenAt).getTime();
+    const connectionFresh = Number.isFinite(lastSeenMs) && now - lastSeenMs <= 2 * 60_000;
+    return connectionFresh && connection.lastIgnition === true ? 'idle' : 'offline';
+  }
   if (latest.speedKmh >= MOVING_ENTER_KMH) return 'moving';
 
   const previous = samples[1];

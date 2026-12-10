@@ -144,6 +144,7 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
   const [scheduled, setScheduled] = useState(!!init?.schedule);
   const [schedule, setSchedule] = useState<AlertSchedule>(init?.schedule ?? { days: [] });
   const [notif, setNotif] = useState<AlertNotifications>(init?.notifications ?? {});
+  const [notificationError, setNotificationError] = useState('');
 
   const dark_bg = dark ? '#111' : '#f9fafb';
   const border = `1px solid ${dark ? '#333' : '#e5e7eb'}`;
@@ -162,12 +163,24 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
     setSelectedImeis(prev => { const n = new Set(prev); available.forEach(i => allSel ? n.delete(i) : n.add(i)); return n; });
   };
 
+  const changeNotification = async (key: string, value: boolean) => {
+    if (key === 'webPush' && value) {
+      if (typeof Notification === 'undefined') { setNotificationError('Browser notifications are not supported in this browser.'); return; }
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+      if (permission !== 'granted') { setNotificationError('Allow browser notifications to enable this option.'); return; }
+    }
+    setNotificationError('');
+    setNotif(current => ({ ...current, [key]: value, ...(key === 'webPush' && !value ? { webSound: false } : {}), ...(key === 'appPush' && value ? { appSound: current.appSound ?? true, appSoundId: current.appSoundId ?? 'trackvee' } : {}) }));
+  };
+
   const groupedImeis = new Set(groups.flatMap(g => g.imeis ?? []));
   const ungrouped = vehicles.filter(v => !groupedImeis.has(v.imei) && matchesSearch(v));
   const toggleDay = (d: string) => setSchedule(s => { const days = s.days ?? []; return { ...s, days: days.includes(d) ? days.filter(x => x !== d) : [...days, d] }; });
 
   const handleSave = () => {
     if (!name.trim()) return;
+    if (type === 'geofence' && !config.geofenceId) return;
+    if (type === 'speed_zone' && !config.speedZoneId) return;
     if (type === 'maintenance' && (!config.serviceType?.trim() || (config.serviceType === 'Other' && !config.customServiceType?.trim()))) return;
     onSave({ ...init, name: name.trim(), active, type, config, vehicleImeis: [...selectedImeis], schedule: scheduled ? schedule : null, notifications: notif });
   };
@@ -221,13 +234,12 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
         </div>;
       case 'speed_zone':
         return <>
-          <span style={lbl}>Select Geofence (as Speed Zone)</span>
-          <select value={config.geofenceId ?? ''} onChange={e => setConfig(c => ({ ...c, geofenceId: e.target.value }))} style={{ ...inp, marginBottom: 12 }}>
-            <option value="">— Select geofence —</option>
-            {geofences.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+          <span style={lbl}>Select Speed Zone</span>
+          <select value={config.speedZoneId ?? ''} onChange={e => setConfig(c => ({ ...c, speedZoneId: e.target.value }))} style={{ ...inp, marginBottom: 8 }}>
+            <option value="">— Select speed zone —</option>
+            {speedZones.map(zone => <option key={zone.id} value={zone.id}>{zone.name} · {zone.speedLimit} km/h</option>)}
           </select>
-          <span style={lbl}>Speed Limit inside zone (km/h)</span>
-          <input type="number" min={1} max={300} value={config.speedLimit ?? 60} onChange={e => setConfig(c => ({ ...c, speedLimit: +e.target.value }))} style={inp} placeholder="e.g. 60"/>
+          <span style={{ fontSize: 11, color: dark ? '#777' : '#9ca3af' }}>The speed limit saved on the selected zone will be used.</span>
         </>;
       case 'maintenance':
         return <>
@@ -501,7 +513,7 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
                 <div style={{ border, borderRadius: 10, overflow: 'hidden' }}>
                   {[
                     { key: 'appPush', label: 'App Push Notification', sub: 'Mobile app alert', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2.2" strokeLinecap="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>, bg: dark ? '#1a1a2e' : '#eff6ff' },
-                    { key: 'webPush', label: 'Web Push Notification', sub: 'Browser alert', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>, bg: dark ? '#1a2a1a' : '#f0fdf4' },
+                    { key: 'webPush', label: 'Browser Notification', sub: 'While the admin portal is open', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.2" strokeLinecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>, bg: dark ? '#1a2a1a' : '#f0fdf4' },
                     { key: 'email', label: 'Email Notification', sub: 'Send to account email', icon: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#d97706" strokeWidth="2.2" strokeLinecap="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>, bg: dark ? '#1e1a10' : '#fffbeb' },
                   ].map((item, idx, arr) => (
                     <div key={item.key}>
@@ -511,7 +523,7 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
                           <div style={{ fontSize: 12.5, fontWeight: 600, color: dark ? '#e5e5e5' : '#111' }}>{item.label}</div>
                           <div style={{ fontSize: 10.5, color: dark ? '#555' : '#9ca3af' }}>{item.sub}</div>
                         </div>
-                        <Toggle value={!!(notif as Record<string, boolean>)[item.key]} onChange={v => setNotif(n => ({ ...n, [item.key]: v, ...(item.key === 'webPush' && !v ? { webSound: false } : {}), ...(item.key === 'appPush' && v ? { appSound: n.appSound ?? true, appSoundId: n.appSoundId ?? 'trackvee' } : {}) }))}/>
+                        <Toggle value={!!(notif as Record<string, boolean>)[item.key]} onChange={v => { void changeNotification(item.key, v); }}/>
                       </div>
                       {item.key === 'appPush' && notif.appPush && (
                         <div style={{ padding: '8px 14px 10px 54px', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f5f5f5'}`, background: dark ? '#0d0d0d' : '#fafafa' }}>
@@ -524,14 +536,11 @@ function AlertFormModal({ alert: init, vehicles, geofences, speedZones, dark, on
                       )}
                       {/* Web sound sub-option */}
                       {item.key === 'webPush' && notif.webPush && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 14px 10px 54px', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f5f5f5'}`, background: dark ? '#0d0d0d' : '#fafafa' }}>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 11.5, color: dark ? '#aaa' : '#555' }}>Sound notification</div>
-                            <div style={{ fontSize: 10.5, color: dark ? '#555' : '#9ca3af' }}>Play alert sound</div>
-                          </div>
-                          <Toggle value={!!notif.webSound} onChange={v => setNotif(n => ({ ...n, webSound: v }))}/>
+                        <div style={{ padding: '8px 14px 10px 54px', borderBottom: `1px solid ${dark ? '#1e1e1e' : '#f5f5f5'}`, background: dark ? '#0d0d0d' : '#fafafa', color: dark ? '#777' : '#9ca3af', fontSize: 10.5 }}>
+                          Notification sound follows your browser and device settings.
                         </div>
                       )}
+                      {item.key === 'webPush' && notificationError && <div style={{ padding: '0 14px 8px 54px', color: '#dc2626', fontSize: 11 }}>{notificationError}</div>}
                     </div>
                   ))}
                 </div>

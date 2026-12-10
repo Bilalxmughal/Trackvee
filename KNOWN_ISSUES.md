@@ -98,6 +98,8 @@ Every new client-facing page/feature must be configured for both B2B and B2C rol
 
 **Rule:** Use the API's shared `vehicleStatus` from recent valid GPS fixes. Keep the 5 km/h movement entry threshold, confirm stopped state with consecutive low-speed fixes, and only calculate stop duration from a fresh confirmed stationary run. Keep status and stop-duration regression checks aligned across API, admin, portal, and mobile.
 
+Ignition-off map status uses the first off-heartbeat timestamp: keep the vehicle Parked for two minutes, then Offline. Do not reset the timestamp for repeated off heartbeats; clear it on ignition on. This map status must not alter Device Health packet-connectivity status.
+
 ---
 
 ## KI-008 — Mobile marker tap returned to Map
@@ -419,9 +421,15 @@ For SDK 57, offline tile-cache calls using cacheDirectory and legacy filesystem 
 
 **Area:** API / Admin / Client portal / Web notifications
 
-**Problem:** Alert forms persist `webPush` and `webSound`, but the API currently sends mobile push only; web subscriptions, service-worker delivery, and browser sound are not implemented. A saved toggle therefore does not notify the web client.
+**Problem:** Browser alert notifications are polled while the authenticated client portal is open. Admin browser alerts are off by default and are individually opt-in from Settings; the preference is stored per admin user in that browser. Closed-browser/background Web Push subscriptions, service-worker delivery, and custom browser sound are not implemented.
 
-**Rule:** Keep web delivery explicitly marked as unavailable until subscription registration, tenant-scoped delivery, service-worker handling, and permission-aware browser sound are implemented and verified. Do not treat mobile Expo push credentials as web-push configuration.
+**Rule:** Keep client portal notifications permission-gated and tenant/vehicle-scoped. Keep admin notifications disabled unless that admin explicitly enables them, and preserve that preference through refresh and logout/login on the same browser. Derive events only from authenticated alert logs and honor each rule's browser-notification setting. Describe foreground polling as available only while the web app is open. Do not claim closed-browser Web Push or custom browser sound until subscription registration, service-worker delivery, and provider configuration are implemented and verified. Do not treat mobile Expo credentials as web-push configuration.
+
+## KI-050 — Alert triggers must honor their configured conditions
+
+**Problem:** Alert types can silently stop working or trigger too early if evaluator branches, duration thresholds, zone lookups, or schedules drift from the rule form.
+
+**Rule:** Evaluate Offline on a bounded timer using the assigned device's organization and last-seen time; log once per outage. Apply configured durations to Idle, No GPS, and Over Parking, resetting after a condition break or long telemetry gap. Load geofences, POIs, and speed zones through organization-scoped internal lookup methods. Require exact rule/device organization matches, check schedules for both packet-driven and background alerts, and keep browser notification polling behind the authenticated scoped alert-log API. Cover these cases with focused regression tests before changing the alert engine.
 
 ## KI-034 — Airline scanner sessions must stay scoped
 
@@ -540,3 +548,23 @@ The Oracle deployment workflow restores only the legacy tracked `.next` path bef
 **Problem:** Admin and portal lint scripts invoke ESLint without the executable or a repository lint config. Web `next lint` opens an interactive setup prompt, while the mobile `expo lint` command does not complete non-interactively. `pnpm -r lint` therefore cannot act as a CI quality gate.
 
 **Rule:** Add and pin a deliberate shared ESLint configuration and non-interactive scripts for all workspaces before requiring lint in CI. Do not treat a passing TypeScript build as a successful lint run.
+
+## KI-051 — Keep mobile back icons visually consistent
+
+**Status:** Resolved; regression rule retained
+
+**Area:** Mobile navigation
+
+**Cause:** Back controls used separate `back` and `arrow-left` definitions and different rendered sizes, so the same navigation action looked inconsistent between screens.
+
+**Rule:** Keep both names aliased to the shared left-facing arrow path and render them at 20px across the mobile app. Keep calendar chevrons and media transport controls separate.
+
+## KI-052 — Keep mobile page transitions consistent
+
+**Status:** Resolved; regression rule retained
+
+**Area:** Mobile navigation
+
+**Cause:** The root stack used a fade transition while several routes overrode it with the platform default, producing different page-open and back motion.
+
+**Rule:** Use the shared native-stack `slide_from_right` animation for pushed pages, with the matching reverse pop and interactive back gestures. Do not apply page-stack motion to tab switching or modal transitions.

@@ -53,3 +53,13 @@ test('cross-tenant and unrelated vehicle edits are rejected', async () => {
   await assert.rejects(() => service.updateForVehicle(user, 'foreign', 'a', { name: 'X', type: 'idle' }));
   await assert.rejects(() => service.updateForVehicle(user, 'local', 'a', { name: 'X', type: 'idle' }));
 });
+
+test('telemetry alert lookup excludes cross-tenant and unscoped global rules', async () => {
+  const { service } = harness([
+    rule('local', ['a'], 'org-1'),
+    rule('foreign', ['a'], 'org-2'),
+    rule('global', ['a'], null),
+  ]);
+  assert.deepEqual((await service.findActiveForImei('a', 'org-1')).map(item => item.id), ['local']);
+  assert.deepEqual((await service.findActiveForImei('a', null)).map(item => item.id), ['global']);
+});

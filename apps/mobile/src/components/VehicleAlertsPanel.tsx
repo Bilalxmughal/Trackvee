@@ -10,6 +10,7 @@ import { AlertSoundSettings, MobileAlertSoundId } from './AlertSoundSettings';
 
 type Rule = { id: string; name: string; type: string; active: boolean; config: Record<string, string | number>; schedule?: Record<string, unknown> | null; notifications?: { appPush?: boolean; appSound?: boolean; appSoundId?: MobileAlertSoundId; webPush?: boolean; webSound?: boolean; email?: boolean }; vehicleImeis: string[]; excludedVehicleImeis?: string[] };
 type Zone = { id: string; name: string };
+type SpeedZone = Zone & { speedLimit: number };
 type Filter = 'all' | 'active' | 'inactive';
 const TYPES = ['over_speed', 'idle', 'ignition_on', 'ignition_off', 'power_cut', 'low_battery', 'no_gps', 'offline', 'tow', 'over_parking', 'geofence', 'poi', 'low_score', 'speed_zone', 'maintenance'] as const;
 const SERVICE_TYPES = ['Engine Oil', 'Tuning', 'Oil Filter', 'Air Filter', 'AC Filter', 'Fuel Filter', 'Brake Pads', 'Brake Fluid', 'Coolant', 'Transmission Oil', 'Battery', 'Tyre Rotation', 'General Inspection', 'Other'];
@@ -21,6 +22,7 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
   const { canDo } = usePortalPermissions();
   const [rules, setRules] = useState<Rule[]>([]);
   const [geofences, setGeofences] = useState<Zone[]>([]);
+  const [speedZones, setSpeedZones] = useState<SpeedZone[]>([]);
   const [pois, setPois] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -48,10 +50,11 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
       const alerts = await api.get<Rule[]>(`/alerts/vehicle/${imei}`);
       if (id !== requestId.current) return;
       setRules(alerts.data ?? []);
-      const [gf, poi] = await Promise.allSettled([api.get<Zone[]>('/geofences'), api.get<Zone[]>('/pois')]);
+      const [gf, poi, sz] = await Promise.allSettled([api.get<Zone[]>('/geofences'), api.get<Zone[]>('/pois'), api.get<SpeedZone[]>('/speed-zones')]);
       if (id !== requestId.current) return;
       setGeofences(gf.status === 'fulfilled' ? gf.value.data ?? [] : []);
       setPois(poi.status === 'fulfilled' ? poi.value.data ?? [] : []);
+      setSpeedZones(sz.status === 'fulfilled' ? sz.value.data ?? [] : []);
     } catch { if (id === requestId.current) setError('Vehicle alerts could not be loaded. Try again.'); }
     finally { if (id === requestId.current) setLoading(false); }
   }, [imei, visible]);
@@ -69,9 +72,9 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
   const save = async () => {
     if (!name.trim()) { setError('Enter an alert name.'); return; }
     if (!canDo('alerts', editing ? 'edit' : 'add')) return;
-    const requiredNumber = type === 'over_speed' || type === 'speed_zone' ? 'speedLimit' : ['idle', 'no_gps', 'offline', 'over_parking'].includes(type) ? 'minutes' : type === 'low_battery' ? 'level' : type === 'low_score' ? 'scoreThreshold' : null;
+    const requiredNumber = type === 'over_speed' ? 'speedLimit' : ['idle', 'no_gps', 'offline', 'over_parking'].includes(type) ? 'minutes' : type === 'low_battery' ? 'level' : type === 'low_score' ? 'scoreThreshold' : null;
     if (requiredNumber && !(Number(config[requiredNumber]) > 0)) { setError(`Enter a valid ${label(requiredNumber).toLowerCase()}.`); return; }
-    const requiredZone = type === 'geofence' || type === 'speed_zone' ? 'geofenceId' : type === 'poi' ? 'poiId' : null;
+    const requiredZone = type === 'geofence' ? 'geofenceId' : type === 'speed_zone' ? 'speedZoneId' : type === 'poi' ? 'poiId' : null;
     if (requiredZone && !config[requiredZone]) { setError('Select a zone.'); return; }
     if (type === 'maintenance' && (!config.serviceType || (config.serviceType === 'Other' && !String(config.customServiceType ?? '').trim()))) { setError('Select a service type and enter its name when choosing Other.'); return; }
     setSaving(true); setError('');
@@ -92,9 +95,9 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
     finally { setSaving(false); }
   };
 
-  const numericField = type === 'over_speed' || type === 'speed_zone' ? 'speedLimit' : ['idle', 'no_gps', 'offline', 'over_parking'].includes(type) ? 'minutes' : type === 'low_battery' ? 'level' : type === 'low_score' ? 'scoreThreshold' : null;
-  const zoneField = type === 'geofence' || type === 'speed_zone' ? 'geofenceId' : type === 'poi' ? 'poiId' : null;
-  const zoneItems = zoneField === 'poiId' ? pois : geofences;
+  const numericField = type === 'over_speed' ? 'speedLimit' : ['idle', 'no_gps', 'offline', 'over_parking'].includes(type) ? 'minutes' : type === 'low_battery' ? 'level' : type === 'low_score' ? 'scoreThreshold' : null;
+  const zoneField = type === 'geofence' ? 'geofenceId' : type === 'speed_zone' ? 'speedZoneId' : type === 'poi' ? 'poiId' : null;
+  const zoneItems = zoneField === 'poiId' ? pois : zoneField === 'speedZoneId' ? speedZones : geofences;
 
   const visibleRules = useMemo(() => {
     return rules.filter(rule =>
@@ -193,9 +196,9 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
       <TextInput value={String(config[numericField] ?? '')} onChangeText={text => setConfig(prev => ({ ...prev, [numericField]: Number(text) || 0 }))} keyboardType="numeric" style={s.input} accessibilityLabel={label(numericField)} placeholderTextColor={t.muted} />
     </>}
     {zoneField && <>
-      <Text style={s.fieldLabel}>{zoneField === 'poiId' ? 'POI' : 'Geofence'}</Text>
+      <Text style={s.fieldLabel}>{zoneField === 'poiId' ? 'POI' : zoneField === 'speedZoneId' ? 'Speed Zone' : 'Geofence'}</Text>
       <Pressable style={s.input} onPress={() => setZoneOpen(v => !v)}><Text style={{ color: t.ink, fontSize: 14 }}>{zoneItems.find(z => z.id === config[zoneField])?.name ?? 'Select zone'} ▾</Text></Pressable>
-      {zoneOpen && <View style={s.options}>{zoneItems.map(z => <Pressable key={z.id} style={s.option} onPress={() => { setConfig(prev => ({ ...prev, [zoneField]: z.id })); setZoneOpen(false); }}><Text style={{ color: t.ink, fontSize: 13 }}>{z.name}</Text></Pressable>)}</View>}
+      {zoneOpen && <View style={s.options}>{zoneItems.map(z => <Pressable key={z.id} style={s.option} onPress={() => { setConfig(prev => ({ ...prev, [zoneField]: z.id })); setZoneOpen(false); }}><Text style={{ color: t.ink, fontSize: 13 }}>{'speedLimit' in z ? `${z.name} · ${z.speedLimit} km/h` : z.name}</Text></Pressable>)}</View>}
     </>}
     {type === 'maintenance' && <>
       <Text style={s.fieldLabel}>Service type</Text>

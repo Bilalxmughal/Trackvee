@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Poi } from './entities/poi.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
@@ -24,6 +24,10 @@ export class PoisService {
     }
     await assertClientFeatureAccess(user, 'pois', 'view', this.orgPermissions, this.rolePermissions);
     return this.repo.find({ where: { orgId: user.organizationId! }, order: { createdAt: 'DESC' } });
+  }
+
+  findAllForOrg(orgId: string | null): Promise<Poi[]> {
+    return this.repo.find({ where: { orgId: orgId ?? IsNull() }, order: { createdAt: 'DESC' } });
   }
 
   async create(user: User, dto: Partial<Poi>, orgId?: string): Promise<Poi> {

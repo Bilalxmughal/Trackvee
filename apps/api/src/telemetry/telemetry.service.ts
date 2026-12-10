@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, In, MoreThan, MoreThanOrEqual, Repository } from 'typeorm';
+import { Between, In, LessThan, MoreThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { Telemetry } from './entities/telemetry.entity.js';
 import { DevicesService } from '../devices/devices.service.js';
 import { AlertsService } from '../alerts/alerts.service.js';
@@ -11,6 +11,9 @@ import { SpeedZonesService } from '../speed-zones/speed-zones.service.js';
 import type { SZCircleCoords, SZPolygonCoords } from '../speed-zones/entities/speed-zone.entity.js';
 import { MaintenanceService } from '../maintenance/maintenance.service.js';
 import { VehiclesService } from '../vehicles/vehicles.service.js';
+import { PoisService } from '../pois/poi.service.js';
+import { isScheduleActive } from '../alerts/alert-schedule.js';
+import { sustainedConditionMet } from '../alerts/alert-evaluation.js';
 import { User } from '../users/entities/user.entity.js';
 import { resolveVehicleLiveStatus, type VehicleLiveStatus, type VehicleMotionSample } from './vehicle-state.js';
 
@@ -55,24 +58,6 @@ function pointInPolygon(lat: number, lng: number, points: [number,number][]): bo
   }
   return inside;
 }
-function isScheduleActive(schedule: { from?: string; to?: string; days?: string[]; timeFrom?: string; timeTo?: string } | null): boolean {
-  if (!schedule) return true;
-  const now = new Date();
-  if (schedule.from && now < new Date(schedule.from)) return false;
-  if (schedule.to && now > new Date(schedule.to)) return false;
-  if (schedule.days && schedule.days.length > 0) {
-    const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
-    if (!schedule.days.includes(dayNames[now.getDay()])) return false;
-  }
-  if (schedule.timeFrom || schedule.timeTo) {
-    const hhmm = now.getHours() * 100 + now.getMinutes();
-    const parse = (t: string) => { const [h,m] = t.split(':').map(Number); return h*100+(m||0); };
-    if (schedule.timeFrom && hhmm < parse(schedule.timeFrom)) return false;
-    if (schedule.timeTo && hhmm > parse(schedule.timeTo)) return false;
-  }
-  return true;
-}
-
 // Cooldown map to avoid duplicate logs (alertId+imei → last triggered ms)
 const triggerCooldown = new Map<string, number>();
 const COOLDOWN_MS = 5 * 60 * 1000; // 5 minutes
@@ -91,6 +76,7 @@ export class TelemetryService {
     private speedZonesService: SpeedZonesService,
     private maintenanceService: MaintenanceService,
     private vehiclesService: VehiclesService,
+    private poisService: PoisService,
   ) {}
 
   async findRecent(user: User, limit = 100): Promise<Telemetry[]> {
@@ -147,8 +133,27 @@ export class TelemetryService {
     const prevRows = await this.repo.find({ where: { imei: pt.imei }, order: { timestamp: 'DESC' }, skip: 1, take: 2 });
     const prev = prevRows[0] ?? null;
     const prev2 = prevRows[1] ?? null;
+    const prevGps = pt.gpsValid ? await this.repo.findOne({
+      where: { imei: pt.imei, gpsValid: true, timestamp: LessThan(pt.timestamp) },
+      order: { timestamp: 'DESC' },
+    }) : null;
     const MOVING = 5;
     const TOW_SPEED = 15;
+    const durationRules = alerts.filter(alert => ['idle', 'no_gps', 'over_parking'].includes(alert.type));
+    const maxDurationMinutes = Math.max(0, ...durationRules.map(alert => Math.min(1440, Math.max(1, Number(alert.config.minutes) || 5))));
+    const durationSamples = maxDurationMinutes ? await this.repo.find({
+      where: {
+        imei: pt.imei,
+        timestamp: Between(new Date(pt.timestamp.getTime() - maxDurationMinutes * 60_000), pt.timestamp),
+      },
+      order: { timestamp: 'ASC' },
+      select: { timestamp: true, gpsValid: true, speedKmh: true, ignition: true },
+    }) : [];
+    const sustained = (minutes: number, predicate: (sample: Telemetry) => boolean): boolean => {
+      const durationMs = Math.min(1440, Math.max(1, minutes)) * 60_000;
+      const cutoff = pt.timestamp.getTime() - durationMs;
+      return sustainedConditionMet(durationSamples, cutoff, pt.timestamp.getTime(), predicate, DEVICE_OFFLINE_MS);
+    };
 
     for (const alert of alerts) {
       if (!isScheduleActive(alert.schedule)) continue;
@@ -178,8 +183,7 @@ export class TelemetryService {
           triggered = pt.speedKmh >= (alert.config.speedLimit ?? 80);
           break;
         case 'idle':
-          triggered = pt.ignition === true && pt.speedKmh < MOVING;
-          // Idle needs sustained duration — simplified: trigger once per cooldown window when idle
+          triggered = sustained(Number(alert.config.minutes) || 10, sample => sample.gpsValid && sample.ignition === true && sample.speedKmh < MOVING);
           break;
         case 'ignition_on':
           triggered = pt.ignition === true && prev?.ignition !== true;
@@ -194,10 +198,10 @@ export class TelemetryService {
           triggered = pt.voltageLevel != null && pt.voltageLevel <= (alert.config.level ?? 1);
           break;
         case 'no_gps':
-          triggered = !pt.gpsValid;
+          triggered = sustained(Number(alert.config.minutes) || 5, sample => !sample.gpsValid);
           break;
         case 'offline':
-          // Offline is evaluated by absence of data — skip here (checked separately)
+          // Absence of packets is evaluated by the alert scheduler in AlertsService.
           break;
         case 'tow':
           // Require 2 consecutive packets: ignition off + speed >= 15 km/h to avoid GPS noise false positives
@@ -206,31 +210,37 @@ export class TelemetryService {
             && (prev2 === null || (prev2.ignition !== true && prev2.speedKmh >= TOW_SPEED));
           break;
         case 'speed_zone': {
-          if (!alert.config.geofenceId) break;
-          const geofences = await this.geofencesService.findAll({ organizationId: orgId } as any).catch(() => []);
-          const gf = geofences.find(g => g.id === alert.config.geofenceId);
-          if (!gf) break;
+          if (!pt.gpsValid) break;
+          const configuredId = alert.config.speedZoneId;
+          const zone = configuredId
+            ? (await this.speedZonesService.findAllForOrg(orgId)).find(item => item.id === configuredId)
+            : null;
+          const legacyGeofence = !zone && alert.config.geofenceId
+            ? (await this.geofencesService.findAllForOrg(orgId)).find(item => item.id === alert.config.geofenceId)
+            : null;
+          const shape = zone ?? legacyGeofence;
+          if (!shape) break;
           let inZone = false;
-          if (gf.type === 'circle') {
-            const c = gf.coordinates as CircleCoords;
+          if (shape.type === 'circle') {
+            const c = shape.coordinates as SZCircleCoords | CircleCoords;
             inZone = haversineKm(pt.latitude, pt.longitude, c.center[0], c.center[1]) * 1000 <= c.radius;
           } else {
-            const p = gf.coordinates as PolygonCoords;
+            const p = shape.coordinates as SZPolygonCoords | PolygonCoords;
             inZone = pointInPolygon(pt.latitude, pt.longitude, p.points);
           }
-          triggered = inZone && pt.speedKmh > (alert.config.speedLimit ?? 60);
-          payload['geofenceId'] = gf.id;
-          payload['geofenceName'] = gf.name;
-          payload['speedLimit'] = alert.config.speedLimit ?? 60;
+          const speedLimit = zone?.speedLimit ?? alert.config.speedLimit ?? 60;
+          triggered = inZone && pt.speedKmh > speedLimit;
+          payload['speedZoneId'] = shape.id;
+          payload['speedZoneName'] = shape.name;
+          payload['speedLimit'] = speedLimit;
           break;
         }
         case 'over_parking':
-          // Simplified: trigger if parked (ignition off, speed < threshold) once per cooldown
-          triggered = pt.ignition !== true && pt.speedKmh < MOVING;
+          triggered = sustained(Number(alert.config.minutes) || 10, sample => sample.gpsValid && sample.ignition !== true && sample.speedKmh < MOVING);
           break;
         case 'geofence': {
-          if (!alert.config.geofenceId) break;
-          const geofences = await this.geofencesService.findAll({ organizationId: orgId } as any).catch(() => []);
+          if (!pt.gpsValid || !alert.config.geofenceId) break;
+          const geofences = await this.geofencesService.findAllForOrg(orgId);
           const gf = geofences.find(g => g.id === alert.config.geofenceId);
           if (!gf) break;
 
@@ -243,13 +253,13 @@ export class TelemetryService {
             inside = pointInPolygon(pt.latitude, pt.longitude, p.points);
           }
           let prevInside = false;
-          if (prev) {
+          if (prevGps) {
             if (gf.type === 'circle') {
               const c = gf.coordinates as CircleCoords;
-              prevInside = haversineKm(prev.latitude, prev.longitude, c.center[0], c.center[1]) * 1000 <= c.radius;
+              prevInside = haversineKm(prevGps.latitude, prevGps.longitude, c.center[0], c.center[1]) * 1000 <= c.radius;
             } else {
               const p = gf.coordinates as PolygonCoords;
-              prevInside = pointInPolygon(prev.latitude, prev.longitude, p.points);
+              prevInside = pointInPolygon(prevGps.latitude, prevGps.longitude, p.points);
             }
           }
           const event = alert.config.geofenceEvent ?? 'both';
@@ -258,6 +268,23 @@ export class TelemetryService {
           else triggered = inside !== prevInside;
           payload['geofenceId'] = gf.id;
           payload['geofenceName'] = gf.name;
+          payload['event'] = inside ? 'enter' : 'exit';
+          break;
+        }
+        case 'poi': {
+          if (!pt.gpsValid || !alert.config.poiId) break;
+          const pois = await this.poisService.findAllForOrg(orgId);
+          const poi = pois.find(item => item.id === alert.config.poiId);
+          if (!poi) break;
+          const inside = haversineKm(pt.latitude, pt.longitude, poi.latitude, poi.longitude) * 1000 <= poi.radius;
+          const prevInside = prevGps != null
+            && haversineKm(prevGps.latitude, prevGps.longitude, poi.latitude, poi.longitude) * 1000 <= poi.radius;
+          const event = alert.config.poiEvent ?? 'both';
+          if (event === 'enter') triggered = inside && !prevInside;
+          else if (event === 'exit') triggered = !inside && prevInside;
+          else triggered = inside !== prevInside;
+          payload['poiId'] = poi.id;
+          payload['poiName'] = poi.name;
           payload['event'] = inside ? 'enter' : 'exit';
           break;
         }
@@ -431,27 +458,34 @@ export class TelemetryService {
     const epoch = new Date(0);
     const stubs = imeis
       .filter(imei => !imeiWithData.has(imei))
-      .map(imei => ({
-        id: `stub-${imei}`,
-        imei,
-        deviceId: devicesByImei.get(imei)?.id ?? null,
-        timestamp: epoch,
-        latitude: 0,
-        longitude: 0,
-        speedKmh: 0,
-        heading: 0,
-        satellites: 0,
-        gpsValid: false,
-        ignition: null,
-        externalPower: null,
-        immobilizer: null,
-        voltageLevel: null,
-        gsmSignal: null,
-        altitude: null,
-        raw: null,
-        createdAt: epoch,
-        vehicleStatus: 'offline' as VehicleLiveStatus,
-      } as unknown as Telemetry & { vehicleStatus: VehicleLiveStatus }));
+      .map(imei => {
+        const device = devicesByImei.get(imei);
+        return ({
+          id: `stub-${imei}`,
+          imei,
+          deviceId: device?.id ?? null,
+          timestamp: epoch,
+          latitude: 0,
+          longitude: 0,
+          speedKmh: 0,
+          heading: 0,
+          satellites: 0,
+          gpsValid: false,
+          ignition: null,
+          externalPower: null,
+          immobilizer: null,
+          voltageLevel: null,
+          gsmSignal: null,
+          altitude: null,
+          raw: null,
+          createdAt: epoch,
+          vehicleStatus: resolveVehicleLiveStatus([], Date.now(), {
+            ignitionOffAt: device?.ignitionOffAt,
+            lastIgnition: device?.lastIgnition,
+            lastSeenAt: device?.lastSeenAt,
+          }),
+        } as unknown as Telemetry & { vehicleStatus: VehicleLiveStatus });
+      });
 
     if (!results.length) return stubs;
 
@@ -480,7 +514,18 @@ export class TelemetryService {
     }
 
     return [
-      ...results.map(point => ({ ...point, vehicleStatus: resolveVehicleLiveStatus(samplesByImei.get(point.imei) ?? []) })),
+      ...results.map(point => ({
+        ...point,
+        vehicleStatus: resolveVehicleLiveStatus(
+          samplesByImei.get(point.imei) ?? [],
+          Date.now(),
+          {
+            ignitionOffAt: devicesByImei.get(point.imei)?.ignitionOffAt,
+            lastIgnition: devicesByImei.get(point.imei)?.lastIgnition,
+            lastSeenAt: devicesByImei.get(point.imei)?.lastSeenAt,
+          },
+        ),
+      })),
       ...stubs,
     ];
   }

@@ -10,7 +10,7 @@ import { fmtDate } from '../utils/date';
 
 // ── Interfaces ────────────────────────────────────────────────────────────────
 interface Stats { users: number; organizations: number; vehicles: number; devices: number; }
-interface LivePoint { imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string; }
+interface LivePoint { imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string; vehicleStatus?: 'moving' | 'idle' | 'parked' | 'offline'; }
 interface ExpiringDevice { id: string; imei: string; expiresAt: string; vehicleLicensePlate: string | null; vehicleName: string | null; }
 interface DeviceHealthRow {
   deviceId: string; imei: string;
@@ -35,6 +35,7 @@ function getGreeting(): { text: string; sub: string } {
 }
 
 function vehicleStatus(pt: LivePoint): 'moving' | 'idle' | 'parked' | 'offline' {
+  if (pt.vehicleStatus) return pt.vehicleStatus;
   const age = (Date.now() - new Date(pt.timestamp).getTime()) / 60000;
   if (age > 10) return 'offline';
   if (pt.speedKmh >= 5) return 'moving';

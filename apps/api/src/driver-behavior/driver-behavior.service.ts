@@ -8,6 +8,7 @@ import { Telemetry } from '../telemetry/entities/telemetry.entity.js';
 import { Device } from '../devices/entities/device.entity.js';
 import { AlertsService } from '../alerts/alerts.service.js';
 import { VehicleGroupsService } from '../vehicle-groups/vehicle-groups.service.js';
+import { isScheduleActive } from '../alerts/alert-schedule.js';
 
 // Angle diff in [-180, 180]
 function angleDiff(a: number, b: number): number {
@@ -340,6 +341,7 @@ export class DriverBehaviorService {
         const activeAlerts = await this.alertsService.findActiveForImei(curr.imei, orgId);
         for (const alert of activeAlerts) {
           if (alert.type !== 'low_score') continue;
+          if (!isScheduleActive(alert.schedule)) continue;
           const threshold = alert.config.scoreThreshold ?? 70;
           if (currentScore <= threshold) {
             lowScoreAlertSent.set(lowScoreKey, true);

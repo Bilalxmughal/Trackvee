@@ -47,6 +47,9 @@ export class Device {
   @Column({ name: 'last_ignition', type: 'boolean', nullable: true })
   lastIgnition: boolean | null;
 
+  @Column({ name: 'ignition_off_at', type: 'timestamptz', nullable: true })
+  ignitionOffAt: Date | null;
+
   @Column({ name: 'last_external_power', type: 'boolean', nullable: true })
   lastExternalPower: boolean | null;
 

@@ -25,6 +25,7 @@ export interface FleetAlertRule {
 export interface AlertVehicle { id: string; imei: string; plate: string; name: string; }
 export interface AlertVehicleGroup { id: string; name: string; vehicleIds: string[]; }
 export interface AlertZone { id: string; name: string; }
+export interface AlertSpeedZone extends AlertZone { speedLimit: number; }
 
 const TYPES: { id: FleetAlertType; label: string; icon: string; description: string }[] = [
   { id: 'over_speed', label: 'Over Speed', icon: 'gauge', description: 'Vehicle exceeds the configured speed.' },
@@ -48,7 +49,6 @@ const titleCase = (value: string) => value.replaceAll('_', ' ').replace(/\b\w/g,
 const defaultConfigForType = (type: FleetAlertType): Record<string, string | number> => {
   switch (type) {
     case 'over_speed': return { speedLimit: 80 };
-    case 'speed_zone': return { speedLimit: 60 };
     case 'idle': return { minutes: 10 };
     case 'no_gps': case 'offline': case 'over_parking': return { minutes: 5 };
     case 'low_battery': return { level: 2 };
@@ -58,11 +58,12 @@ const defaultConfigForType = (type: FleetAlertType): Record<string, string | num
   }
 };
 
-export function FleetAlertForm({ initial, vehicles, groups, geofences, allowFleetWide, onClose, onSaved }: {
+export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZones, allowFleetWide, onClose, onSaved }: {
   initial: FleetAlertRule | null;
   vehicles: AlertVehicle[];
   groups: AlertVehicleGroup[];
   geofences: AlertZone[];
+  speedZones: AlertSpeedZone[];
   allowFleetWide: boolean;
   onClose: () => void;
   onSaved: (rule: FleetAlertRule) => void;
@@ -93,7 +94,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, allowFlee
   const assignedIds = new Set(groups.flatMap(group => group.vehicleIds));
   const ungrouped = filteredVehicles.filter(vehicle => !assignedIds.has(vehicle.id));
   const selectedCount = allVehicles ? vehicles.length : selectedImeis.length;
-  const numberField = type === 'over_speed' || type === 'speed_zone' ? 'speedLimit'
+  const numberField = type === 'over_speed' ? 'speedLimit'
     : ['idle', 'no_gps', 'offline', 'over_parking'].includes(type) ? 'minutes'
       : type === 'low_battery' ? 'level' : type === 'low_score' ? 'scoreThreshold' : null;
   const zoneNeeded = type === 'geofence' || type === 'speed_zone';
@@ -119,7 +120,8 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, allowFlee
       if (numberField && !(Number(config[numberField]) > 0)) return `Enter a valid ${titleCase(numberField).toLowerCase()}.`;
       if (type === 'low_battery' && Number(config.level) > 5) return 'Battery level must be between 1 and 5.';
       if (type === 'low_score' && Number(config.scoreThreshold) > 100) return 'Score must be between 1 and 100.';
-      if (zoneNeeded && !config.geofenceId) return 'Select a geofence.';
+      if (type === 'geofence' && !config.geofenceId) return 'Select a geofence.';
+      if (type === 'speed_zone' && !config.speedZoneId) return 'Select a speed zone.';
       if (type === 'maintenance' && (!config.serviceType || (config.serviceType === 'Other' && !String(config.customServiceType ?? '').trim()))) return 'Select a service type and enter its name when choosing Other.';
     }
     return '';
@@ -198,7 +200,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, allowFlee
           <View style={s.typeGrid}>{TYPES.map(option => <Pressable key={option.id} onPress={() => { setType(option.id); setConfig(defaultConfigForType(option.id)); }} style={[s.typeCard, type === option.id && s.typeCardSelected]} accessibilityRole="radio" accessibilityState={{ selected: type === option.id }}>
             <TablerIcon name={option.icon} size={19} color={type === option.id ? t.red : t.secondary}/><Text style={[s.typeLabel, type === option.id && s.typeLabelSelected]}>{option.label}</Text><Text style={s.typeDescription}>{option.description}</Text>
           </Pressable>)}</View>
-          {zoneNeeded ? <View style={s.configBlock}><Text style={s.sectionTitle}>Geofence</Text>{geofences.map(zone => <Pressable key={zone.id} onPress={() => setConfig(current => ({ ...current, geofenceId: zone.id }))} style={s.choiceRow}><View style={[s.radio, config.geofenceId === zone.id && s.radioSelected]}>{config.geofenceId === zone.id ? <View style={s.radioDot}/> : null}</View><Text style={s.vehiclePlate}>{zone.name}</Text></Pressable>)}{!geofences.length ? <Text style={s.empty}>Create a geofence before using this alert type.</Text> : null}</View> : null}
+          {zoneNeeded ? <View style={s.configBlock}><Text style={s.sectionTitle}>{type === 'geofence' ? 'Geofence' : 'Speed Zone'}</Text>{(type === 'geofence' ? geofences : speedZones).map(zone => { const field = type === 'geofence' ? 'geofenceId' : 'speedZoneId'; return <Pressable key={zone.id} onPress={() => setConfig(current => ({ ...current, [field]: zone.id }))} style={s.choiceRow}><View style={[s.radio, config[field] === zone.id && s.radioSelected]}>{config[field] === zone.id ? <View style={s.radioDot}/> : null}</View><Text style={s.vehiclePlate}>{zone.name}{'speedLimit' in zone ? ` · ${zone.speedLimit} km/h` : ''}</Text></Pressable>})}{!(type === 'geofence' ? geofences : speedZones).length ? <Text style={s.empty}>{type === 'geofence' ? 'Create a geofence before using this alert type.' : 'Create a speed zone before using this alert type.'}</Text> : null}</View> : null}
           {type === 'maintenance' ? <View style={s.configBlock}><Text style={s.sectionTitle}>Service type</Text><Pressable onPress={() => setServicePickerOpen(value => !value)} style={s.input}><Text style={s.vehiclePlate}>{String(config.serviceType ?? 'Select service type')}  ▾</Text></Pressable>{servicePickerOpen ? SERVICE_TYPES.map(serviceType => <Pressable key={serviceType} onPress={() => { setConfig(current => ({ ...current, serviceType, customServiceType: serviceType === 'Other' ? current.customServiceType ?? '' : '' })); setServicePickerOpen(false); }} style={s.choiceRow}><Text style={[s.vehiclePlate, config.serviceType === serviceType && { color: t.red }]}>{serviceType}</Text></Pressable>) : null}{config.serviceType === 'Other' ? <TextInput value={String(config.customServiceType ?? '')} onChangeText={customServiceType => setConfig(current => ({ ...current, customServiceType }))} placeholder="Enter custom service type" maxLength={80} style={s.input}/> : null}</View> : null}
           {type === 'geofence' ? <View style={s.configBlock}><Text style={s.sectionTitle}>Trigger when vehicle</Text><View style={s.choiceOptions}>{(['enter', 'exit', 'both'] as const).map(event => <Pressable key={event} onPress={() => setConfig(current => ({ ...current, geofenceEvent: event }))} style={[s.choiceButton, (config.geofenceEvent ?? 'both') === event && s.choiceSelected]}><Text style={[s.choiceText, (config.geofenceEvent ?? 'both') === event && s.choiceTextSelected]}>{titleCase(event)}</Text></Pressable>)}</View></View> : null}
           {type === 'tow' || type === 'ignition_on' || type === 'ignition_off' || type === 'power_cut' || type === 'no_gps' || type === 'offline' ? <Text style={s.hint}>{selectedType.description}</Text> : null}

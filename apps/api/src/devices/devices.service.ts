@@ -262,15 +262,23 @@ export class DevicesService {
     ignition: boolean; externalPower: boolean; immobilizer: boolean;
     voltageLevel: number; gsmSignal: number;
   }): Promise<void> {
-    await this.repo.update({ imei }, {
-      lastIgnition: data.ignition,
-      lastExternalPower: data.externalPower,
-      lastImmobilizer: data.immobilizer,
-      lastVoltageLevel: data.voltageLevel,
-      lastGsmSignal: data.gsmSignal,
-      lastSeenAt: new Date(),
-      status: 'active',
-    });
+    await this.dataSource.query(`
+      UPDATE devices
+      SET ignition_off_at = CASE
+            WHEN $2::boolean THEN NULL
+            WHEN last_ignition IS DISTINCT FROM FALSE OR ignition_off_at IS NULL THEN NOW()
+            ELSE ignition_off_at
+          END,
+          last_ignition = $2,
+          last_external_power = $3,
+          last_immobilizer = $4,
+          last_voltage_level = $5,
+          last_gsm_signal = $6,
+          last_seen_at = NOW(),
+          status = 'active',
+          updated_at = NOW()
+      WHERE imei = $1
+    `, [imei, data.ignition, data.externalPower, data.immobilizer, data.voltageLevel, data.gsmSignal]);
   }
 
   async getLastHeartbeat(imei: string): Promise<{

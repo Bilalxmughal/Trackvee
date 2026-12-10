@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { Geofence } from './entities/geofence.entity.js';
 import { User } from '../users/entities/user.entity.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
@@ -24,6 +24,10 @@ export class GeofencesService {
     }
     await assertClientFeatureAccess(user, 'geofences', 'view', this.orgPermissions, this.rolePermissions);
     return this.repo.find({ where: { orgId: user.organizationId! }, order: { createdAt: 'DESC' } });
+  }
+
+  findAllForOrg(orgId: string | null): Promise<Geofence[]> {
+    return this.repo.find({ where: { orgId: orgId ?? IsNull() }, order: { createdAt: 'DESC' } });
   }
 
   async create(user: User, dto: Partial<Geofence>, orgId?: string): Promise<Geofence> {

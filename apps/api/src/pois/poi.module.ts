@@ -12,5 +12,6 @@ import { RolePortalPermissionsModule } from '../role-portal-permissions/role-por
   imports: [TypeOrmModule.forFeature([Poi]), AuditLogsModule, OrgPermissionsModule, RolePortalPermissionsModule],
   controllers: [PoisController],
   providers: [PoisService],
+  exports: [PoisService],
 })
 export class PoisModule {}

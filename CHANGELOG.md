@@ -2,6 +2,18 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-10
+
+### Fixed
+- [Mobile] Use one smooth right-to-left page transition across stack routes, with matching back motion and interactive swipe-back support.
+- [Mobile] Standardize every page-back icon to the same left-facing arrow and 20px size across screens.
+- [API/Admin/Portal/Mobile] Show ignition-off vehicles as Parked for two minutes, then Offline, using a persisted transition timestamp that is not reset by repeated heartbeats; keep Device Health packet status independent.
+- [Admin] Default client alert browser notifications to off; add a confirmed Settings toggle with a per-admin preference that survives refresh and logout/login in the same browser.
+- [API/Mobile] Restore Offline, POI, Geofence, and Speed Zone alert evaluation; enforce Idle, No GPS, and Over Parking durations; honor Low Score schedules; scope every rule lookup to its organization.
+- [Admin/Portal] Deliver permission-gated browser notifications from scoped alert history while the web app is open, and bind Speed Zone rules to configured speed zones.
+- [Mobile] Bind Speed Zone rules to configured speed zones and preserve per-vehicle alert editing.
+- [Verification] API suite: 70 tests pass; Admin and Portal production builds and Mobile typecheck pass. Production behavior has not been rechecked.
+
 ## 2026-12-03
 
 ### Fixed

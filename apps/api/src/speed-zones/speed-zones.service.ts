@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { SpeedZone } from './entities/speed-zone.entity.js';
 import { User } from '../users/entities/user.entity.js';
 
@@ -21,8 +21,7 @@ export class SpeedZonesService {
   }
 
   findAllForOrg(orgId: string | null): Promise<SpeedZone[]> {
-    if (!orgId) return this.repo.find({ order: { createdAt: 'DESC' } });
-    return this.repo.find({ where: { orgId }, order: { createdAt: 'DESC' } });
+    return this.repo.find({ where: { orgId: orgId ?? IsNull() }, order: { createdAt: 'DESC' } });
   }
 
   async create(user: User, dto: Partial<SpeedZone>, orgId?: string): Promise<SpeedZone> {

@@ -26,6 +26,8 @@ The native app at `apps/mobile` runs through Expo and is not deployed by Vercel 
 
 Mobile push campaign/inbox API changes require migration `057_mobile_push_campaigns.sql` before the API starts using that schema. The automatic deployment runner applies pending migrations; production push still requires EAS FCM/APNs credentials. Reports distinguish Expo-accepted tickets from confirmed handset delivery.
 
+Migration `061_device_ignition_off_timestamp.sql` adds the device ignition-off transition timestamp for the live map's 2-minute Parked-to-Offline rule. The API deployment runner applies it before restarting the API; do not apply it manually as well. Mobile page-transition and back-icon updates are JavaScript-only and do not require a native configuration migration.
+
 ## Automatic API deployment on Oracle
 
 Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, restores only legacy tracked `apps/web/.next` artifacts before pulling, builds `@yotrack/types` and `@yotrack/api`, runs the API regression suite before applying pending database migrations, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.

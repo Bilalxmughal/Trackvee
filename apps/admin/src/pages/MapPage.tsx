@@ -20,6 +20,7 @@ import { useSpeedZone } from '../contexts/SpeedZoneContext';
 import { usePOI } from '../contexts/POIContext';
 import { useDriverBehaviorPanel } from '../contexts/DriverBehaviorContext';
 import { useAuth } from '../contexts/AuthContext';
+import { readAdminAlertNotifications } from '../utils/admin-alert-notifications';
 import { POIsPanel, POIRecord } from '../components/POIsPanel';
 import { POI_ICONS } from '../lib/poi-icons';
 import DriverBehaviorPanel from '../components/DriverBehaviorPanel';
@@ -2484,6 +2485,13 @@ export default function MapPage() {
   const { dark } = useTheme();
   const { selectedCityId } = useCityFilter();
   const { user } = useAuth();
+  const [adminAlertNotificationsEnabled, setAdminAlertNotificationsEnabled] = useState(() => readAdminAlertNotifications(user?.id));
+  useEffect(() => {
+    const sync = () => setAdminAlertNotificationsEnabled(readAdminAlertNotifications(user?.id));
+    sync();
+    window.addEventListener('yt-admin-alert-notification-preference', sync);
+    return () => window.removeEventListener('yt-admin-alert-notification-preference', sync);
+  }, [user?.id]);
   const mapOrgId = user?.organizationId ?? null;
   const mapIsAdmin = !mapOrgId;
   const [mapOrgs, setMapOrgs] = useState<{ id: string; name: string; trackingExpiresAt?: string | null }[]>([]);
@@ -2745,7 +2753,7 @@ export default function MapPage() {
 
   // Browser notifications
   useEffect(() => {
-    if (!alertSettings.notifications) return;
+    if (!alertSettings.notifications || !adminAlertNotificationsEnabled) return;
     activeAlerts.forEach(a => {
       const key = `${a.imei}_${a.type}`;
       const last = notifCooldownMap.get(key) ?? 0;
@@ -2754,7 +2762,7 @@ export default function MapPage() {
       if (a.type === 'speed') fireNotification(`Speed Alert: ${a.plate}`, `Traveling at ${a.value} km/h (limit: ${alertSettings.speedLimit} km/h)`);
       else fireNotification(`Idle Alert: ${a.plate}`, `Vehicle is currently idle`);
     });
-  }, [activeAlerts, alertSettings]);
+  }, [activeAlerts, alertSettings, adminAlertNotificationsEnabled]);
 
   const handleSelect = (imei: string) => {
     const pt = visiblePoints.find(p => p.imei === imei);

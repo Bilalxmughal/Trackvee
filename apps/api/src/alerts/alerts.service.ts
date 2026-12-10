@@ -1,6 +1,6 @@
-import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, In, Repository } from 'typeorm';
+import { DataSource, In, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
 import { Alert } from './entities/alert.entity.js';
 import { AlertLog } from './entities/alert-log.entity.js';
 import { User } from '../users/entities/user.entity.js';
@@ -10,6 +10,8 @@ import { RolePortalPermissionsService } from '../role-portal-permissions/role-po
 import { MobilePushToken } from './entities/mobile-push-token.entity.js';
 import { NotificationSound } from './entities/notification-sound.entity.js';
 import { PushNotificationsService } from '../push-notifications/push-notifications.service.js';
+import { Device } from '../devices/entities/device.entity.js';
+import { isScheduleActive } from './alert-schedule.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer'];
 const PUSH_SOUND_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -17,8 +19,10 @@ const PUSH_SOUND_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-
 type AlertWithAccess = Alert & { fleetWide?: boolean; canEdit?: boolean; canDelete?: boolean };
 
 @Injectable()
-export class AlertsService {
+export class AlertsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AlertsService.name);
+  private offlineTimer: ReturnType<typeof setInterval> | undefined;
+  private checkingOffline = false;
 
   constructor(
     @InjectRepository(Alert) private repo: Repository<Alert>,
@@ -31,7 +35,18 @@ export class AlertsService {
     @InjectRepository(NotificationSound) private notificationSoundRepo: Repository<NotificationSound>,
     @InjectRepository(User) private usersRepo: Repository<User>,
     private pushNotifications: PushNotificationsService,
+    @InjectRepository(Device) private devicesRepo: Repository<Device>,
   ) {}
+
+  onModuleInit(): void {
+    this.offlineTimer = setInterval(() => { void this.checkOfflineAlerts(); }, 30_000);
+    this.offlineTimer.unref?.();
+    void this.checkOfflineAlerts();
+  }
+
+  onModuleDestroy(): void {
+    if (this.offlineTimer) clearInterval(this.offlineTimer);
+  }
 
   async findAll(user: User, orgId?: string): Promise<AlertWithAccess[]> {
     if (ADMIN_ROLES.includes(user.role)) {
@@ -85,9 +100,50 @@ export class AlertsService {
   async findActiveForImei(imei: string, orgId: string | null): Promise<Alert[]> {
     const all = await this.repo.find({ where: { active: true } });
     return all.filter(a => {
-      if (orgId && a.orgId && a.orgId !== orgId) return false;
+      if (a.orgId !== orgId) return false;
       return !(a.excludedVehicleImeis ?? []).includes(imei) && (a.vehicleImeis.length === 0 || a.vehicleImeis.includes(imei));
     });
+  }
+
+  private async checkOfflineAlerts(): Promise<void> {
+    if (this.checkingOffline) return;
+    this.checkingOffline = true;
+    try {
+      const rules = await this.repo.find({ where: { active: true, type: 'offline' } });
+      if (!rules.length) return;
+      const now = new Date();
+      const earliestThreshold = Math.min(...rules.map(rule => Math.min(1440, Math.max(1, Number(rule.config.minutes) || 5))));
+      const devices = await this.devicesRepo.find({
+        where: { inventoryStatus: 'assigned', lastSeenAt: LessThanOrEqual(new Date(now.getTime() - earliestThreshold * 60_000)) },
+        relations: { vehicle: true },
+      });
+      for (const device of devices) {
+        const vehicle = device.vehicle;
+        const lastSeenAt = device.lastSeenAt;
+        if (!vehicle?.isActive || vehicle.lifecycleStatus !== 'active' || !lastSeenAt) continue;
+        for (const alert of rules) {
+          if (alert.orgId !== vehicle.organizationId || !isScheduleActive(alert.schedule, now)) continue;
+          if ((alert.excludedVehicleImeis ?? []).includes(device.imei)) continue;
+          if (alert.vehicleImeis.length && !alert.vehicleImeis.includes(device.imei)) continue;
+          const thresholdMinutes = Math.min(1440, Math.max(1, Number(alert.config.minutes) || 5));
+          if (now.getTime() - new Date(lastSeenAt).getTime() < thresholdMinutes * 60_000) continue;
+          const previousOfflineEvent = await this.logRepo.findOne({
+            where: { alertId: alert.id, imei: device.imei, triggeredAt: MoreThanOrEqual(lastSeenAt) },
+            select: { id: true },
+          });
+          if (previousOfflineEvent) continue;
+          await this.logTrigger(alert.id, device.imei, {
+            lastSeenAt,
+            thresholdMinutes,
+            offlineForMinutes: Math.floor((now.getTime() - new Date(lastSeenAt).getTime()) / 60_000),
+          });
+        }
+      }
+    } catch (error) {
+      this.logger.error(`Offline alert evaluation failed (${error instanceof Error ? error.name : 'UnknownError'})`);
+    } finally {
+      this.checkingOffline = false;
+    }
   }
 
   async create(user: User, dto: Partial<Alert>, orgId?: string): Promise<Alert> {
@@ -236,6 +292,7 @@ export class AlertsService {
         ...log,
         alertName: rulesMap.get(log.alertId)?.name ?? 'Alert',
         alertType: rulesMap.get(log.alertId)?.type ?? '',
+        webPush: rulesMap.get(log.alertId)?.notifications?.webPush === true,
         vehiclePlate: deviceByImei.get(log.imei)?.vehicle?.licensePlate ?? deviceByImei.get(log.imei)?.vehicle?.name ?? null,
       }));
     }
@@ -243,6 +300,7 @@ export class AlertsService {
       ...log,
       alertName: rulesMap.get(log.alertId)?.name ?? 'Alert',
       alertType: rulesMap.get(log.alertId)?.type ?? '',
+      webPush: rulesMap.get(log.alertId)?.notifications?.webPush === true,
       vehiclePlate: null,
     }));
   }
