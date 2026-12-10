@@ -15,6 +15,7 @@
 - [Verification] API suite: 70 tests pass; Admin and Portal production builds and Mobile typecheck pass. Production behavior has not been rechecked.
 - [Deployment] Guard the Oracle deploy workflow's legacy `.next` cleanup so it runs only when those generated files remain tracked.
 - [Mobile/Build] Add a `preview-production` internal APK profile for EAS production variables with the preview update channel.
+- [Mobile/Maps] Use the native map basemap for online street views instead of public OSM raster tiles that were showing `Access blocked` in the APK; preserve locally cached tiles for explicit offline mode.
 
 ## 2026-12-03
 

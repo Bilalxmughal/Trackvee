@@ -409,7 +409,7 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 ## Mobile native startup checks
 
-Android MapView requires a configured Maps SDK key even when OSM UrlTile supplies street tiles. A physical-device crash was confirmed with `API key not found`; rebuild and reinstall after configuring `GOOGLE_MAPS_ANDROID_API_KEY` for the EAS profile. Street tile templates must use a literal host such as `https://tile.openstreetmap.org/{z}/{x}/{y}.png`; `{s}` is not a supported react-native-maps UrlTile substitution and causes Android URI errors. Check every mobile map screen when changing tile configuration. See apps/mobile/BUILD_CHECKLIST.md.
+Android MapView requires a configured Maps SDK key. A physical-device crash was confirmed with `API key not found`; rebuild and reinstall after configuring `GOOGLE_MAPS_ANDROID_API_KEY` for the EAS profile. Use the native Standard map basemap for online street views. Do not stream the public `tile.openstreetmap.org` raster endpoint through react-native-maps `UrlTile`: its Android tile provider cannot set the app-identifying User-Agent required by the OSM tile policy and produces an `Access blocked` tile. Offline downloads still require a licensed tile source and must not depend on public OSM tiles. Check every mobile map screen when changing tile configuration. See apps/mobile/BUILD_CHECKLIST.md.
 
 For SDK 57, offline tile-cache calls using cacheDirectory and legacy filesystem functions must import expo-file-system/legacy. Typecheck before building to prevent undefined filesystem constants and deprecated API calls.
 

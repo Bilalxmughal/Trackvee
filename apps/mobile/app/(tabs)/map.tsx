@@ -291,7 +291,7 @@ export default function LiveMapScreen() {
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={DEFAULT_REGION}
-        mapType={mapStyle === 'street' ? 'none' : mapStyle}
+        mapType={mapStyle === 'street' ? (isOffline ? 'none' : 'standard') : mapStyle}
         showsCompass={false}
         showsUserLocation={false}
         toolbarEnabled={false}
@@ -303,7 +303,7 @@ export default function LiveMapScreen() {
         onRegionChange={next => { regionRef.current = next; }}
         onRegionChangeComplete={next => { regionRef.current = next; setRegion(next); fittingRef.current = false; }}
       >
-        {mapStyle === 'street' && <UrlTile urlTemplate={isOffline ? `${FileSystem.cacheDirectory}map-tiles/{z}_{x}_{y}.png` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'} maximumZ={19} tileSize={256} zIndex={0} />}
+        {mapStyle === 'street' && isOffline && <UrlTile urlTemplate={`${FileSystem.cacheDirectory}map-tiles/{z}_{x}_{y}.png`} maximumZ={19} tileSize={256} zIndex={0} />}
         {trafficOn && process.env.EXPO_PUBLIC_HERE_API_KEY ? <UrlTile urlTemplate={`https://traffic.maps.ls.hereapi.com/mapviewer/v1/traffictiles/flow/6/{z}/{x}/{y}/256/png8?apiKey=${process.env.EXPO_PUBLIC_HERE_API_KEY}`} maximumZ={19} tileSize={256} zIndex={450} opacity={0.7} /> : null}
 
         {showGeofences && geofences.map(geofence => {

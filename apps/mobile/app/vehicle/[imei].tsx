@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import MapView, { AnimatedRegion, Marker, UrlTile, type LatLng, type Region } from 'react-native-maps';
+import MapView, { AnimatedRegion, Marker, type LatLng, type Region } from 'react-native-maps';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
@@ -139,9 +139,8 @@ export default function VehicleDetailScreen() {
         {validPoint && point
           ? <MapView ref={map} style={StyleSheet.absoluteFill}
               initialRegion={{ latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0.025, longitudeDelta: 0.025 }}
-              mapType={mapStyle === 'street' ? 'none' : mapStyle}
+              mapType={mapStyle === 'street' ? 'standard' : mapStyle}
               showsCompass={false} toolbarEnabled={false} moveOnMarkerPress={false}>
-              {mapStyle === 'street' && <UrlTile urlTemplate="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maximumZ={19} tileSize={256} zIndex={0} />}
               <Marker.Animated coordinate={animated as unknown as LatLng} tracksViewChanges={false} stopPropagation>
                 <View style={s.marker}>
                   <Image source={carIcon} resizeMode="contain" style={[s.car, { transform: [{ rotate: `${((point.heading ?? 0) + 180) % 360}deg` }] }]} />
