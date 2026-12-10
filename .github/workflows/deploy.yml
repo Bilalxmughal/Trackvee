@@ -62,8 +62,11 @@ jobs:
             "$DEPLOY_USER@$DEPLOY_HOST" 'bash -se' <<'REMOTE'
           set -Eeuo pipefail
           cd /root/yotrack
-          # Older deployments tracked generated Next.js output; discard only that cache before fast-forwarding.
-          git restore --worktree -- apps/web/.next
+          # Older deployments tracked generated Next.js output; restore it only when present in this index.
+          tracked_web_cache="$(git ls-files -- apps/web/.next)"
+          if [[ -n "$tracked_web_cache" ]]; then
+            git restore --worktree -- apps/web/.next
+          fi
           git pull --ff-only origin main
           pnpm install --frozen-lockfile
           pnpm --filter @yotrack/types build

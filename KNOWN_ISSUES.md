@@ -537,7 +537,7 @@ The current limiter is process-local and suitable for the existing single-fork A
 
 **Rule:** Ignore `apps/web/.next` and commit source/configuration only. Keep the monorepo pnpm lockfile authoritative; do not retain an app-local npm lockfile that Next mutates to add platform SWC packages.
 
-The Oracle deployment workflow restores only the legacy tracked `.next` path before its fast-forward pull, so cached server builds cannot block this one-time untracking change.
+Before fast-forwarding, the Oracle deployment workflow checks whether the legacy `.next` output is still tracked and restores it only when present. Keep this check conditional because current repository revisions no longer track that path.
 
 ## KI-048 — Configure reproducible workspace linting
 

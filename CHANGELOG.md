@@ -13,6 +13,7 @@
 - [Admin/Portal] Deliver permission-gated browser notifications from scoped alert history while the web app is open, and bind Speed Zone rules to configured speed zones.
 - [Mobile] Bind Speed Zone rules to configured speed zones and preserve per-vehicle alert editing.
 - [Verification] API suite: 70 tests pass; Admin and Portal production builds and Mobile typecheck pass. Production behavior has not been rechecked.
+- [Deployment] Guard the Oracle deploy workflow's legacy `.next` cleanup so it runs only when those generated files remain tracked.
 
 ## 2026-12-03
 
