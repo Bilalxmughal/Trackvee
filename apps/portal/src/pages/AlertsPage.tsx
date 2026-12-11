@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { IconBell, IconSearch } from '@tabler/icons-react';
+import { BellIcon as IconBell, MagnifyingGlassIcon as IconSearch } from '@phosphor-icons/react';
 import api from '../api/client';
 
 interface Alert {

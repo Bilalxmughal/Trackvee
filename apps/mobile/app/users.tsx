@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAuth } from '../src/auth/AuthProvider';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
@@ -122,24 +123,25 @@ export default function UsersScreen() {
   return <SafeAreaView style={styles.container} edges={['top']}>
     {/* Header */}
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={10} style={[styles.back, { backgroundColor: t.bg2 }]}><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => router.back()} hitSlop={10} style={[styles.back, { backgroundColor: t.bg2 }]}><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
       <View style={styles.headerTitle}>
         <Text style={styles.title}>Users</Text>
         <Text style={styles.subtitle}>{users.length} member{users.length !== 1 ? 's' : ''}</Text>
       </View>
-      {canDo('users', 'add') ? <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="Add user" style={[styles.addButton, { backgroundColor: t.red }]}><TablerIcon name="plus" size={19} color="#fff"/></Pressable> : null}
+      {canDo('users', 'add') ? <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="Add user" style={[styles.addButton, { backgroundColor: t.red }]}><PhosphorIcon name="plus" size={19} color="#fff"/></Pressable> : null}
     </View>
 
     {/* Search */}
     <View style={[styles.searchWrap, { backgroundColor: t.card, borderColor: t.border }]}>
-      <TablerIcon name="search" size={16} color={t.muted}/>
+      <PhosphorIcon name="search" size={16} color={t.muted}/>
       <TextInput value={query} onChangeText={setQuery} placeholder="Search name or email" placeholderTextColor={t.muted} style={[styles.searchInput, { color: t.ink }]} autoCapitalize="none" returnKeyType="search" accessibilityLabel="Search users"/>
-      {query ? <Pressable onPress={() => setQuery('')} hitSlop={8}><TablerIcon name="close" size={15} color={t.muted}/></Pressable> : null}
+      {query ? <Pressable onPress={() => setQuery('')} hitSlop={8}><PhosphorIcon name="close" size={15} color={t.muted}/></Pressable> : null}
     </View>
 
-    {error ? <Pressable onPress={() => void load(true)} style={[styles.errorBanner, { backgroundColor: `${t.red}10` }]}><TablerIcon name="alert-triangle" size={14} color={t.red}/><Text style={[styles.errorText, { color: t.red }]}>{error} · Tap to retry</Text></Pressable> : null}
+    {error ? <Pressable onPress={() => void load(true)} style={[styles.errorBanner, { backgroundColor: `${t.red}10` }]}><PhosphorIcon name="alert-triangle" size={14} color={t.red}/><Text style={[styles.errorText, { color: t.red }]}>{error} · Tap to retry</Text></Pressable> : null}
 
-    <ScrollView contentContainerStyle={filteredUsers.length ? styles.list : styles.emptyWrap} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={t.red}/>}>
+    <View style={{ flex: 1 }}>
+    <ScrollView contentContainerStyle={filteredUsers.length ? styles.list : styles.emptyWrap} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent"/>}>
       {filteredUsers.map((entry, index) => {
         const self = entry.id === user?.id;
         const manageable = (ROLE_LEVEL[entry.role] ?? 0) < (ROLE_LEVEL[user?.role ?? ''] ?? 0);
@@ -164,13 +166,15 @@ export default function UsersScreen() {
             </View>
           </View>
           <View style={styles.actions}>
-            {(self || (manageable && canDo('users', 'edit'))) ? <Pressable onPress={() => openEdit(entry)} hitSlop={8} style={[styles.actionBtn, { backgroundColor: t.bg2 }]} accessibilityRole="button" accessibilityLabel={`Edit ${label}`}><TablerIcon name="edit" size={16} color={t.secondary}/></Pressable> : null}
-            {!self && manageable && canDo('users', 'delete') ? <Pressable onPress={() => deleteUser(entry)} hitSlop={8} style={[styles.actionBtn, { backgroundColor: `${t.red}10` }]} accessibilityRole="button" accessibilityLabel={`Delete ${label}`}><TablerIcon name="trash" size={16} color={t.red}/></Pressable> : null}
+            {(self || (manageable && canDo('users', 'edit'))) ? <Pressable onPress={() => openEdit(entry)} hitSlop={8} style={[styles.actionBtn, { backgroundColor: t.bg2 }]} accessibilityRole="button" accessibilityLabel={`Edit ${label}`}><PhosphorIcon name="edit" size={16} color={t.secondary}/></Pressable> : null}
+            {!self && manageable && canDo('users', 'delete') ? <Pressable onPress={() => deleteUser(entry)} hitSlop={8} style={[styles.actionBtn, { backgroundColor: `${t.red}10` }]} accessibilityRole="button" accessibilityLabel={`Delete ${label}`}><PhosphorIcon name="trash" size={16} color={t.red}/></Pressable> : null}
           </View>
         </View>;
       })}
       {!filteredUsers.length ? <Text style={[styles.emptyText, { color: t.secondary }]}>{query ? 'No users match your search.' : 'No users found.'}</Text> : null}
     </ScrollView>
+    <TrackveeRefreshOverlay visible={refreshing} />
+    </View>
   </SafeAreaView>;
 }
 
@@ -293,7 +297,7 @@ function UserEditor({ initial, currentUserId, currentUserRole, vehicleOptions, c
   return <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.header}>
-        <Pressable onPress={onClose} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to users"><TablerIcon name="arrow-left" size={20} color={t.ink}/></Pressable>
+        <Pressable onPress={onClose} hitSlop={10} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to users"><PhosphorIcon name="arrow-left" size={20} color={t.ink}/></Pressable>
         <View style={styles.headerTitle}><Text style={styles.title}>{initial ? 'Edit User' : 'Add User'}</Text><Text style={styles.subtitle}>{initial ? userLabel(initial) : 'Create an organization user'}</Text></View>
       </View>
       {tabs.length > 1 ? <View style={styles.tabs}>{tabs.map(tab => <Pressable key={tab.id} onPress={() => setActiveTab(tab.id)} style={[styles.tab, activeTab === tab.id && styles.tabActive]}><Text style={[styles.tabText, activeTab === tab.id && styles.tabTextActive]}>{tab.label}</Text></Pressable>)}</View> : null}
@@ -313,14 +317,14 @@ function UserEditor({ initial, currentUserId, currentUserRole, vehicleOptions, c
           {vehicleOptions.allVehiclesAllowed ? <Pressable onPress={() => setVehicleScope(true)} style={styles.radioRow}><View style={[styles.radio, permissions.vehicleIds === null && styles.radioActive]}>{permissions.vehicleIds === null ? <View style={styles.radioDot}/> : null}</View><Text style={styles.radioText}>All organization vehicles</Text></Pressable> : <Text style={styles.scopeNote}>You can assign vehicles available to your account only.</Text>}
           <Pressable onPress={() => setVehicleScope(false)} style={styles.radioRow}><View style={[styles.radio, permissions.vehicleIds !== null && styles.radioActive]}>{permissions.vehicleIds !== null ? <View style={styles.radioDot}/> : null}</View><Text style={styles.radioText}>Specific vehicles</Text><Text style={styles.countText}>{permissions.vehicleIds === null ? vehicleOptions.vehicles.length : permissions.vehicleIds?.length ?? 0} selected</Text></Pressable>
           {permissions.vehicleIds !== null ? <>
-            <View style={styles.searchWrap}><TablerIcon name="search" size={16} color={t.secondary}/><TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={styles.searchInput}/></View>
+            <View style={styles.searchWrap}><PhosphorIcon name="search" size={16} color={t.secondary}/><TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={styles.searchInput}/></View>
             <View style={styles.selectionTools}><Text style={styles.helper}>{vehicleOptions.vehicles.length} vehicles available</Text><View style={{ flex: 1 }}/><Pressable onPress={() => setPermissions(p => ({ ...p, vehicleIds: vehicleOptions.vehicles.map(vehicle => vehicle.id) }))}><Text style={styles.toolText}>Select all</Text></Pressable><Pressable onPress={() => setPermissions(p => ({ ...p, vehicleIds: [] }))}><Text style={styles.toolText}>Deselect all</Text></Pressable></View>
             {vehicleGroups.map(group => {
               const collapsed = !!collapsedGroups[group.id];
               const selected = group.ids.filter(id => (permissions.vehicleIds ?? []).includes(id)).length;
               return <View key={group.id} style={styles.vehicleGroup}>
                 <View style={styles.vehicleGroupHeader}>
-                  <Pressable onPress={() => setCollapsedGroups(current => ({ ...current, [group.id]: !current[group.id] }))} style={styles.groupToggle}><TablerIcon name={collapsed ? 'forward' : 'down'} size={15} color={t.secondary}/><Text style={styles.groupName}>{group.name}</Text><Text style={styles.countText}>{selected}/{group.ids.length}</Text></Pressable>
+                  <Pressable onPress={() => setCollapsedGroups(current => ({ ...current, [group.id]: !current[group.id] }))} style={styles.groupToggle}><PhosphorIcon name={collapsed ? 'forward' : 'down'} size={15} color={t.secondary}/><Text style={styles.groupName}>{group.name}</Text><Text style={styles.countText}>{selected}/{group.ids.length}</Text></Pressable>
                   <Pressable onPress={() => toggleVehicleSet(group.ids)} style={styles.toolButton}><Text style={styles.toolText}>{selected === group.ids.length ? 'Clear' : 'Select'}</Text></Pressable>
                 </View>
                 {!collapsed ? group.ids.map(id => {
@@ -373,7 +377,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function CheckBox({ checked, color = '#dc2626' }: { checked: boolean; color?: string }) {
-  return <View style={[checkboxStyle, checked && { borderColor: color, backgroundColor: `${color}16` }]}>{checked ? <TablerIcon name="check" size={13} color={color} strokeWidth={2.4}/> : null}</View>;
+  return <View style={[checkboxStyle, checked && { borderColor: color, backgroundColor: `${color}16` }]}>{checked ? <PhosphorIcon name="check" size={13} color={color} strokeWidth={2.4}/> : null}</View>;
 }
 
 const checkboxStyle = StyleSheet.create({ box: { width: 20, height: 20, borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 4, alignItems: 'center', justifyContent: 'center' } }).box;

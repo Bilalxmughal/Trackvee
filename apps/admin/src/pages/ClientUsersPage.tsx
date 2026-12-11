@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconUserScan, IconBan, IconCheck, IconMinus, IconShieldCheck, IconEye, IconEyeOff } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, UserFocusIcon as IconUserScan, ProhibitIcon as IconBan, CheckIcon as IconCheck, MinusIcon as IconMinus, ShieldCheckIcon as IconShieldCheck, EyeIcon as IconEye, EyeSlashIcon as IconEyeOff } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';
@@ -12,6 +12,7 @@ import { fmtDate } from '../utils/date';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
+import { CLIENT_PORTAL_GROUPS, CLIENT_PORTAL_PERMISSION_CATALOG, DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS, type PortalPermissionAction } from '../../../../packages/types/src/portal-permissions.js';
 import PageHeader from '../components/PageHeader';
 import Spinner from '../components/Spinner';
 import SkeletonTable from '../components/SkeletonTable';
@@ -32,6 +33,7 @@ interface Vehicle { id: string; licensePlate: string | null; make: string | null
 
 interface OrgPerm {
   userId?: string; orgId?: string; dashboardView: boolean | null; mapView: boolean | null;
+  featureOverrides?: Record<string, Partial<Record<PortalPermissionAction, boolean>>> | null;
   vehiclesView: boolean; vehiclesAdd: boolean; vehiclesEdit: boolean; vehiclesDelete: boolean;
   alertsView: boolean; alertsAdd: boolean; alertsEdit: boolean; alertsDelete: boolean;
   geofencesView: boolean; geofencesAdd: boolean; geofencesEdit: boolean; geofencesDelete: boolean;
@@ -258,7 +260,12 @@ export default function ClientUsersPage() {
     setForm({ clientType: (org?.type as 'b2b' | 'b2c') ?? 'b2b', firstName: u.firstName ?? '', lastName: u.lastName ?? '', email: u.email, password: '', role: u.role, isActive: u.isActive, organizationId: u.organizationId ?? '' });
     setActiveTab('profile');
     if (u.role !== 'client_owner' && (isOrgScoped ? cuCanEdit && (CLIENT_ROLE_LEVEL[u.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanManagePermissions)) {
-      try { const r = await api.get<OrgPerm>(`/org-permissions/${u.id}`); setPerm(r.data ?? DEFAULT_PERM); }
+      try {
+        const r = await api.get<OrgPerm>(`/org-permissions/${u.id}`);
+        setPerm(org?.type === 'b2c'
+          ? { ...(r.data ?? DEFAULT_PERM), featureOverrides: r.data?.featureOverrides ?? {} }
+          : r.data ?? DEFAULT_PERM);
+      }
       catch { setPerm(DEFAULT_PERM); }
     } else { setPerm(DEFAULT_PERM); }
     setModal(true);
@@ -312,11 +319,15 @@ export default function ClientUsersPage() {
         ? (editing ? cuCanEdit && (CLIENT_ROLE_LEVEL[editing.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanAdd)
         : cuCanManagePermissions);
       if (assignPermissions && isOrgScoped) payload.permissions = perm;
+      const b2cIndividual = org?.type === 'b2c' && form.role === 'client_user';
+      const permissionPayload = b2cIndividual
+        ? { featureOverrides: perm.featureOverrides ?? {}, vehicleIds: perm.vehicleIds }
+        : perm;
       let userId = editing?.id;
       if (editing) await api.patch(`/users/${editing.id}`, payload);
       else { const r = await api.post<{ id: string }>('/users', payload); userId = r.data.id; }
       if (assignPermissions && !isOrgScoped && userId && form.organizationId) {
-        await api.put(`/org-permissions/${userId}`, { ...perm, orgId: form.organizationId });
+        await api.put(`/org-permissions/${userId}`, { ...permissionPayload, orgId: form.organizationId });
       }
       await load(); setModal(false); setEditing(null);
       toast(editing ? 'User updated' : 'User added');
@@ -370,6 +381,36 @@ export default function ClientUsersPage() {
     ? (editing ? cuCanEdit && (CLIENT_ROLE_LEVEL[editing.role] ?? 0) < (CLIENT_ROLE_LEVEL[meRole] ?? 0) : cuCanAdd)
     : cuCanManagePermissions);
   const tabs = [{ key: 'profile' as const, label: 'Profile' }, ...(canAssignPermissions ? [{ key: 'permissions' as const, label: 'Permissions' }] : [])];
+  const permissionOrg = orgs.find(org => org.id === form.organizationId);
+  const isB2CIndividual = permissionOrg?.type === 'b2c' && form.role === 'client_user';
+  const b2cRoleDefaults = rolePermissions.client_user_b2c ?? DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS.client_user_b2c!;
+  const setB2CActionOverride = (feature: string, action: PortalPermissionAction, value: 'inherit' | 'allow' | 'deny') => {
+    setPerm(current => {
+      const featureOverrides = { ...(current.featureOverrides ?? {}) };
+      const actionOverrides = { ...(featureOverrides[feature] ?? {}) };
+      if (value === 'inherit') delete actionOverrides[action];
+      else actionOverrides[action] = value === 'allow';
+      const definition = CLIENT_PORTAL_PERMISSION_CATALOG.find(item => item.key === feature);
+      if (action === 'view' && value === 'deny' && definition) {
+        for (const supported of definition.actions) if (supported !== 'view') actionOverrides[supported] = false;
+      } else if (action !== 'view' && value === 'allow' && definition?.actions.includes('view')) {
+        actionOverrides.view = true;
+      }
+      if (Object.keys(actionOverrides).length) featureOverrides[feature] = actionOverrides;
+      else delete featureOverrides[feature];
+      return { ...current, featureOverrides };
+    });
+  };
+  const resetB2COverrides = () => setPerm(current => ({ ...current, featureOverrides: {} }));
+  const permissionBadge = (target: OrgUser) => {
+    const row = permissionRows.find(item => item.userId === target.id);
+    const org = orgs.find(item => item.id === target.organizationId);
+    if (target.role === 'client_user' && org?.type === 'b2c') {
+      const count = Object.values(row?.featureOverrides ?? {}).reduce((sum, value) => sum + Object.keys(value ?? {}).length, 0);
+      return `${count} overrides`;
+    }
+    return `${permissionCount(target)}/10`;
+  };
 
   const myOrg = myOrgId ? orgs.find(o => o.id === myOrgId) : null;
   const selectedOrg = !isOrgScoped && orgFilter ? orgs.find(o => o.id === orgFilter) : null;
@@ -457,7 +498,7 @@ export default function ClientUsersPage() {
                     <td style={{ color: 'var(--muted)' }}>{fmtDate(u.createdAt)}</td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-                        {editableUser(u) && <button onClick={() => void openPermissions(u)} title="Manage page permissions" aria-label="Manage page permissions" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconShieldCheck size={14} /><span style={{ fontSize: 10, whiteSpace: 'nowrap' }}>{permissionCount(u)}/10</span></button>}
+                        {editableUser(u) && <button onClick={() => void openPermissions(u)} title="Manage page permissions" aria-label="Manage page permissions" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconShieldCheck size={14} /><span style={{ fontSize: 10, whiteSpace: 'nowrap' }}>{permissionBadge(u)}</span></button>}
                         {cuCanEdit && <button onClick={() => openEdit(u)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>}
                         {me?.role === 'super_admin' && !isOrgScoped && (
                           <button onClick={() => void handleLoginAs(u)} title="Open Client Portal support session as this user" aria-label={`Open Client Portal support session as ${u.email}`} className="tbl-action"><IconUserScan size={14} /></button>
@@ -559,6 +600,37 @@ export default function ClientUsersPage() {
 
           {activeTab === 'permissions' && (
             <div>
+              {isB2CIndividual ? (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 }}>
+                    <div><div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>B2C Individual permissions</div><div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 3 }}>Overrides apply only to this Client User. Unchanged actions follow the B2C Individual role.</div></div>
+                    <button type="button" onClick={resetB2COverrides} style={{ flexShrink: 0, padding: '6px 10px', fontSize: 11, border: '1px solid var(--border)', borderRadius: 6, cursor: 'pointer', background: 'var(--bg2)', color: 'var(--text2)' }}>Use role defaults</button>
+                  </div>
+                  <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '9px 12px', background: 'var(--bg2)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}><span>Portal page and role default</span><span>Individual access</span></div>
+                    <div style={{ maxHeight: 430, overflowY: 'auto', padding: '0 12px' }}>
+                      {CLIENT_PORTAL_GROUPS.map(group => <div key={group}>
+                        <div style={{ padding: '11px 0 6px', color: '#dc2626', fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.07em' }}>{group}</div>
+                        {CLIENT_PORTAL_PERMISSION_CATALOG.filter(feature => feature.group === group).map(feature => {
+                          const inherited = b2cRoleDefaults[feature.key] ?? [];
+                          const overrides = perm.featureOverrides?.[feature.key] ?? {};
+                          return <div key={feature.key} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px, .75fr) minmax(0, 1.25fr)', alignItems: 'center', gap: 12, padding: '9px 0', borderTop: '1px solid var(--border2)' }}>
+                            <div><div style={{ color: 'var(--text)', fontSize: 12, fontWeight: 600 }}>{feature.label}</div><div style={{ marginTop: 3, color: 'var(--muted)', fontSize: 10 }}>Role default: {inherited.length ? inherited.map(action => action.toUpperCase()).join(', ') : 'No access'}</div></div>
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 6 }}>
+                              {feature.actions.map(action => {
+                                const state = overrides[action];
+                                const selectValue = state === undefined ? 'inherit' : state ? 'allow' : 'deny';
+                                const actionLabel = action.charAt(0).toUpperCase() + action.slice(1);
+                                return <label key={action} style={{ display: 'grid', gap: 3, color: 'var(--muted)', fontSize: 9, fontWeight: 700, textTransform: 'uppercase' }}>{actionLabel}<select aria-label={`${feature.label} ${actionLabel} permission`} value={selectValue} onChange={event => setB2CActionOverride(feature.key, action, event.target.value as 'inherit' | 'allow' | 'deny')} style={{ width: 116, height: 30, border: '1px solid var(--input-border)', borderRadius: 5, padding: '0 6px', background: 'var(--input-bg)', color: state === true ? '#15803d' : state === false ? '#dc2626' : 'var(--input-color)', fontSize: 10 }}><option value="inherit">Role default</option><option value="allow">Allow</option><option value="deny">Deny</option></select></label>;
+                              })}
+                            </div>
+                          </div>;
+                        })}
+                      </div>)}
+                    </div>
+                  </div>
+                </div>
+              ) : <>
               {/* Templates */}
               <div style={{ fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Permission Templates</div>
               <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
@@ -601,6 +673,7 @@ export default function ClientUsersPage() {
                   ))}
                 </tbody>
               </table>
+              </>}
 
               {/* Vehicle access */}
               <div style={{ fontSize: 11, fontWeight: 700, color: '#aaa', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Vehicle Access</div>

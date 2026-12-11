@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, FlatList, Image, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from './TrackveeLoader';
 import MapView, { AnimatedRegion, Marker, Polyline, type LatLng, type Region } from 'react-native-maps';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useFleet } from '../hooks/useFleet';
-import { TablerIcon } from './TablerIcon';
+import { useFleet, type FleetVehicle } from '../hooks/useFleet';
+import { PhosphorIcon } from './PhosphorIcon';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
 import api from '../lib/api';
@@ -12,6 +13,7 @@ import { usePortalPermissions } from '../auth/PortalPermissionsProvider';
 import carIcon from '../../assets/car-icon.png';
 import { canContinueHistorySegment, canEstimateStopAcrossGap, fetchTelemetryHistory, isHistoryDataGap, isUsableHistoryPoint } from '../lib/telemetry-history';
 import { formatDate } from '../lib/date';
+import { GroupedVehicleList, type VehicleGroupOption } from './GroupedVehicleList';
 
 type RouteMode = 'history' | 'replay';
 type Point = { latitude: number; longitude: number; timestamp: string; speedKmh: number; heading: number; ignition?: boolean | null; gpsValid: boolean; satellites?: number };
@@ -100,15 +102,20 @@ async function reverseAddress(point: Point) {
   } catch { return 'Address unavailable'; }
 }
 
-export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
+export function VehicleRouteScreen({ mode, fleetSelector = false }: { mode: RouteMode; fleetSelector?: boolean }) {
   const t = useTheme();
   const s = useMemo(() => createStyles(t), [t]);
   const extra = useMemo(() => createExtra(t), [t]);
   const params = useLocalSearchParams<{ imei?: string; preset?: 'lastHour'|'today'|'yesterday' }>();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { items } = useFleet();
   const { canDo, loading: permissionsLoading } = usePortalPermissions();
   const [imei, setImei] = useState(params.imei ?? '');
   const item = items.find(entry => entry.device.imei === imei);
+  const [vehicleGroups, setVehicleGroups] = useState<VehicleGroupOption[]>([]);
+  const [vehiclePickerOpen, setVehiclePickerOpen] = useState(false);
+  const [vehicleSearch, setVehicleSearch] = useState('');
   const mapRef = useRef<MapView>(null);
   const marker = useRef(new AnimatedRegion({ latitude: 24.8607, longitude: 67.0011, latitudeDelta: 0, longitudeDelta: 0 })).current;
   const loadRef = useRef(0);
@@ -134,6 +141,21 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
   const [speed, setSpeed] = useState(1);
   const [speedMenuOpen, setSpeedMenuOpen] = useState(false);
   const [following, setFollowing] = useState(false);
+  const [mapTop, setMapTop] = useState(170);
+  const [historySheetExpanded, setHistorySheetExpanded] = useState(false);
+  const historySheetHeight = useRef(new Animated.Value(190)).current;
+  const sheetHeightRef = useRef(190);
+  const sheetDragStart = useRef(190);
+  const historyListRef = useRef<FlatList<HistoryEvent>>(null);
+  const historyListDragStart = useRef(0);
+  const historyListOffset = useRef(0);
+  const vehicleOptions = useMemo(() => {
+    const unique = new Map<string, FleetVehicle>();
+    for (const entry of items) if (entry.vehicle) unique.set(entry.vehicle.id, entry.vehicle);
+    return [...unique.values()];
+  }, [items]);
+  const maxHistorySheetHeight = Math.max(250, windowHeight - insets.top - mapTop);
+  const routeSheetInset = Math.min(350, Math.min(190, maxHistorySheetHeight) + 42);
   const route = useMemo(() => points.filter(valid), [points]);
   const historyEvents = useMemo(() => buildHistoryEvents(route), [route]);
   const replayGapSeconds = mode === 'replay' && frame > 0 && route[frame] && isHistoryDataGap(route[frame - 1]!, route[frame]!)
@@ -152,6 +174,51 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
   const currentHeading = current && frame > 0 ? direction(route[frame - 1]!, current) : current?.heading ?? 0;
   const plate = item?.vehicle?.licensePlate || (item ? `#${item.vehicle?.displayId ?? item.device.displayId}` : 'Vehicle');
   const directions = useMemo(() => route.flatMap((point, index) => index > 0 && point.speedKmh >= 5 && index % Math.max(1, Math.ceil(route.length / 80)) === 0 ? [{ point, index, heading: direction(route[index - 1]!, point) }] : []), [route]);
+
+  useEffect(() => {
+    if (!fleetSelector) return;
+    let active = true;
+    api.get<VehicleGroupOption[]>('/vehicle-groups').then(response => { if (active) setVehicleGroups(response.data); }).catch(() => { if (active) setVehicleGroups([]); });
+    return () => { active = false; };
+  }, [fleetSelector]);
+
+  const snapHistorySheet = useCallback((expanded: boolean, animated = true) => {
+    const next = expanded ? maxHistorySheetHeight : Math.min(190, maxHistorySheetHeight);
+    sheetHeightRef.current = next;
+    setHistorySheetExpanded(expanded);
+    if (animated) Animated.spring(historySheetHeight, { toValue: next, useNativeDriver: false, damping: 24, stiffness: 240, mass: 0.8 }).start();
+    else historySheetHeight.setValue(next);
+  }, [historySheetHeight, maxHistorySheetHeight]);
+
+  const minHistorySheetHeight = Math.min(190, maxHistorySheetHeight);
+  const isVerticalSheetSwipe = useCallback((_event: unknown, gesture: { dx: number; dy: number }) => Math.abs(gesture.dy) > 6 && Math.abs(gesture.dy) > Math.abs(gesture.dx) * 1.1, []);
+  const startHistorySheetDrag = useCallback(() => { sheetDragStart.current = sheetHeightRef.current; }, []);
+  const moveHistorySheetDrag = useCallback((_event: unknown, gesture: { dy: number }) => {
+    const next = Math.max(minHistorySheetHeight, Math.min(maxHistorySheetHeight, sheetDragStart.current - gesture.dy));
+    sheetHeightRef.current = next;
+    historySheetHeight.setValue(next);
+  }, [historySheetHeight, maxHistorySheetHeight, minHistorySheetHeight]);
+  const finishHistorySheetDrag = useCallback(() => snapHistorySheet(sheetHeightRef.current >= (minHistorySheetHeight + maxHistorySheetHeight) / 2), [maxHistorySheetHeight, minHistorySheetHeight, snapHistorySheet]);
+
+  const historySheetPan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: isVerticalSheetSwipe,
+    onPanResponderGrant: startHistorySheetDrag,
+    onPanResponderMove: moveHistorySheetDrag,
+    onPanResponderRelease: finishHistorySheetDrag,
+    onPanResponderTerminate: finishHistorySheetDrag,
+  }), [finishHistorySheetDrag, isVerticalSheetSwipe, maxHistorySheetHeight, minHistorySheetHeight, moveHistorySheetDrag, startHistorySheetDrag]);
+  const historySheetContentPan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponderCapture: (event, gesture) => isVerticalSheetSwipe(event, gesture) && (
+      sheetHeightRef.current <= minHistorySheetHeight + 4 || (gesture.dy > 0 && historyListOffset.current <= 2)
+    ),
+    onPanResponderGrant: startHistorySheetDrag,
+    onPanResponderMove: moveHistorySheetDrag,
+    onPanResponderRelease: finishHistorySheetDrag,
+    onPanResponderTerminate: finishHistorySheetDrag,
+  }), [finishHistorySheetDrag, isVerticalSheetSwipe, maxHistorySheetHeight, minHistorySheetHeight, moveHistorySheetDrag, startHistorySheetDrag]);
+  useEffect(() => { if (mode === 'history') snapHistorySheet(false, false); }, [mode, maxHistorySheetHeight, snapHistorySheet]);
 
   useEffect(() => { setImei(params.imei ?? ''); }, [params.imei]);
   useEffect(() => { if (!permissionsLoading && !canDo('map') && !canDo('vehicles')) router.replace('/map'); }, [canDo, permissionsLoading]);
@@ -175,15 +242,15 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
         const yNext = yHistory.filter(valid);
         setPoints(yNext);
         if (!yNext.length) setError('No history available for today or yesterday.');
-        if (yNext.length > 1) mapRef.current?.fitToCoordinates(yNext.map(p => ({ latitude: p.latitude, longitude: p.longitude })), { edgePadding: { top: 65, right: 45, bottom: 50, left: 45 }, animated: true });
+        if (yNext.length > 1) mapRef.current?.fitToCoordinates(yNext.map(p => ({ latitude: p.latitude, longitude: p.longitude })), { edgePadding: { top: 65, right: 45, bottom: mode === 'history' ? routeSheetInset : 50, left: 45 }, animated: true });
         return;
       }
       setPoints(next);
       if (!next.length) setError('No history is available for this vehicle and period.');
-      if (next.length > 1) mapRef.current?.fitToCoordinates(next.map(p => ({ latitude: p.latitude, longitude: p.longitude })), { edgePadding: { top: 65, right: 45, bottom: 50, left: 45 }, animated: true });
+      if (next.length > 1) mapRef.current?.fitToCoordinates(next.map(p => ({ latitude: p.latitude, longitude: p.longitude })), { edgePadding: { top: 65, right: 45, bottom: mode === 'history' ? routeSheetInset : 50, left: 45 }, animated: true });
     } catch { if (request === loadRef.current) setError('History could not be loaded. Try again.'); }
     finally { if (request === loadRef.current) setLoading(false); }
-  }, [imei, from, to, range]);
+  }, [imei, from, to, range, mode, routeSheetInset]);
 
   useEffect(() => {
     if (!params.preset || initialPresetParam.current === params.preset) return;
@@ -205,15 +272,15 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
     return () => clearInterval(timer);
   }, [playing, mode, route.length, speed]);
   useEffect(() => {
-    if (route.length > 1) mapRef.current?.fitToCoordinates(route.map(point => ({ latitude: point.latitude, longitude: point.longitude })), { edgePadding: { top: 58, right: 46, bottom: mode === 'replay' ? 190 : 40, left: 46 }, animated: true });
-  }, [imei, route.length, mode]);
+    if (route.length > 1) mapRef.current?.fitToCoordinates(route.map(point => ({ latitude: point.latitude, longitude: point.longitude })), { edgePadding: { top: 58, right: 46, bottom: mode === 'replay' ? 190 : routeSheetInset, left: 46 }, animated: true });
+  }, [imei, route.length, mode, routeSheetInset]);
   useEffect(() => { if (frame >= route.length - 1) setPlaying(false); }, [frame, route.length]);
   useEffect(() => {
     if (!current) return;
     marker.timing({ toValue: 0, latitude: current.latitude, longitude: current.longitude, latitudeDelta: 0, longitudeDelta: 0, duration: 180, useNativeDriver: false }).start();
     if (following) mapRef.current?.animateToRegion({ latitude: current.latitude, longitude: current.longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 240);
   }, [current?.latitude, current?.longitude, following, marker]);
-  useEffect(() => { setFrame(0); setSelected(null); setPlaying(false); }, [imei]);
+  useEffect(() => { setFrame(0); setSelected(null); setPlaying(false); historyListOffset.current = 0; historyListDragStart.current = 0; historyListRef.current?.scrollToOffset({ offset: 0, animated: false }); }, [imei]);
 
   const speedSegments = useMemo(() => {
     if (route.length < 2) return [];
@@ -268,34 +335,52 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
   };
   const allowedStyles: MapStyle[] = Platform.OS === 'ios' ? ['street','satellite','hybrid'] : ['street','satellite','hybrid','terrain'];
   const periodOptions: { id: Period; label: string }[] = [{id:'today',label:'Today'},{id:'yesterday',label:'Yesterday'},{id:'lastWeek',label:'Last Week'}];
+  const drivingEvents = historyEvents.filter(event => event.kind === 'Driving');
+  const totalDistanceKm = Math.round(drivingEvents.reduce((sum, event) => sum + event.avgSpeed * event.duration / 3600, 0));
+  const totalDuration = historyEvents.filter(event => event.kind !== 'Start' && event.kind !== 'End' && event.kind !== 'Gap').reduce((sum, event) => sum + event.duration, 0);
+  const maxSpeed = Math.round(Math.max(0, ...historyEvents.map(event => event.avgSpeed)));
+
+  const selectVehicle = (vehicleId: string) => {
+    const selectedVehicle = vehicleOptions.find(vehicle => vehicle.id === vehicleId);
+    const selectedItem = items.find(entry => entry.vehicle?.id === vehicleId);
+    if (!selectedVehicle || !selectedItem) return;
+    setImei(selectedItem.device.imei);
+    setVehicleSearch('');
+    setVehiclePickerOpen(false);
+  };
 
   if (permissionsLoading || (!canDo('map') && !canDo('vehicles'))) return <SafeAreaView style={s.screen} edges={['top']}><ActivityIndicator style={{ marginTop: 24 }} color={t.red}/></SafeAreaView>;
   return <SafeAreaView style={s.screen} edges={['top']}>
     <Stack.Screen options={{ gestureEnabled: false }} />
     <View style={s.header}>
-      <Pressable onPress={() => router.back()} style={s.backBtn} accessibilityLabel="Back"><TablerIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
+      <Pressable onPress={() => router.back()} style={s.backBtn} accessibilityLabel="Back"><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
       <View style={{ flex: 1 }}>
         <Text style={s.title}>{mode === 'history' ? 'History' : 'Replay'}</Text>
-        {mode === 'history' && <Text style={s.vehicleName}>{plate}</Text>}
+        {mode === 'history' && !fleetSelector && <Text style={s.vehicleName}>{plate}</Text>}
       </View>
     </View>
+    {fleetSelector && <Pressable style={s.vehiclePicker} onPress={() => setVehiclePickerOpen(true)} accessibilityRole="button" accessibilityLabel="Search and select vehicle">
+      <PhosphorIcon name="search" size={17} color={t.secondary} />
+      <View style={{ flex: 1, minWidth: 0 }}><Text style={s.vehiclePickerTitle} numberOfLines={1}>{item?.vehicle?.licensePlate || 'Search vehicles'}</Text><Text style={s.vehiclePickerSub} numberOfLines={1}>{item ? ([item.vehicle?.make, item.vehicle?.model].filter(Boolean).join(' ') || item.vehicle?.name) : 'Choose a vehicle by group or search'}</Text></View>
+      <PhosphorIcon name="down" size={16} color={t.secondary} />
+    </Pressable>}
     <View style={s.filters}>
       <View style={extra.segmentTrack}>{periodOptions.map(option => <Pressable key={option.id} onPress={() => setPreset(option.id)} style={[extra.segmentBtn, range === option.id && extra.segmentBtnActive]}><Text style={[extra.segmentText, range === option.id && extra.segmentTextActive]}>{option.label}</Text></Pressable>)}</View>
       <View style={s.dateRow}>
         <Pressable onPress={() => setPickerTarget('from')} style={extra.dateChip}>
-          <TablerIcon name="calendar" size={13} color={t.secondary} />
+          <PhosphorIcon name="calendar" size={13} color={t.secondary} />
           <Text numberOfLines={1} style={s.dateValue}><Text style={s.dateCaption}>From: </Text>{fmtInputDate(from)}</Text>
         </Pressable>
         <Pressable onPress={() => setPickerTarget('to')} style={extra.dateChip}>
-          <TablerIcon name="calendar" size={13} color={t.secondary} />
+          <PhosphorIcon name="calendar" size={13} color={t.secondary} />
           <Text numberOfLines={1} style={s.dateValue}><Text style={s.dateCaption}>To: </Text>{fmtInputDate(to)}</Text>
         </Pressable>
         <Pressable style={s.loadButton} onPress={() => void load()} accessibilityLabel="Load history">
-          <TablerIcon name="arrow-right" size={18} color="#fff" />
+          <PhosphorIcon name="arrow-right" size={18} color="#fff" />
         </Pressable>
       </View>
     </View>
-    <View style={[s.mapWrap, mode === 'history' && { flex: 1.15 }]}>
+    <View style={s.mapWrap} onLayout={event => setMapTop(event.nativeEvent.layout.y)}>
       {current ? <MapView ref={mapRef} style={StyleSheet.absoluteFill} initialRegion={{ latitude: current.latitude, longitude: current.longitude, latitudeDelta: 0.025, longitudeDelta: 0.025 }} mapType={mapStyle === 'street' ? 'standard' : mapStyle} showsCompass={false} toolbarEnabled={false} moveOnMarkerPress={false} onRegionChangeComplete={region => { regionRef.current = region; }}>
         {track.segments.map((segment, index) => segment.length > 1 && <Polyline key={`route-${index}`} coordinates={segment.map(point => ({ latitude: point.latitude, longitude: point.longitude }))} strokeColor={t.red} strokeWidth={3} />)}
         {track.gaps.map((gap, index) => <Polyline key={`gap-${index}`} coordinates={[{ latitude: gap.from.latitude, longitude: gap.from.longitude }, { latitude: gap.to.latitude, longitude: gap.to.longitude }]} strokeColor="#6b7280" strokeWidth={3} lineDashPattern={[6, 7]} />)}
@@ -307,19 +392,19 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
         })}
         {route.length > 0 && <><Marker coordinate={{ latitude: route[0]!.latitude, longitude: route[0]!.longitude }} zIndex={1000} tracksViewChanges={false}><View style={s.startMarker}><Text style={s.markerLetter}>S</Text></View></Marker><Marker coordinate={{ latitude: route[route.length-1]!.latitude, longitude: route[route.length-1]!.longitude }} zIndex={1000} tracksViewChanges={false}><View style={s.endMarker}><Text style={s.markerLetter}>E</Text></View></Marker></>}
         {current && <Marker.Animated coordinate={marker as unknown as LatLng} tracksViewChanges stopPropagation><View style={extra.replayCar}><Image source={carIcon} resizeMode="contain" style={[s.car, { transform: [{ rotate: `${(currentHeading + 180) % 360}deg` }] }]} /><View style={extra.carSpeedLabel}><Text style={extra.carSpeedText}>{Math.round(current.speedKmh)} km/h</Text></View></View></Marker.Animated>}
-      </MapView> : <View style={s.mapEmpty}>{loading ? <ActivityIndicator color={t.red} /> : <TablerIcon name="map" size={25} color={t.muted} />}<Text style={s.muted}>{loading ? 'Loading route…' : error || 'Select a vehicle and load its history.'}</Text></View>}
+      </MapView> : <View style={s.mapEmpty}>{loading ? <ActivityIndicator color={t.red} /> : <PhosphorIcon name="map" size={25} color={t.muted} />}<Text style={s.muted}>{loading ? 'Loading route…' : error || 'Select a vehicle and load its history.'}</Text></View>}
       <View style={[s.mapControls, { top: 10 + 0 }]}>
-        <Pressable onPress={() => setStyleOpen(v => !v)} style={s.mapButton} accessibilityLabel="Map type"><TablerIcon name="layers" size={18} color={t.ink} /></Pressable>
+        <Pressable onPress={() => setStyleOpen(v => !v)} style={s.mapButton} accessibilityLabel="Map type"><PhosphorIcon name="layers" size={18} color={t.ink} /></Pressable>
         {styleOpen && <View style={s.mapMenu}>{allowedStyles.map(value => <Pressable key={value} onPress={() => { setMapStyle(value); setStyleOpen(false); }} style={s.mapOption}><Text style={[s.mapOptionText, mapStyle === value && s.activeOption]}>{value[0]!.toUpperCase() + value.slice(1)}</Text></Pressable>)}</View>}
         <Pressable onPress={() => zoom(0.55)} style={s.mapButton} accessibilityLabel="Zoom in"><Text style={s.plus}>+</Text></Pressable>
         <Pressable onPress={() => zoom(1.8)} style={s.mapButton} accessibilityLabel="Zoom out"><Text style={s.minus}>−</Text></Pressable>
-        <Pressable onPress={() => { setFollowing(v => !v); if (current) mapRef.current?.animateToRegion({ latitude: current.latitude, longitude: current.longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 250); }} style={s.mapButton} accessibilityLabel="Follow location"><TablerIcon name="locate" size={18} color={following ? t.red : t.ink} /></Pressable>
+        <Pressable onPress={() => { setFollowing(v => !v); if (current) mapRef.current?.animateToRegion({ latitude: current.latitude, longitude: current.longitude, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 250); }} style={s.mapButton} accessibilityLabel="Follow location"><PhosphorIcon name="locate" size={18} color={following ? t.red : t.ink} /></Pressable>
       </View>
       {mode === 'replay' && current && <View style={extra.floatingSpeed} pointerEvents="none">
         <Text style={extra.floatingSpeedVal}>{Math.round(current.speedKmh)}</Text>
         <Text style={extra.floatingSpeedUnit}>km/h</Text>
       </View>}
-      {selected && <View style={extra.pointCardAuto}><Pressable style={s.closePoint} onPress={() => {setSelected(null);setSelectedEvent(null);}}><TablerIcon name="x" size={16} color={t.ink}/></Pressable><Text numberOfLines={2} style={[s.pointTitle, extra.addressTitle]}>{selectedEvent?.kind === 'Gap' ? 'GPS data gap' : selectedAddress}</Text>{selectedEvent ? <><Text style={s.muted}>From · {formatDate(selectedEvent.point.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selectedEvent.point.timestamp))} PKT</Text><Text style={s.muted}>To · {formatDate(selectedEvent.end.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selectedEvent.end.timestamp))} PKT</Text></> : <Text style={s.muted}>Time · {formatDate(selected.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selected.timestamp))} PKT</Text>}{selectedEvent?.kind === 'Gap' && <Text style={extra.stopDuration}>No GPS updates · {formatDuration(selectedEvent.duration)}. {selectedEvent.stopEstimateIncluded ? 'Included in estimated stop duration.' : 'Stop duration is unconfirmed.'}</Text>}{selectedEvent && (selectedEvent.kind === 'Parked' || selectedEvent.kind === 'Idle') && <Text style={extra.stopDuration}>Stop duration · {selectedEvent.estimatedGapSec ? '~' : ''}{formatDuration(selectedEvent.duration)}{selectedEvent.estimatedGapSec ? ` (includes ${formatDuration(selectedEvent.estimatedGapSec)} GPS gap)` : ''}</Text>}{selectedEvent?.kind !== 'Gap' && <Text style={s.muted}>{Math.round(selectedEvent?.kind === 'Driving' ? selectedEvent.avgSpeed : selected.speedKmh)} km/h · Ignition {selectedEvent?.kind === 'Driving' || selected.speedKmh >= 5 ? 'On' : selected.ignition === true ? 'On' : selected.ignition === false ? 'Off' : '—'}</Text>}</View>}
+      {selected && <View style={extra.pointCardAuto}><Pressable style={s.closePoint} onPress={() => {setSelected(null);setSelectedEvent(null);}}><PhosphorIcon name="x" size={16} color={t.ink}/></Pressable><Text numberOfLines={2} style={[s.pointTitle, extra.addressTitle]}>{selectedEvent?.kind === 'Gap' ? 'GPS data gap' : selectedAddress}</Text>{selectedEvent ? <><Text style={s.muted}>From · {formatDate(selectedEvent.point.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selectedEvent.point.timestamp))} PKT</Text><Text style={s.muted}>To · {formatDate(selectedEvent.end.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selectedEvent.end.timestamp))} PKT</Text></> : <Text style={s.muted}>Time · {formatDate(selected.timestamp, 'Asia/Karachi')} {PK_TIME.format(new Date(selected.timestamp))} PKT</Text>}{selectedEvent?.kind === 'Gap' && <Text style={extra.stopDuration}>No GPS updates · {formatDuration(selectedEvent.duration)}. {selectedEvent.stopEstimateIncluded ? 'Included in estimated stop duration.' : 'Stop duration is unconfirmed.'}</Text>}{selectedEvent && (selectedEvent.kind === 'Parked' || selectedEvent.kind === 'Idle') && <Text style={extra.stopDuration}>Stop duration · {selectedEvent.estimatedGapSec ? '~' : ''}{formatDuration(selectedEvent.duration)}{selectedEvent.estimatedGapSec ? ` (includes ${formatDuration(selectedEvent.estimatedGapSec)} GPS gap)` : ''}</Text>}{selectedEvent?.kind !== 'Gap' && <Text style={s.muted}>{Math.round(selectedEvent?.kind === 'Driving' ? selectedEvent.avgSpeed : selected.speedKmh)} km/h · Ignition {selectedEvent?.kind === 'Driving' || selected.speedKmh >= 5 ? 'On' : selected.ignition === true ? 'On' : selected.ignition === false ? 'Off' : '—'}</Text>}</View>}
     </View>
     {mode === 'replay' ? <View style={s.replayPanel}>
       {/* Header row */}
@@ -347,13 +432,13 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
       {/* Controls */}
       <View style={extra.controlsWrap}>
         <View style={s.playControls}>
-          <Pressable style={s.mediaButton} onPress={() => jump(-60)} accessibilityLabel="Back 1 min"><TablerIcon name="rewind" size={22} color={t.secondary} /></Pressable>
-          <Pressable style={s.mediaButton} onPress={() => setFrame(n => Math.max(0, n - 1))} accessibilityLabel="Previous point"><TablerIcon name="track-back" size={22} color={t.ink} /></Pressable>
+          <Pressable style={s.mediaButton} onPress={() => jump(-60)} accessibilityLabel="Back 1 min"><PhosphorIcon name="rewind" size={22} color={t.secondary} /></Pressable>
+          <Pressable style={s.mediaButton} onPress={() => setFrame(n => Math.max(0, n - 1))} accessibilityLabel="Previous point"><PhosphorIcon name="track-back" size={22} color={t.ink} /></Pressable>
           <Pressable style={s.playButton} onPress={() => { if (frame >= route.length - 1) setFrame(0); setPlaying(v => !v); }} accessibilityLabel={playing ? 'Pause replay' : 'Play replay'}>
-            <TablerIcon name={playing ? 'pause' : 'play'} size={26} color="#fff" />
+            <PhosphorIcon name={playing ? 'pause' : 'play'} size={26} color="#fff" />
           </Pressable>
-          <Pressable style={s.mediaButton} onPress={() => setFrame(n => Math.min(route.length - 1, n + 1))} accessibilityLabel="Next point"><TablerIcon name="track-forward" size={22} color={t.ink} /></Pressable>
-          <Pressable style={s.mediaButton} onPress={() => jump(60)} accessibilityLabel="Forward 1 min"><TablerIcon name="fast-forward" size={22} color={t.secondary} /></Pressable>
+          <Pressable style={s.mediaButton} onPress={() => setFrame(n => Math.min(route.length - 1, n + 1))} accessibilityLabel="Next point"><PhosphorIcon name="track-forward" size={22} color={t.ink} /></Pressable>
+          <Pressable style={s.mediaButton} onPress={() => jump(60)} accessibilityLabel="Forward 1 min"><PhosphorIcon name="fast-forward" size={22} color={t.secondary} /></Pressable>
         </View>
         <View style={extra.speedWrap}>
           <Pressable style={extra.speedChoiceWide} onPress={cycleSpeed} accessibilityLabel="Replay speed">
@@ -363,33 +448,43 @@ export function VehicleRouteScreen({ mode }: { mode: RouteMode }) {
       </View>
       {replayGapSeconds != null && <Text style={extra.gapNotice}>GPS gap · No updates for {formatDuration(replayGapSeconds)}</Text>}
       {error ? <Text style={s.error}>{error}</Text> : null}
-    </View> : <View style={s.historyList}>
+    </View> : null}
+    {mode === 'history' && <Animated.View {...historySheetContentPan.panHandlers} style={[s.historySheet, { height: historySheetHeight, paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={s.historySheetHandle} {...historySheetPan.panHandlers} accessibilityRole="adjustable" accessibilityLabel="Resize history list">
+        <View style={[s.historySheetGrip, { backgroundColor: t.muted }]} />
+      </View>
+      <View style={s.historySheetTitleRow}>
+        <View style={{ flex: 1 }}><Text style={s.historySheetTitle}>Trip history</Text><Text style={s.historySheetSub}>{plate} · {historyEvents.length} events</Text></View>
+      </View>
       {error ? <Text style={s.error}>{error}</Text> : null}
-      {!loading && historyEvents.length > 0 && (() => {
-        const driving = historyEvents.filter(e => e.kind === 'Driving');
-        const totalDist = Math.round(driving.reduce((sum, e) => sum + e.avgSpeed * e.duration / 3600, 0));
-        const totalDur = historyEvents.filter(e => e.kind !== 'Start' && e.kind !== 'End' && e.kind !== 'Gap').reduce((sum, e) => sum + e.duration, 0);
-        const maxSpd = Math.round(Math.max(0, ...historyEvents.map(e => e.avgSpeed)));
-        return (
-          <View style={extra.histSummary}>
-            <View style={extra.histStat}><Text style={extra.histStatVal}>{totalDist}</Text><Text style={extra.histStatLbl}>km</Text></View>
-            <View style={extra.histDivider} />
-            <View style={extra.histStat}><Text style={extra.histStatVal}>{formatDuration(totalDur)}</Text><Text style={extra.histStatLbl}>duration</Text></View>
-            <View style={extra.histDivider} />
-            <View style={extra.histStat}><Text style={extra.histStatVal}>{maxSpd}</Text><Text style={extra.histStatLbl}>max km/h</Text></View>
-          </View>
-        );
-      })()}
-      <FlatRoute events={historyEvents} onPress={(point,event) => choosePoint(point,event)} selectedEvent={selectedEvent} loading={loading} />
-    </View>}
+      {!loading && historyEvents.length > 0 && <View style={extra.histSummary}>
+        <View style={extra.histStat}><Text style={extra.histStatVal}>{totalDistanceKm}</Text><Text style={extra.histStatLbl}>km</Text></View>
+        <View style={extra.histDivider} />
+        <View style={extra.histStat}><Text style={extra.histStatVal}>{formatDuration(totalDuration)}</Text><Text style={extra.histStatLbl}>duration</Text></View>
+        <View style={extra.histDivider} />
+        <View style={extra.histStat}><Text style={extra.histStatVal}>{maxSpeed}</Text><Text style={extra.histStatLbl}>max km/h</Text></View>
+      </View>}
+      <FlatRoute events={historyEvents} onPress={(point,event) => choosePoint(point,event)} selectedEvent={selectedEvent} loading={loading} listRef={historyListRef} dragStartRef={historyListDragStart} listOffsetRef={historyListOffset} sheetExpanded={historySheetExpanded} onExpandSheet={() => snapHistorySheet(true)} />
+    </Animated.View>}
+    {fleetSelector && <Modal visible={vehiclePickerOpen} transparent animationType="slide" onRequestClose={() => setVehiclePickerOpen(false)}>
+      <View style={extra.vehiclePickerBackdrop}><View style={[extra.vehiclePickerSheet, { backgroundColor: t.bg }]}>
+        <View style={extra.vehiclePickerHeader}><View><Text style={extra.vehiclePickerHeading}>Select vehicle</Text><Text style={extra.vehiclePickerCaption}>Choose by group or search plate, make, or model</Text></View><Pressable onPress={() => setVehiclePickerOpen(false)} accessibilityLabel="Close vehicle selector"><PhosphorIcon name="close" size={20} color={t.ink}/></Pressable></View>
+        <View style={extra.vehiclePickerSearch}><PhosphorIcon name="search" size={17} color={t.secondary}/><TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={extra.vehiclePickerInput}/></View>
+        <GroupedVehicleList vehicles={vehicleOptions} groups={vehicleGroups} query={vehicleSearch} selected={[]} onToggleVehicle={() => {}} onToggleGroup={() => {}} singleSelectedId={item?.vehicle?.id} onSelectSingle={selectVehicle}/>
+      </View></View>
+    </Modal>}
     <DateTimePickerModal value={pickerTarget === 'from' ? from : to} visible={pickerTarget !== null} onClose={() => setPickerTarget(null)} onApply={value => { if (pickerTarget === 'from') setFrom(value); else setTo(value); setRange('custom'); setPickerTarget(null); }} />
   </SafeAreaView>;
 }
 
-function FlatRoute({ events, onPress, selectedEvent, loading }: { events: HistoryEvent[]; onPress: (point: Point, event: HistoryEvent) => void; selectedEvent: HistoryEvent | null; loading: boolean }) {
+function FlatRoute({ events, onPress, selectedEvent, loading, listRef, dragStartRef, listOffsetRef, sheetExpanded, onExpandSheet }: {
+  events: HistoryEvent[]; onPress: (point: Point, event: HistoryEvent) => void; selectedEvent: HistoryEvent | null; loading: boolean;
+  listRef?: { current: FlatList<HistoryEvent> | null }; dragStartRef?: { current: number }; listOffsetRef?: { current: number }; sheetExpanded?: boolean; onExpandSheet?: () => void;
+}) {
   const t = useTheme();
   const s = useMemo(() => createStyles(t), [t]);
   const extra = useMemo(() => createExtra(t), [t]);
+  const expansionStarted = useRef(false);
   if (loading) return <ActivityIndicator style={{ margin: 15 }} color={t.red} />;
   if (!events.length) return null;
   const kindIcon: Record<string, string> = { Start: 'flag', End: 'flag-off', Driving: 'chevron-right', Idle: 'pause', Parked: 'map-pin', Gap: 'alert-triangle' };
@@ -404,7 +499,7 @@ function FlatRoute({ events, onPress, selectedEvent, loading }: { events: Histor
     return (
       <Pressable onPress={() => onPress(event.point, event)} style={[s.historyRow, isSelected && { backgroundColor: `${color}0d`, borderLeftColor: color }]}>
         <View style={[s.timelineBadge, { backgroundColor: `${color}20` }]}>
-          <TablerIcon name={icon} size={15} color={color} />
+          <PhosphorIcon name={icon} size={15} color={color} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -420,7 +515,17 @@ function FlatRoute({ events, onPress, selectedEvent, loading }: { events: Histor
       </Pressable>
     );
   };
-  return <FlatList data={events} keyExtractor={(event, index) => `${event.kind}-${event.point.timestamp}-${index}`} renderItem={renderEvent} initialNumToRender={14} maxToRenderPerBatch={18} windowSize={7} contentContainerStyle={{ paddingBottom: 10 }} />;
+  return <FlatList ref={listRef} style={{ flex: 1 }} data={events} keyExtractor={(event, index) => `${event.kind}-${event.point.timestamp}-${index}`} renderItem={renderEvent} initialNumToRender={14} maxToRenderPerBatch={18} windowSize={7} contentContainerStyle={{ paddingBottom: 10 }} scrollEventThrottle={16}
+    onScrollBeginDrag={event => { if (dragStartRef) dragStartRef.current = event.nativeEvent.contentOffset.y; expansionStarted.current = false; }}
+    onScroll={event => {
+      const offset = event.nativeEvent.contentOffset.y;
+      if (listOffsetRef) listOffsetRef.current = Math.max(0, offset);
+      if (!sheetExpanded && !expansionStarted.current && (dragStartRef?.current ?? 0) <= 2 && offset > 6) {
+        expansionStarted.current = true;
+        onExpandSheet?.();
+        requestAnimationFrame(() => listRef?.current?.scrollToOffset({ offset: 0, animated: false }));
+      }
+    }} />;
 }
 
 function formatDuration(totalSeconds: number) { const total = Math.max(0, Math.floor(totalSeconds)); const hours = Math.floor(total / 3600); const minutes = Math.floor((total % 3600) / 60); return hours ? `${hours}h ${minutes}m` : `${minutes}m`; }
@@ -441,7 +546,7 @@ function DateTimePickerModal({ value, visible, onClose, onApply }: { value: stri
   const toggleMeridiem = () => setDraft(v => ({...v,hour:v.hour>=12?v.hour-12:v.hour+12}));
   const hour12 = draft.hour % 12 || 12;
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}><View style={s.pickerScrim}><View style={s.pickerCard}>
-    <View style={s.pickerHeader}><Pressable onPress={() => changeMonth(-1)} style={s.pickerArrow}><TablerIcon name="chevron-left" size={17} color={t.ink}/></Pressable><Text style={s.pickerTitle}>{new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(month.year,month.month-1,1)))}</Text><Pressable onPress={() => changeMonth(1)} style={s.pickerArrow}><TablerIcon name="chevron-right" size={17} color={t.ink}/></Pressable></View>
+    <View style={s.pickerHeader}><Pressable onPress={() => changeMonth(-1)} style={s.pickerArrow}><PhosphorIcon name="chevron-left" size={17} color={t.ink}/></Pressable><Text style={s.pickerTitle}>{new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(month.year,month.month-1,1)))}</Text><Pressable onPress={() => changeMonth(1)} style={s.pickerArrow}><PhosphorIcon name="chevron-right" size={17} color={t.ink}/></Pressable></View>
     <View style={s.calendarGrid}>{['M','T','W','T','F','S','S'].map((d,i)=><Text key={`${d}-${i}`} style={s.calendarWeekday}>{d}</Text>)}{Array.from({length:firstWeekday},(_,i)=><View key={`blank-${i}`} style={s.calendarDay}/>)}{Array.from({length:daysInMonth},(_,i)=>{const day=i+1;const active=draft.year===month.year&&draft.month===month.month&&draft.day===day;return <Pressable key={day} onPress={()=>setDraft(v=>({...v,year:month.year,month:month.month,day}))} style={[s.calendarDay,active&&s.calendarDayActive]}><Text style={[s.calendarDayText,active&&s.calendarDayTextActive]}>{day}</Text></Pressable>;})}</View>
     <View style={s.timePicker}><Text style={s.timeLabel}>Time (PKT)</Text><View style={s.timeUnit}><Pressable onPress={()=>changeHour12(1)} style={s.timeStep}><Text style={s.timeStepText}>+</Text></Pressable><Text style={s.timeNumber}>{String(hour12).padStart(2,'0')}</Text><Pressable onPress={()=>changeHour12(-1)} style={s.timeStep}><Text style={s.timeStepText}>−</Text></Pressable></View><Text style={s.timeColon}>:</Text><View style={s.timeUnit}><Pressable onPress={()=>changeMinute(5)} style={s.timeStep}><Text style={s.timeStepText}>+</Text></Pressable><Text style={s.timeNumber}>{String(draft.minute).padStart(2,'0')}</Text><Pressable onPress={()=>changeMinute(-5)} style={s.timeStep}><Text style={s.timeStepText}>−</Text></Pressable></View><Pressable onPress={toggleMeridiem} style={extra.meridiem}><Text style={extra.meridiemText}>{draft.hour>=12?'PM':'AM'}</Text></Pressable></View>
     <View style={s.pickerActions}><Pressable onPress={onClose} style={s.pickerCancel}><Text style={s.pickerCancelText}>Cancel</Text></Pressable><Pressable onPress={()=>onApply(dateValue(draft.year,draft.month,draft.day,draft.hour,draft.minute))} style={s.pickerApply}><Text style={s.pickerApplyText}>Apply</Text></Pressable></View>
@@ -454,6 +559,9 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   backBtn: { width: 36, height: 36, borderRadius: 9, borderWidth: 1, borderColor: t.border, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' },
   title: { color: t.ink, fontWeight: '700', fontSize: 15 },
   vehicleName: { color: t.secondary, fontSize: 11, marginTop: 1 },
+  vehiclePicker: { minHeight: 54, marginHorizontal: 12, marginBottom: 4, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: t.border, borderRadius: 10, backgroundColor: t.card },
+  vehiclePickerTitle: { color: t.ink, fontSize: 13, fontWeight: '700' },
+  vehiclePickerSub: { color: t.secondary, fontSize: 10, marginTop: 2 },
   filters: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 10, gap: 8 },
   periodChoices: { flexDirection: 'row', gap: 6 },
   dateRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
@@ -466,6 +574,12 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   loadButton: { width: 40, height: 40, backgroundColor: t.red, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   loadText: { color: '#fff', fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
   mapWrap: { flex: 1, minHeight: 190, backgroundColor: t.canvas },
+  historySheet: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 30, backgroundColor: t.card, borderTopWidth: 1, borderColor: t.border, borderTopLeftRadius: 16, borderTopRightRadius: 16, overflow: 'hidden', elevation: 12, shadowColor: '#000', shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.12, shadowRadius: 8 },
+  historySheetHandle: { height: 24, alignItems: 'center', justifyContent: 'center' },
+  historySheetGrip: { height: 4, width: 38, borderRadius: 2 },
+  historySheetTitleRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 7, borderBottomWidth: 1, borderColor: t.border },
+  historySheetTitle: { color: t.ink, fontSize: 14, fontWeight: '700' },
+  historySheetSub: { color: t.secondary, fontSize: 10, marginTop: 2 },
   mapEmpty: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 7, padding: 18 },
   muted: { color: t.secondary, fontSize: 10 },
   mapControls: { position: 'absolute', right: 10, top: 10, alignItems: 'center', gap: 5 },
@@ -565,13 +679,14 @@ function createExtra(t: AppTheme) { return StyleSheet.create({
   replayCar:{alignItems:'center'},carSpeedLabel:{backgroundColor:t.card,paddingHorizontal:5,paddingVertical:2,borderRadius:4,borderWidth:1,borderColor:t.border,elevation:2,marginTop:-1},carSpeedText:{color:t.ink,fontSize:9,fontWeight:'700'},
   pointCardAuto:{position:'absolute',alignSelf:'center',maxWidth:'92%',minWidth:'70%',bottom:10,backgroundColor:t.card,borderWidth:1,borderColor:t.border,borderRadius:8,padding:12,elevation:3},addressTitle:{marginBottom:5},stopDuration:{fontSize:11,color:t.red,fontWeight:'700',marginTop:5},
   historyRowSelected:{backgroundColor:t.surface,borderLeftWidth:3,borderLeftColor:t.red},timelineDrivingGreen:{backgroundColor:'#16a34a'},timelineParkedTheme:{backgroundColor:t.ink},timelineGap:{backgroundColor:'#6b7280'},gapNotice:{marginHorizontal:14,marginBottom:6,padding:8,borderLeftWidth:3,borderLeftColor:'#6b7280',backgroundColor:t.surface,color:t.secondary,fontSize:11},
-  histSummary:{flexDirection:'row',alignItems:'center',paddingVertical:10,paddingHorizontal:16,backgroundColor:t.bg2,borderBottomWidth:1,borderBottomColor:t.border},
-  histStat:{flex:1,alignItems:'center'},
-  histStatVal:{fontSize:16,fontWeight:'800',color:t.ink,fontVariant:['tabular-nums']},
-  histStatLbl:{fontSize:10,color:t.secondary,marginTop:1},
-  histDivider:{width:1,height:28,backgroundColor:t.border},
+  histSummary:{flexDirection:'row',alignItems:'center',paddingVertical:9,paddingHorizontal:16,backgroundColor:'transparent',borderBottomWidth:1,borderBottomColor:t.border},
+  histStat:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4},
+  histStatVal:{fontSize:14,fontWeight:'800',color:t.ink,fontVariant:['tabular-nums']},
+  histStatLbl:{fontSize:10,color:t.secondary},
+  histDivider:{width:1,height:22,backgroundColor:t.border},
   floatingSpeed:{position:'absolute',left:10,bottom:10,width:76,height:76,borderRadius:38,backgroundColor:t.card,alignItems:'center',justifyContent:'center',elevation:5,shadowColor:'#000',shadowOffset:{width:0,height:2},shadowOpacity:0.16,shadowRadius:6,borderWidth:2,borderColor:t.border},
   floatingSpeedVal:{color:t.ink,fontSize:24,fontWeight:'800',fontVariant:['tabular-nums'],lineHeight:26},
   floatingSpeedUnit:{color:t.secondary,fontSize:10,fontWeight:'600',marginTop:2},
+  vehiclePickerBackdrop:{flex:1,backgroundColor:'rgba(0,0,0,0.38)',justifyContent:'flex-end'},vehiclePickerSheet:{maxHeight:'86%',minHeight:'60%',paddingBottom:22,borderTopLeftRadius:16,borderTopRightRadius:16,overflow:'hidden'},vehiclePickerHeader:{minHeight:66,paddingHorizontal:18,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderBottomWidth:1,borderColor:t.border},vehiclePickerHeading:{color:t.ink,fontSize:16,fontWeight:'700'},vehiclePickerCaption:{color:t.secondary,fontSize:10,marginTop:3},vehiclePickerSearch:{height:43,marginHorizontal:18,marginVertical:10,paddingHorizontal:12,flexDirection:'row',alignItems:'center',gap:8,borderWidth:1,borderColor:t.border,borderRadius:8,backgroundColor:t.inputBg},vehiclePickerInput:{flex:1,padding:0,fontSize:13,color:t.ink},
   meridiem:{paddingHorizontal:10,paddingVertical:8,backgroundColor:t.surface,borderRadius:6},meridiemText:{fontSize:12,fontWeight:'700',color:t.ink},
 }); }

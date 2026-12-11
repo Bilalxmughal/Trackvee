@@ -1,5 +1,5 @@
 import { useEffect, ReactNode } from 'react';
-import { IconX } from '@tabler/icons-react';
+import { XIcon as IconX } from '@phosphor-icons/react';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface Props {

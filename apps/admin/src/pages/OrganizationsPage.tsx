@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash } from '@phosphor-icons/react';
 import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';

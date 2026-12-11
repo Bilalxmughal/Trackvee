@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
-import { IconCheck, IconAlertCircle, IconInfoCircle } from '@tabler/icons-react';
+import { CheckIcon as IconCheck, WarningCircleIcon as IconAlertCircle, InfoIcon as IconInfoCircle } from '@phosphor-icons/react';
 
 export type ToastType = 'success' | 'error' | 'info';
 interface ToastMsg { id: number; text: string; type: ToastType; }

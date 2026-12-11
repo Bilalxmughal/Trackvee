@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconCpu, IconRefresh, IconSearch, IconDownload, IconWifi, IconClock, IconWifiOff, IconAlertTriangle } from '@tabler/icons-react';
+import { CpuIcon as IconCpu, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, DownloadSimpleIcon as IconDownload, WifiHighIcon as IconWifi, ClockIcon as IconClock, WifiSlashIcon as IconWifiOff, WarningIcon as IconAlertTriangle } from '@phosphor-icons/react';
 import TableCard from '../components/TableCard';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';

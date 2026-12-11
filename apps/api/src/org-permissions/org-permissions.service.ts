@@ -4,6 +4,7 @@ import { Repository, DataSource } from 'typeorm';
 import { OrgPermission } from './entities/org-permission.entity.js';
 
 export interface OrgPermDto {
+  featureOverrides?: Record<string, Record<string, boolean>> | null;
   vehiclesView?: boolean; vehiclesAdd?: boolean; vehiclesEdit?: boolean; vehiclesDelete?: boolean;
   alertsView?: boolean;   alertsAdd?: boolean;   alertsEdit?: boolean;   alertsDelete?: boolean;
   geofencesView?: boolean; geofencesAdd?: boolean; geofencesEdit?: boolean; geofencesDelete?: boolean;
@@ -63,6 +64,7 @@ export class OrgPermissionsService {
       driverBehaviorView: null, driverBehaviorEdit: null, reportsView: null,
       usersView: null, usersAdd: null, usersEdit: null, usersDelete: null,
       maintenanceView: null, maintenanceAdd: null, maintenanceEdit: null, maintenanceDelete: null,
+      featureOverrides: null,
       vehicleIds: null,
       createdAt: new Date(), updatedAt: new Date(),
     };

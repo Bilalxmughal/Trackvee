@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../src/components/TrackveeLoader';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
@@ -126,7 +127,7 @@ export default function DeviceHealthScreen() {
   if (permissionsLoading) return <SafeAreaView style={styles.center} edges={['top']}><ActivityIndicator color={t.red} /></SafeAreaView>;
   if (!canView) return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <View style={styles.header}><Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}><TablerIcon name="arrow-left" size={19} color={t.ink} /></Pressable><Text style={styles.headerTitle}>Device Health</Text></View>
+      <View style={styles.header}><Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable><Text style={styles.headerTitle}>Device Health</Text></View>
       <View style={styles.centerContent}><Text style={styles.emptyTitle}>Access unavailable</Text><Text style={styles.emptyText}>Your account does not have permission to view device health.</Text></View>
     </SafeAreaView>
   );
@@ -134,17 +135,18 @@ export default function DeviceHealthScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
-        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}><TablerIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
         <View style={styles.headerCopy}><Text style={styles.headerTitle}>Device Health</Text><Text style={styles.headerSubtitle}>Connection, GPS, signal and power</Text></View>
         <Pressable onPress={() => { void load(true); }} disabled={refreshing} accessibilityRole="button" accessibilityLabel="Refresh device health" style={styles.refresh}>
-          {refreshing ? <ActivityIndicator size="small" color={t.red} /> : <TablerIcon name="refresh" size={19} color={t.red} />}
+          {refreshing ? <ActivityIndicator size="small" color={t.red} /> : <PhosphorIcon name="refresh" size={19} color={t.red} />}
         </Pressable>
       </View>
 
+      <View style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} tintColor={t.red} colors={[t.red]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
       >
         <View style={styles.summaryGrid}>
           {[
@@ -156,9 +158,9 @@ export default function DeviceHealthScreen() {
         </View>
 
         <View style={styles.searchBox}>
-          <TablerIcon name="search" size={17} color={t.muted} />
+          <PhosphorIcon name="search" size={17} color={t.muted} />
           <TextInput value={query} onChangeText={setQuery} placeholder="Search vehicles" placeholderTextColor={t.muted} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.searchInput} />
-          {query.length > 0 ? <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search"><TablerIcon name="close" size={17} color={t.secondary} /></Pressable> : null}
+          {query.length > 0 ? <Pressable onPress={() => setQuery('')} accessibilityRole="button" accessibilityLabel="Clear search"><PhosphorIcon name="close" size={17} color={t.secondary} /></Pressable> : null}
         </View>
 
         <View style={styles.filters}>
@@ -197,11 +199,13 @@ export default function DeviceHealthScreen() {
 
         {error ? <View style={styles.error}><Text style={styles.errorText}>{error}</Text><Pressable onPress={() => { void load(true); }}><Text style={styles.retry}>Retry</Text></Pressable></View> : null}
         {loading ? <View style={styles.state}><ActivityIndicator color={t.red} /><Text style={styles.stateText}>Loading device health…</Text></View>
-          : visibleRows.length === 0 ? <View style={styles.state}><TablerIcon name="cpu" size={28} color={t.muted} /><Text style={styles.emptyTitle}>{rows.length ? 'No matching devices' : 'No devices found'}</Text><Text style={styles.emptyText}>{rows.length ? 'Try another search or filter.' : 'Devices assigned to your account will appear here.'}</Text></View>
+          : visibleRows.length === 0 ? <View style={styles.state}><PhosphorIcon name="cpu" size={28} color={t.muted} /><Text style={styles.emptyTitle}>{rows.length ? 'No matching devices' : 'No devices found'}</Text><Text style={styles.emptyText}>{rows.length ? 'Try another search or filter.' : 'Devices assigned to your account will appear here.'}</Text></View>
             : visibleRows.map(row => <DeviceRow key={row.deviceId} row={row} />)}
 
         <Text style={styles.refreshNote}>Updated automatically every 30 seconds while this screen is open.</Text>
       </ScrollView>
+      <TrackveeRefreshOverlay visible={refreshing} />
+      </View>
     </SafeAreaView>
   );
 }

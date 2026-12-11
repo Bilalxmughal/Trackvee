@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { IconDeviceFloppy, IconCheck, IconPhoto, IconUpload, IconX } from '@tabler/icons-react';
+import { FloppyDiskIcon as IconDeviceFloppy, CheckIcon as IconCheck, ImageIcon as IconPhoto, UploadSimpleIcon as IconUpload, XIcon as IconX } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useTheme } from '../contexts/ThemeContext';
 import Spinner from '../components/Spinner';

@@ -1,9 +1,6 @@
 import { useEffect, useState, useRef } from 'react';
 import * as XLSX from 'xlsx';
-import {
-  IconFileSpreadsheet, IconFileTypeCsv, IconPrinter,
-  IconSearch, IconTrash, IconBookmark, IconRefresh, IconChevronDown,
-} from '@tabler/icons-react';
+import { FileXlsIcon as IconFileSpreadsheet, FileCsvIcon as IconFileTypeCsv, PrinterIcon as IconPrinter, MagnifyingGlassIcon as IconSearch, TrashIcon as IconTrash, BookmarkSimpleIcon as IconBookmark, ArrowClockwiseIcon as IconRefresh, CaretDownIcon as IconChevronDown } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../../src/components/TrackveeLoader';
 import MapView, { AnimatedRegion, Marker, type LatLng, type Region } from 'react-native-maps';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { useFleet, displayVehicleName, getFleetStatus } from '../../src/hooks/useFleet';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { EngineCutDialog } from '../../src/components/EngineCutDialog';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
@@ -94,7 +95,7 @@ export default function VehicleDetailScreen() {
   );
   if (!item) return (
     <SafeAreaView style={s.center} edges={['top']}>
-      <Pressable onPress={() => router.back()} accessibilityLabel="Back"><TablerIcon name="back" color={t.ink} /></Pressable>
+      <Pressable onPress={() => router.back()} accessibilityLabel="Back"><PhosphorIcon name="back" color={t.ink} /></Pressable>
       <Text style={s.secondaryText}>Vehicle not found</Text>
     </SafeAreaView>
   );
@@ -148,24 +149,24 @@ export default function VehicleDetailScreen() {
                 </View>
               </Marker.Animated>
             </MapView>
-          : <View style={s.noLocation}><TablerIcon name="map" size={28} color={t.muted} /><Text style={s.secondaryText}>No valid location</Text></View>}
+          : <View style={s.noLocation}><PhosphorIcon name="map" size={28} color={t.muted} /><Text style={s.secondaryText}>No valid location</Text></View>}
 
         {/* Top bar */}
         <SafeAreaView edges={['top']} style={s.topBar}>
           <Pressable onPress={() => router.back()} style={s.topButton} accessibilityLabel="Back">
-            <TablerIcon name="back" size={20} color={t.ink} />
+            <PhosphorIcon name="back" size={20} color={t.ink} />
           </Pressable>
           <View style={{ flex: 1 }} />
           {canDo('alerts')
             ? <Pressable onPress={() => router.push({ pathname: '/vehicle/[imei]/alerts', params: { imei } })} style={s.topButton} accessibilityLabel="Alerts">
-                <TablerIcon name="bell" size={19} color={t.ink} />
+                <PhosphorIcon name="bell" size={19} color={t.ink} />
               </Pressable>
             : <View style={s.topButton} />}
         </SafeAreaView>
 
         {/* Map controls */}
         <View style={[s.mapControls, { top: insets.top + 54 }]}>
-          <Pressable onPress={() => setStyleOpen(v => !v)} style={s.mapButton} accessibilityLabel="Map type"><TablerIcon name="layers" size={18} color={t.ink} /></Pressable>
+          <Pressable onPress={() => setStyleOpen(v => !v)} style={s.mapButton} accessibilityLabel="Map type"><PhosphorIcon name="layers" size={18} color={t.ink} /></Pressable>
           {styleOpen && (
             <View style={s.mapMenu}>
               {mapTypes.map(type => (
@@ -177,7 +178,7 @@ export default function VehicleDetailScreen() {
           )}
           <Pressable onPress={() => zoom(0.55)} style={s.mapButton} accessibilityLabel="Zoom in"><Text style={s.zoomPlus}>+</Text></Pressable>
           <Pressable onPress={() => zoom(1.8)} style={s.mapButton} accessibilityLabel="Zoom out"><Text style={s.zoomMinus}>−</Text></Pressable>
-          <Pressable onPress={centerVehicle} style={s.mapButton} accessibilityLabel="Center vehicle"><TablerIcon name="locate" size={18} color={following ? t.red : t.ink} /></Pressable>
+          <Pressable onPress={centerVehicle} style={s.mapButton} accessibilityLabel="Center vehicle"><PhosphorIcon name="locate" size={18} color={following ? t.red : t.ink} /></Pressable>
         </View>
       </View>
 
@@ -191,10 +192,10 @@ export default function VehicleDetailScreen() {
             <Text style={[s.cardPlate, { color: t.ink }]}>{plate}</Text>
             <Text style={[s.cardName, { color: t.secondary }]} numberOfLines={1}>{vehicleName}</Text>
           </View>
-          <TablerIcon name={statusIcons[status] ?? 'power'} size={20} color={statusColor} strokeWidth={2.2} />
+          <PhosphorIcon name={statusIcons[status] ?? 'power'} size={20} color={statusColor} strokeWidth={2.2} />
           {canDo('engine_cut') && (
             <Pressable onPress={() => setCutOpen(true)} style={s.engineBtn} accessibilityLabel={immobilized ? 'Restore engine' : 'Cut engine'}>
-              <TablerIcon name="engine" size={18} color={t.red} />
+              <PhosphorIcon name="engine" size={18} color={t.red} />
             </Pressable>
           )}
         </View>
@@ -222,7 +223,7 @@ export default function VehicleDetailScreen() {
               <Text style={[s.speedoLabel, { color: t.secondary }]}>Ignition</Text>
             </View>
             <View style={s.speedoInfoItem}>
-              <TablerIcon name="clock" size={13} color={t.secondary} />
+              <PhosphorIcon name="clock" size={13} color={t.secondary} />
               <Text style={[s.speedoValue, { color: t.ink }]}>{updatedAgo}</Text>
               <Text style={[s.speedoLabel, { color: t.secondary }]}>Updated</Text>
             </View>
@@ -259,7 +260,7 @@ function ClusterCard({ icon, label, value, badgeBg, badgeColor, onPress }: { ico
   const inner = (
     <View style={s.clusterCard}>
       <View style={[s.clusterBadge, { backgroundColor: badgeBg }]}>
-        <TablerIcon name={icon} size={14} color={badgeColor} />
+        <PhosphorIcon name={icon} size={14} color={badgeColor} />
       </View>
       <View style={s.clusterText}>
         <Text numberOfLines={1} style={[s.clusterValue, { color: t.ink }]}>{value}</Text>
@@ -277,7 +278,7 @@ function ActionBtn({ icon, label, onPress, active = false }: { icon: string; lab
   const s = useMemo(() => createStyles(t), [t]);
   return (
     <Pressable onPress={onPress} style={s.actionBtn} accessibilityRole="button" accessibilityLabel={label}>
-      <TablerIcon name={icon} size={19} color={active ? t.red : t.ink} />
+      <PhosphorIcon name={icon} size={19} color={active ? t.red : t.ink} />
       <Text style={[s.actionLabel, { color: active ? t.red : t.secondary }]}>{label}</Text>
     </Pressable>
   );

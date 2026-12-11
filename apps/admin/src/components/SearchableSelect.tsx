@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconChevronDown, IconSearch, IconX } from '@tabler/icons-react';
+import { CaretDownIcon as IconChevronDown, MagnifyingGlassIcon as IconSearch, XIcon as IconX } from '@phosphor-icons/react';
 
 export interface SelectOption { value: string; label: string; }
 

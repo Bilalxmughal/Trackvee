@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconUsers, IconBuildingSkyscraper, IconCar, IconCpu, IconBell, IconZzz, IconParking, IconWifi, IconWifiOff, IconKey, IconKeyOff, IconAlertTriangle, IconActivity, IconRefresh, IconCheck, IconX, IconTrendingUp, IconCalendarDue } from '@tabler/icons-react';
+import { UsersIcon as IconUsers, BuildingsIcon as IconBuildingSkyscraper, CarIcon as IconCar, CpuIcon as IconCpu, BellIcon as IconBell, MoonStarsIcon as IconZzz, ParkIcon as IconParking, WifiHighIcon as IconWifi, WifiSlashIcon as IconWifiOff, KeyIcon as IconKey, KeyIcon as IconKeyOff, WarningIcon as IconAlertTriangle, PulseIcon as IconActivity, ArrowClockwiseIcon as IconRefresh, CheckIcon as IconCheck, XIcon as IconX, TrendUpIcon as IconTrendingUp, CalendarCheckIcon as IconCalendarDue } from '@phosphor-icons/react';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconBolt, IconBoltOff, IconX, IconSearch, IconLoader2, IconCheck, IconAlertTriangle } from '@tabler/icons-react';
+import { LightningIcon as IconBolt, LightningSlashIcon as IconBoltOff, XIcon as IconX, MagnifyingGlassIcon as IconSearch, CircleNotchIcon as IconLoader2, CheckIcon as IconCheck, WarningIcon as IconAlertTriangle } from '@phosphor-icons/react';
 import api from '../api/client';
 
 interface LivePoint {

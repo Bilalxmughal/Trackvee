@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import api from '../src/lib/api';
 import { FleetAlertForm, type AlertVehicle, type AlertVehicleGroup, type AlertZone, type AlertSpeedZone, type FleetAlertRule } from '../src/components/FleetAlertForm';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useAuth } from '../src/auth/AuthProvider';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
 import { useTheme } from '../src/hooks/useTheme';
@@ -74,7 +75,7 @@ export default function AlertRuleScreen() {
 
   if (loading || permissionsLoading) return <SafeAreaView style={s.center} edges={['top', 'bottom']}><ActivityIndicator color={t.red}/><Text style={s.status}>Loading alert form…</Text></SafeAreaView>;
   if (error || !formData) return <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
-    <View style={s.header}><Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back to alerts"><TablerIcon name="back" size={21} color={t.ink}/></Pressable><Text style={s.title}>Alert Rule</Text><View style={s.backSlot}/></View>
+    <View style={s.header}><Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back to alerts"><PhosphorIcon name="back" size={21} color={t.ink}/></Pressable><Text style={s.title}>Alert Rule</Text><View style={s.backSlot}/></View>
     <View style={s.center}><Text style={s.error}>{error || 'Alert form is unavailable.'}</Text><Pressable onPress={() => router.back()} style={s.backButton}><Text style={s.backText}>Back to alerts</Text></Pressable></View>
   </SafeAreaView>;
 

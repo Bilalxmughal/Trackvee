@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { IconRefresh, IconSearch, IconDownload } from '@tabler/icons-react';
+import { ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';

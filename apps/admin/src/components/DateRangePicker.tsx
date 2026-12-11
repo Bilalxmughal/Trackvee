@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconCalendar, IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
+import { CalendarBlankIcon as IconCalendar, CaretLeftIcon as IconChevronLeft, CaretRightIcon as IconChevronRight } from '@phosphor-icons/react';
 import { fmtDate as formatDateLabel } from '../utils/date';
 
 export interface DateRange {

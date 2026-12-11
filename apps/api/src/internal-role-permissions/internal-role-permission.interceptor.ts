@@ -104,7 +104,7 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
     return [{ key: 'push-notifications', action: verb }];
   }
   if (root === 'mobile-app-tracking') {
-    if (rest === 'install' || rest === 'events' || rest === 'consent') return [];
+    if (rest === 'install' || rest === 'events') return [];
     if (rest.startsWith('admin/')) return [{ key: 'app-tracking', action: rest.endsWith('/export') ? 'export' : 'view' }];
   }
   if (root === 'audit-logs') return [{ key: 'audit-logs', action: rest.startsWith('export') ? 'export' : 'view' }];

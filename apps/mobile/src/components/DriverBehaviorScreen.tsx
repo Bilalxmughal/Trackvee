@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from './TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 import api from '../lib/api';
 import { formatDateTime } from '../lib/date';
-import { TablerIcon } from './TablerIcon';
+import { PhosphorIcon } from './PhosphorIcon';
 import { usePortalPermissions } from '../auth/PortalPermissionsProvider';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
@@ -173,16 +174,16 @@ export default function DriverBehaviorScreen() {
 
   if (selected) return <SafeAreaView style={s.screen} edges={['top']}>
     <View style={s.header}>
-      <Pressable onPress={() => setSelected(null)} style={[s.backButton, { backgroundColor: t.bg2 }]} accessibilityLabel="Back to driver scores"><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
+      <Pressable onPress={() => setSelected(null)} style={[s.backButton, { backgroundColor: t.bg2 }]} accessibilityLabel="Back to driver scores"><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
       <View style={s.headerMain}><Text numberOfLines={1} style={s.title}>{vehicleTitle(selected)}</Text><Text numberOfLines={1} style={s.subtitle}>{vehicleSubtitle(selected)}</Text></View>
       <View style={s.scoreHeader}><Text style={[s.scoreValue, { color: scoreColor(Number(selected.score) || 0) }]}>{Math.round(Number(selected.score) || 0)}</Text><Text style={s.scoreCaption}>/ 100</Text></View>
     </View>
-    {detailLoading ? <View style={s.center}><ActivityIndicator color={t.red}/><Text style={s.secondary}>Loading vehicle details…</Text></View> : <ScrollView contentContainerStyle={s.detailContent} refreshControl={<RefreshControl refreshing={false} onRefresh={() => void openVehicle(selected)} tintColor={t.red}/> }>
+    {detailLoading ? <View style={s.center}><ActivityIndicator color={t.red}/><Text style={s.secondary}>Loading vehicle details…</Text></View> : <ScrollView contentContainerStyle={s.detailContent} refreshControl={<RefreshControl refreshing={false} onRefresh={() => void openVehicle(selected)} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent"/> }>
       {detailError ? <Pressable onPress={() => void openVehicle(selected)} style={s.errorBox}><Text style={s.errorText}>{detailError} Tap to retry.</Text></Pressable> : <>
         <Text style={s.sectionTitle}>EVENT SUMMARY</Text>
         <View style={s.summaryGrid}>{SCORE_FIELDS.map(field => {
           const value = Number(selected[field.key]) || 0;
-          return <View key={field.key} style={s.summaryCell}><View style={s.summaryHeading}><TablerIcon name={field.icon} size={16} color={value ? t.red : t.muted}/><Text style={s.summaryLabel}>{field.label}</Text></View><Text style={[s.summaryValue, value > 0 && { color: t.red }]}>{value}</Text></View>;
+          return <View key={field.key} style={s.summaryCell}><View style={s.summaryHeading}><PhosphorIcon name={field.icon} size={16} color={value ? t.red : t.muted}/><Text style={s.summaryLabel}>{field.label}</Text></View><Text style={[s.summaryValue, value > 0 && { color: t.red }]}>{value}</Text></View>;
         })}</View>
         <Text style={[s.sectionTitle, s.trendHeading]}>30-DAY SCORE TREND</Text>
         <ScoreTrend scores={scores}/>
@@ -194,22 +195,24 @@ export default function DriverBehaviorScreen() {
 
   return <SafeAreaView style={s.screen} edges={['top']}>
     <View style={s.header}>
-      <Pressable onPress={() => router.back()} style={[s.backButton, { backgroundColor: t.bg2 }]} accessibilityLabel="Go back"><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
+      <Pressable onPress={() => router.back()} style={[s.backButton, { backgroundColor: t.bg2 }]} accessibilityLabel="Go back"><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
       <View style={s.headerMain}><Text style={s.title}>Driver Behavior</Text><Text style={s.subtitle}>Fleet safety scores and settings</Text></View>
-      <Pressable onPress={() => { setRefreshing(true); void loadLeaderboard(false); }} accessibilityLabel="Refresh driver scores" style={[s.refreshButton, { backgroundColor: t.bg2 }]}><TablerIcon name="refresh" size={19} color={t.red}/></Pressable>
+      <Pressable onPress={() => { setRefreshing(true); void loadLeaderboard(false); }} accessibilityLabel="Refresh driver scores" style={[s.refreshButton, { backgroundColor: t.bg2 }]}><PhosphorIcon name="refresh" size={19} color={t.red}/></Pressable>
     </View>
     {canEdit ? <View style={s.tabs}>{(['scores', 'settings'] as const).map(item => <Pressable key={item} onPress={() => setTab(item)} style={[s.tab, tab === item && s.tabSelected]}><Text style={[s.tabText, tab === item && s.tabTextSelected]}>{item === 'scores' ? 'Driver Scores' : 'Settings'}</Text></Pressable>)}</View> : null}
     {!canEdit || tab === 'scores' ? <>
-      {listLoading ? <View style={s.center}><ActivityIndicator color={t.red}/><Text style={s.secondary}>Loading driver scores…</Text></View> : error ? <Pressable onPress={() => void loadLeaderboard()} style={s.errorBox}><Text style={s.errorText}>{error} Tap to retry.</Text></Pressable> : <ScrollView contentContainerStyle={s.listContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadLeaderboard(false); }} tintColor={t.red}/> }>
+      {listLoading ? <View style={s.center}><ActivityIndicator color={t.red}/><Text style={s.secondary}>Loading driver scores…</Text></View> : error ? <Pressable onPress={() => void loadLeaderboard()} style={s.errorBox}><Text style={s.errorText}>{error} Tap to retry.</Text></Pressable> : <View style={{ flex: 1 }}><ScrollView contentContainerStyle={s.listContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadLeaderboard(false); }} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent"/> }>
         <FleetScoreTrend points={fleetTrend} loading={trendLoading}/>
         <View style={s.listIntro}><Text style={s.sectionTitle}>LAST 7 DAYS</Text><Text style={s.secondary}>{rows.length} {rows.length === 1 ? 'vehicle' : 'vehicles'}</Text></View>
-        {!rows.length ? <View style={s.emptyScores}><TablerIcon name="activity" size={26} color={t.muted}/><Text style={s.emptyTitle}>No driver scores yet</Text><Text style={s.secondary}>Scores appear after driving events are recorded.</Text></View> : rows.map((row, index) => <Pressable key={row.vehicleId} onPress={() => void openVehicle(row)} style={s.vehicleRow} accessibilityRole="button" accessibilityLabel={`View driver behavior for ${vehicleTitle(row)}`}>
+        {!rows.length ? <View style={s.emptyScores}><PhosphorIcon name="activity" size={26} color={t.muted}/><Text style={s.emptyTitle}>No driver scores yet</Text><Text style={s.secondary}>Scores appear after driving events are recorded.</Text></View> : rows.map((row, index) => <Pressable key={row.vehicleId} onPress={() => void openVehicle(row)} style={s.vehicleRow} accessibilityRole="button" accessibilityLabel={`View driver behavior for ${vehicleTitle(row)}`}>
           <Text style={s.rank}>{String(index + 1).padStart(2, '0')}</Text>
           <View style={s.vehicleCopy}><Text numberOfLines={1} style={s.vehicleTitle}>{vehicleTitle(row)}</Text><Text numberOfLines={1} style={s.vehicleSub}>{vehicleSubtitle(row)}</Text><Text style={s.eventCounts}>{Number(row.harshBrakeCount)||0} brake · {Number(row.rapidAccelCount)||0} accel · {Number(row.sharpTurnCount)||0} turn · {Number(row.overspeedCount)||0} speed</Text></View>
           <View style={s.scoreCol}><Text style={[s.rowScore, { color: scoreColor(Number(row.score)||0) }]}>{Math.round(Number(row.score)||0)}</Text><Text style={s.scoreCaption}>SCORE</Text></View>
-          <TablerIcon name="chevron-right" size={16} color={t.muted}/>
+          <PhosphorIcon name="chevron-right" size={16} color={t.muted}/>
         </Pressable>)}
-      </ScrollView>}
+      </ScrollView>
+        <TrackveeRefreshOverlay visible={refreshing} />
+      </View>}
     </> : <ScrollView contentContainerStyle={s.settingsContent}>
       {settingsLoading ? <View style={s.center}><ActivityIndicator color={t.red}/><Text style={s.secondary}>Loading settings…</Text></View> : <>
         <SettingsSection title="DETECTION THRESHOLDS" fields={DETECTION_FIELDS} settings={settings} onChange={(key, value) => { setSettings(current => ({ ...current, [key]: value })); setSaved(false); }}/>
@@ -289,10 +292,10 @@ function EventRow({ event }: { event: DriverEvent }) {
     void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}`);
   };
   return <View style={s.eventRow}>
-    <View style={s.eventIcon}><TablerIcon name={meta.icon} size={17} color={t.red}/></View>
+    <View style={s.eventIcon}><PhosphorIcon name={meta.icon} size={17} color={t.red}/></View>
     <View style={s.eventCopy}><Text style={s.eventTitle}>{meta.label}</Text><Text style={s.eventTime}>{formatDateTime(event.timestamp, 'Asia/Karachi')} PKT · {Math.round(Number(event.speedKmh)||0)} km/h</Text></View>
     <Text style={[s.severity, { color }]}>{event.severity[0]?.toUpperCase()}{event.severity.slice(1)}</Text>
-    <Pressable onPress={openMap} disabled={event.latitude == null || event.longitude == null} style={s.mapAction} accessibilityLabel="Open event location in maps"><TablerIcon name="map-pin" size={17} color={event.latitude == null || event.longitude == null ? t.muted : t.red}/></Pressable>
+    <Pressable onPress={openMap} disabled={event.latitude == null || event.longitude == null} style={s.mapAction} accessibilityLabel="Open event location in maps"><PhosphorIcon name="map-pin" size={17} color={event.latitude == null || event.longitude == null ? t.muted : t.red}/></Pressable>
   </View>;
 }
 

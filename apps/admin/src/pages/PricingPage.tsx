@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { IconPlus, IconTrash, IconCheck, IconDeviceFloppy, IconPencil, IconX } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, TrashIcon as IconTrash, CheckIcon as IconCheck, FloppyDiskIcon as IconDeviceFloppy, PencilSimpleIcon as IconPencil, XIcon as IconX } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';

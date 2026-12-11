@@ -7,7 +7,7 @@ import { cacheDynamicNotificationSound, getDynamicNotificationSounds } from '../
 import type { DynamicNotificationSound } from '../lib/dynamicNotificationSounds';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
-import { TablerIcon } from './TablerIcon';
+import { PhosphorIcon } from './PhosphorIcon';
 
 export type MobileAlertSoundId = string;
 
@@ -116,7 +116,7 @@ export function AlertSoundSettings({ enabled, soundEnabled, soundId, onSoundEnab
             {selected ? <Text style={styles.selectedMark}>Selected</Text> : null}
           </Pressable>
           {available ? <Pressable onPress={() => void playPreview(tone.id)} style={[styles.previewButton, previewing && styles.previewButtonActive]} accessibilityRole="button" accessibilityLabel={`${previewing ? 'Stop' : 'Play'} ${tone.name} sound preview`}>
-            <TablerIcon name={previewing ? 'pause' : 'play'} size={13} color={previewing ? '#fff' : t.red} />
+            <PhosphorIcon name={previewing ? 'pause' : 'play'} size={13} color={previewing ? '#fff' : t.red} />
             <Text style={[styles.previewText, previewing && styles.previewTextActive]}>{previewing ? 'Stop' : 'Play'}</Text>
           </Pressable> : null}
         </View>;

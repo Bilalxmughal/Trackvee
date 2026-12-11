@@ -20,12 +20,6 @@ export class MobileInstallRegistrationDto {
   @IsOptional() @IsString() @MaxLength(40) buildVersion?: string | null;
 }
 
-export class MobileUsageConsentDto {
-  @IsUUID() installationId: string;
-  @IsIn(['v1']) consentVersion: 'v1';
-  @IsIn([true, false]) allowed: boolean;
-}
-
 export class MobileScreenUsageEventDto {
   @IsUUID() eventId: string;
   @IsIn(MOBILE_TRACKED_SCREENS) screenKey: typeof MOBILE_TRACKED_SCREENS[number];

@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  IconCar, IconCpu, IconBell, IconZzz, IconParking, IconWifi, IconWifiOff,
-  IconKey, IconKeyOff, IconTool, IconRefresh, IconCheck, IconActivity,
-  IconAlertTriangle, IconCircleCheck, IconGauge, IconMapPin, IconAlertCircle,
-  IconClock,
-} from '@tabler/icons-react';
+import { CarIcon as IconCar, CpuIcon as IconCpu, BellIcon as IconBell, MoonStarsIcon as IconZzz, ParkIcon as IconParking, WifiHighIcon as IconWifi, WifiSlashIcon as IconWifiOff, KeyIcon as IconKey, KeyIcon as IconKeyOff, WrenchIcon as IconTool, ArrowClockwiseIcon as IconRefresh, CheckIcon as IconCheck, PulseIcon as IconActivity, WarningIcon as IconAlertTriangle, CheckCircleIcon as IconCircleCheck, GaugeIcon as IconGauge, MapPinIcon as IconMapPin, WarningCircleIcon as IconAlertCircle, ClockIcon as IconClock } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

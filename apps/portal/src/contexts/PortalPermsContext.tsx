@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import api from '../api/client';
 import { useAuth } from './AuthContext';
-import { DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS } from '../../../../packages/types/src/portal-permissions.js';
+import { CLIENT_PORTAL_PERMISSION_CATALOG, DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS } from '../../../../packages/types/src/portal-permissions.js';
 
 interface PortalPermsContextValue {
   canDo: (feature: string, action: string) => boolean;
@@ -26,7 +26,7 @@ export function PortalPermsProvider({ children }: { children: ReactNode }) {
       api.get<Record<string, Record<string, string[]>>>('/role-portal-permissions'),
       user.role === 'client_owner'
         ? Promise.resolve(null)
-        : api.get<Record<string, boolean | string[] | null> | null>(`/org-permissions/${user.id}`).then(r => r.data),
+        : api.get<Record<string, boolean | string[] | Record<string, Record<string, boolean>> | null> | null>(`/org-permissions/${user.id}`).then(r => r.data),
     ]).then(([roleResult, orgResult]) => {
       if (!current) return;
       const roleKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
@@ -34,7 +34,24 @@ export function PortalPermsProvider({ children }: { children: ReactNode }) {
       const orgPerm = orgResult.status === 'fulfilled' ? orgResult.value : null;
       const fallbackKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
       const next: Record<string, string[]> = { ...(FALLBACK[fallbackKey] ?? {}), ...(roleMap ?? {}) };
-      if (orgPerm) for (const [feature, prefix] of Object.entries({
+      const b2cOverrides = roleKey === 'client_user_b2c' && orgPerm?.featureOverrides && typeof orgPerm.featureOverrides === 'object'
+        ? orgPerm.featureOverrides as Record<string, Record<string, boolean>>
+        : null;
+      if (b2cOverrides) {
+        for (const definition of CLIENT_PORTAL_PERMISSION_CATALOG) {
+          const actionOverrides = b2cOverrides[definition.key];
+          const roleActions = next[definition.key] ?? [];
+          const effective = definition.actions.filter(action => {
+            const override = actionOverrides?.[action];
+            return typeof override === 'boolean' ? override : roleActions.includes(action);
+          });
+          if (actionOverrides?.view === false) next[definition.key] = [];
+          else {
+            if (definition.actions.includes('view') && effective.some(action => action !== 'view') && !effective.includes('view')) effective.unshift('view');
+            next[definition.key] = effective;
+          }
+        }
+      } else if (orgPerm) for (const [feature, prefix] of Object.entries({
         vehicles: 'vehicles', alerts: 'alerts', geofences: 'geofences', pois: 'pois',
         'driver-behavior': 'driverBehavior', reports: 'reports', users: 'users',
         maintenance: 'maintenance',

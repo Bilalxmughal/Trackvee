@@ -49,6 +49,9 @@ export class OrgPermission {
   @Column({ name: 'vehicle_ids', type: 'text', array: true, nullable: true, default: () => 'NULL' })
   vehicleIds: string[] | null;
 
+  @Column({ name: 'feature_overrides', type: 'jsonb', nullable: true })
+  featureOverrides: Record<string, Record<string, boolean>> | null;
+
   @CreateDateColumn({ name: 'created_at' }) createdAt: Date;
   @UpdateDateColumn({ name: 'updated_at' }) updatedAt: Date;
 }

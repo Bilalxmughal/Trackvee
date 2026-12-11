@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
 import {
@@ -93,7 +94,7 @@ export default function OfflineMapScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
         <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Go back">
-          <TablerIcon name="arrow-left" size={19} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={19} color={t.ink} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>Offline Maps</Text>
@@ -105,7 +106,7 @@ export default function OfflineMapScreen() {
         {/* Cache Status */}
         <View style={[styles.card, { borderColor: t.border }]}>
           <View style={styles.cardHeader}>
-            <TablerIcon name="database" size={16} color={t.secondary} />
+            <PhosphorIcon name="database" size={16} color={t.secondary} />
             <Text style={[styles.cardTitle, { color: t.ink }]}>Cache Status</Text>
           </View>
           {cacheInfo ? (
@@ -124,7 +125,7 @@ export default function OfflineMapScreen() {
           )}
           {cacheInfo && cacheInfo.count > 0 && (
             <Pressable onPress={handleClear} style={[styles.clearBtn, { borderColor: t.red }]} accessibilityRole="button">
-              <TablerIcon name="trash" size={14} color={t.red} />
+              <PhosphorIcon name="trash" size={14} color={t.red} />
               <Text style={[styles.clearBtnText, { color: t.red }]}>Clear Cache</Text>
             </Pressable>
           )}
@@ -158,7 +159,7 @@ export default function OfflineMapScreen() {
         {/* Benefit Info */}
         <View style={[styles.benefitCard, { backgroundColor: `${t.red}0d` }]}>
           <View style={[styles.benefitIconWrap, { backgroundColor: `${t.red}18` }]}>
-            <TablerIcon name="map-pin" size={18} color={t.red} />
+            <PhosphorIcon name="map-pin" size={18} color={t.red} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[styles.benefitTitle, { color: t.ink }]}>Works without internet</Text>
@@ -194,7 +195,7 @@ export default function OfflineMapScreen() {
                     <ActivityIndicator size="small" color="#fff" />
                   ) : (
                     <>
-                      <TablerIcon name="download" size={13} color="#fff" />
+                      <PhosphorIcon name="download" size={13} color="#fff" />
                       <Text style={styles.dlBtnText}>Download</Text>
                     </>
                   )}

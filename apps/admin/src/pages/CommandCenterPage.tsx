@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  IconRefresh, IconAlertTriangle, IconCheck, IconX,
-  IconBolt, IconBoltOff, IconSearch, IconLoader2, IconCar,
-} from '@tabler/icons-react';
+import { ArrowClockwiseIcon as IconRefresh, WarningIcon as IconAlertTriangle, CheckIcon as IconCheck, XIcon as IconX, LightningIcon as IconBolt, LightningSlashIcon as IconBoltOff, MagnifyingGlassIcon as IconSearch, CircleNotchIcon as IconLoader2, CarIcon as IconCar } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 import MetricCard from '../components/MetricCard';
 import { useTheme } from '../contexts/ThemeContext';

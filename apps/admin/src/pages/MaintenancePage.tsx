@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowLeft, IconPlus, IconTrash, IconPencil } from '@tabler/icons-react';
+import { ArrowLeftIcon as IconArrowLeft, PlusIcon as IconPlus, TrashIcon as IconTrash, PencilSimpleIcon as IconPencil } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { IconChartBar, IconSearch, IconDownload } from '@tabler/icons-react';
+import { ChartBarIcon as IconChartBar, MagnifyingGlassIcon as IconSearch, DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
 import api from '../api/client';
 import { fetchTelemetryHistory } from '../utils/telemetry-history';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconActivity, IconX } from '@tabler/icons-react';
+import { PulseIcon as IconActivity, XIcon as IconX } from '@phosphor-icons/react';
 import api from '../api/client';
 import Spinner from './Spinner';
 import { useAuth } from '../contexts/AuthContext';

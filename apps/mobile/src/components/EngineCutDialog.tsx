@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from './TrackveeLoader';
 import api from '../lib/api';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';

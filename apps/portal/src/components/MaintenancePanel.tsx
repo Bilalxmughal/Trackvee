@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconArrowLeft, IconCalendarDue, IconPencil, IconPlus, IconTrash, IconTool } from '@tabler/icons-react';
+import { ArrowLeftIcon as IconArrowLeft, CalendarCheckIcon as IconCalendarDue, PencilSimpleIcon as IconPencil, PlusIcon as IconPlus, TrashIcon as IconTrash, WrenchIcon as IconTool } from '@phosphor-icons/react';
 import api from '../api/client';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
 import { fmtDate as formatDateLabel } from '../lib/date';

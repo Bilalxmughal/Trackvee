@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
-import { IconArrowLeft, IconBellRinging, IconCalendarEvent, IconChevronDown, IconDownload, IconEye, IconFilter, IconRefresh, IconSearch, IconSend, IconUsers, IconX, IconClick } from '@tabler/icons-react';
+import { ArrowLeftIcon as IconArrowLeft, BellRingingIcon as IconBellRinging, CalendarDotsIcon as IconCalendarEvent, CaretDownIcon as IconChevronDown, DownloadSimpleIcon as IconDownload, EyeIcon as IconEye, FunnelIcon as IconFilter, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, PaperPlaneTiltIcon as IconSend, UsersIcon as IconUsers, XIcon as IconX, CursorClickIcon as IconClick } from '@phosphor-icons/react';
 import { endOfDay, isWithinInterval, startOfDay } from 'date-fns';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';

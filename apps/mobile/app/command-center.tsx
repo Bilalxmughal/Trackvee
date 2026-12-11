@@ -1,12 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet,
-  Text, TextInput, View, RefreshControl,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  RefreshControl
 } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../src/components/TrackveeLoader';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
@@ -97,14 +104,14 @@ export default function CommandCenterScreen() {
     <SafeAreaView style={styles.screen} edges={['top']}>
       <View style={styles.header}>
         <Pressable onPress={goBack} style={[styles.back, { backgroundColor: t.bg2 }]} accessibilityRole="button" accessibilityLabel="Go back">
-          <TablerIcon name="arrow-left" size={19} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={19} color={t.ink} />
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>Command Center</Text>
           <Text style={styles.headerSubtitle}>Engine cut &amp; restore commands</Text>
         </View>
         <Pressable onPress={() => { void load(true); }} disabled={refreshing} style={[styles.refresh, { backgroundColor: t.bg2 }]} accessibilityRole="button" accessibilityLabel="Refresh">
-          {refreshing ? <ActivityIndicator size="small" color={t.red} /> : <TablerIcon name="refresh" size={19} color={t.red} />}
+          {refreshing ? <ActivityIndicator size="small" color={t.red} /> : <PhosphorIcon name="refresh" size={19} color={t.red} />}
         </Pressable>
       </View>
 
@@ -129,22 +136,23 @@ export default function CommandCenterScreen() {
       </View>
 
       <View style={[styles.searchBox, { backgroundColor: t.card }]}>
-        <TablerIcon name="search" size={17} color={t.muted} />
+        <PhosphorIcon name="search" size={17} color={t.muted} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search by plate, name or IMEI"
           placeholderTextColor={t.muted} style={[styles.searchInput, { color: t.ink }]}
           autoCapitalize="none" autoCorrect={false} />
-        {query.length > 0 && <Pressable onPress={() => setQuery('')} accessibilityRole="button"><TablerIcon name="close" size={17} color={t.secondary} /></Pressable>}
+        {query.length > 0 && <Pressable onPress={() => setQuery('')} accessibilityRole="button"><PhosphorIcon name="close" size={17} color={t.secondary} /></Pressable>}
       </View>
 
+      <View style={{ flex: 1 }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.list}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} tintColor={t.red} colors={[t.red]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { void load(true); }} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
       >
         {loading ? (
           <View style={styles.state}><ActivityIndicator color={t.red} /><Text style={[styles.stateText, { color: t.secondary }]}>Loading vehicles…</Text></View>
         ) : filtered.length === 0 ? (
-          <View style={styles.state}><TablerIcon name="bolt" size={28} color={t.muted} /><Text style={[styles.emptyTitle, { color: t.ink }]}>No vehicles found</Text></View>
+          <View style={styles.state}><PhosphorIcon name="bolt" size={28} color={t.muted} /><Text style={[styles.emptyTitle, { color: t.ink }]}>No vehicles found</Text></View>
         ) : filtered.map(v => {
           const isImmobilized = !!v.lastImmobilizer;
           const noImei = !v.imei;
@@ -171,7 +179,7 @@ export default function CommandCenterScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={isImmobilized ? 'Restore engine' : 'Cut engine'}
                   >
-                    <TablerIcon name={isImmobilized ? 'bolt' : 'bolt-off'} size={13} color={isImmobilized ? t.moving : t.red} />
+                    <PhosphorIcon name={isImmobilized ? 'bolt' : 'bolt-off'} size={13} color={isImmobilized ? t.moving : t.red} />
                     <Text style={[styles.cmdBtnText, { color: isImmobilized ? t.moving : t.red }]}>{isImmobilized ? 'Restore' : 'Cut'}</Text>
                   </Pressable>
                 ) : null}
@@ -180,6 +188,8 @@ export default function CommandCenterScreen() {
           );
         })}
       </ScrollView>
+      <TrackveeRefreshOverlay visible={refreshing} />
+      </View>
     </SafeAreaView>
   );
 }

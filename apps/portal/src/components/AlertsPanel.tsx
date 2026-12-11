@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { IconBell, IconSearch, IconPlus, IconAlertTriangle, IconGauge, IconBolt,
-  IconPower, IconEngine, IconBattery, IconSignalE, IconMapPin, IconStar,
-  IconCar, IconParking, IconChevronRight, IconChevronLeft, IconCheck, IconTool } from '@tabler/icons-react';
+import { BellIcon as IconBell, MagnifyingGlassIcon as IconSearch, PlusIcon as IconPlus, WarningIcon as IconAlertTriangle, GaugeIcon as IconGauge, LightningIcon as IconBolt, PowerIcon as IconPower, EngineIcon as IconEngine, BatteryMediumIcon as IconBattery, CellSignalLowIcon as IconSignalE, MapPinIcon as IconMapPin, StarIcon as IconStar, CarIcon as IconCar, ParkIcon as IconParking, CaretRightIcon as IconChevronRight, CaretLeftIcon as IconChevronLeft, CheckIcon as IconCheck, WrenchIcon as IconTool } from '@phosphor-icons/react';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

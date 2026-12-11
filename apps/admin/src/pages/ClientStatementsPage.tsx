@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { IconPlus, IconCash, IconX, IconFileInvoice, IconRefresh } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MoneyIcon as IconCash, XIcon as IconX, ReceiptIcon as IconFileInvoice, ArrowClockwiseIcon as IconRefresh } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';

@@ -30,6 +30,18 @@ export async function effectiveClientActions(
   const roleKey = user.role === 'client_user' && orgType === 'b2c' ? 'client_user_b2c' : user.role;
   const roleActions = roleMap[roleKey]?.[feature] ?? CLIENT_DEFAULTS[roleKey]?.[feature] ?? CLIENT_DEFAULTS[user.role]?.[feature] ?? [];
   if (user.role === 'client_owner') return roleActions;
+  if (roleKey === 'client_user_b2c' && permission?.featureOverrides) {
+    const overrides = permission.featureOverrides[feature];
+    if (!overrides) return roleActions;
+    const candidates = portalFeatureActions(feature);
+    const effective = candidates.filter(action => {
+      const override = overrides[action];
+      return typeof override === 'boolean' ? override : roleActions.includes(action);
+    });
+    if (candidates.includes('view') && overrides['view'] === false) return [];
+    if (candidates.includes('view') && effective.some(action => action !== 'view') && !effective.includes('view')) effective.unshift('view');
+    return effective;
+  }
   const prefix = ORG_PERMISSION_PREFIX[feature];
   if (!prefix || !permission) return roleActions;
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { IconArrowLeft, IconBuilding, IconUser, IconCar, IconCpu, IconMapPin, IconPhone, IconMail, IconLock, IconCalendar, IconEdit, IconEye, IconEyeOff, IconPlus, IconLink, IconPlugConnected, IconPlugConnectedX, IconBell } from '@tabler/icons-react';
+import { ArrowLeftIcon as IconArrowLeft, BuildingsIcon as IconBuilding, UserIcon as IconUser, CarIcon as IconCar, CpuIcon as IconCpu, MapPinIcon as IconMapPin, PhoneIcon as IconPhone, EnvelopeIcon as IconMail, LockIcon as IconLock, CalendarBlankIcon as IconCalendar, PencilSimpleIcon as IconEdit, EyeIcon as IconEye, EyeSlashIcon as IconEyeOff, PlusIcon as IconPlus, LinkIcon as IconLink, PlugIcon as IconPlugConnected, PlugsConnectedIcon as IconPlugConnectedX, BellIcon as IconBell } from '@phosphor-icons/react';
 import TableCard from '../components/TableCard';
 import api from '../api/client';
 import { fmtDate } from '../utils/date';

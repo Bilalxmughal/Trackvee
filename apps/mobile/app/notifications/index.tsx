@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../../src/components/TrackveeLoader';
 import * as Notifications from 'expo-notifications';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
@@ -73,18 +74,18 @@ export default function NotificationsInboxScreen() {
 
   return <SafeAreaView style={styles.container} edges={['top']}>
     <View style={styles.header}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back to map" onPress={() => router.back()} style={styles.headerAction}><TablerIcon name="back" size={20} color={t.ink} /></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back to map" onPress={() => router.back()} style={styles.headerAction}><PhosphorIcon name="back" size={20} color={t.ink} /></Pressable>
       <View style={styles.titleWrap}><Text style={styles.title}>Notifications</Text><Text style={styles.count}>{unreadCount ? `${unreadCount} unread` : 'All caught up'}</Text></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Mark all as read" disabled={!unreadCount || markingRead} onPress={() => void markAllRead()} style={[styles.readAll, (!unreadCount || markingRead) && { opacity: 0.45 }]}><TablerIcon name="check" size={15} color={t.red} /><Text style={styles.readAllText}>{markingRead ? 'Saving' : 'Read all'}</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Mark all as read" disabled={!unreadCount || markingRead} onPress={() => void markAllRead()} style={[styles.readAll, (!unreadCount || markingRead) && { opacity: 0.45 }]}><PhosphorIcon name="check" size={15} color={t.red} /><Text style={styles.readAllText}>{markingRead ? 'Saving' : 'Read all'}</Text></Pressable>
     </View>
-    {!pushEnabled && <Pressable accessibilityRole="button" disabled={enablingPush} onPress={() => void enablePush()} style={styles.enableRow}><TablerIcon name="bell" size={16} color={t.red} /><Text style={styles.enableTitle}>Enable push notifications</Text><Text style={styles.enableAction}>{enablingPush ? 'Enabling…' : 'Enable'}</Text></Pressable>}
+    {!pushEnabled && <Pressable accessibilityRole="button" disabled={enablingPush} onPress={() => void enablePush()} style={styles.enableRow}><PhosphorIcon name="bell" size={16} color={t.red} /><Text style={styles.enableTitle}>Enable push notifications</Text><Text style={styles.enableAction}>{enablingPush ? 'Enabling…' : 'Enable'}</Text></Pressable>}
     {error ? <View style={styles.errorRow}><Text style={styles.error}>{error}</Text><Pressable onPress={() => void load()}><Text style={styles.retry}>Retry</Text></Pressable></View> : null}
     {loading ? <ActivityIndicator style={{ marginTop: 42 }} color={t.red} /> : items.length ? <ScrollView contentContainerStyle={styles.list}>
       <View style={styles.listCard}>{items.map((item, index) => <Pressable key={item.id} accessibilityRole="button" onPress={() => router.push(`/notifications/${item.id}` as never)} style={({ pressed }) => [styles.item, index < items.length - 1 && styles.itemDivider, pressed && styles.itemPressed]}>
-        <View style={[styles.itemIcon, !item.readAt && { backgroundColor: `${t.red}12` }]}><TablerIcon name="bell" size={16} color={!item.readAt ? t.red : t.secondary} /></View>
+        <View style={[styles.itemIcon, !item.readAt && { backgroundColor: `${t.red}12` }]}><PhosphorIcon name="bell" size={16} color={!item.readAt ? t.red : t.secondary} /></View>
         <View style={styles.itemBody}><View style={styles.itemHeading}><Text style={[styles.itemTitle, !item.readAt && styles.unreadTitle]} numberOfLines={1}>{item.subject}</Text>{!item.readAt && <View style={styles.unreadDot} />}</View><Text style={styles.message} numberOfLines={2}>{item.body}</Text><Text style={styles.time}>{formatTime(item.sentAt)}</Text></View>
       </Pressable>)}</View>
-    </ScrollView> : <View style={styles.empty}><View style={styles.emptyIcon}><TablerIcon name="bell" size={24} color={t.secondary} /></View><Text style={styles.emptyTitle}>You’re all caught up</Text><Text style={styles.emptyText}>New messages from your service team will appear here.</Text></View>}
+    </ScrollView> : <View style={styles.empty}><View style={styles.emptyIcon}><PhosphorIcon name="bell" size={24} color={t.secondary} /></View><Text style={styles.emptyTitle}>You’re all caught up</Text><Text style={styles.emptyText}>New messages from your service team will appear here.</Text></View>}
   </SafeAreaView>;
 }
 

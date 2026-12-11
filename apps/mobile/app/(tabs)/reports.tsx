@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import api from '../../src/lib/api';
 import type { FleetVehicle } from '../../src/hooks/useFleet';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import { formatDateTime } from '../../src/lib/date';
+import { GroupedVehicleList } from '../../src/components/GroupedVehicleList';
 
 type ReportType =
   | 'travel_summary' | 'stops_move_summary' | 'stoppage_summary' | 'move_summary'
@@ -318,7 +320,7 @@ export default function ReportsScreen() {
         </View>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <View style={styles.reportSummary}>
-            <View style={styles.reportIcon}><TablerIcon name="report" size={20} color={t.red} /></View>
+            <View style={styles.reportIcon}><PhosphorIcon name="report" size={20} color={t.red} /></View>
             <View style={{ flex: 1 }}>
               <Text style={styles.summaryEyebrow}>CURRENT REPORT</Text>
               <Text numberOfLines={1} style={styles.summaryTitle}>{report.label}</Text>
@@ -329,15 +331,15 @@ export default function ReportsScreen() {
           <View style={styles.builderCard}>
             <View style={styles.sectionHeading}><View style={styles.step}><Text style={styles.stepText}>1</Text></View><View><Text style={styles.sectionTitle}>Report</Text><Text style={styles.sectionHint}>Choose the information you need</Text></View></View>
             <Text style={styles.label}>Report Type</Text>
-            <Pressable onPress={() => setPicker('type')} style={styles.select}><Text numberOfLines={1} style={styles.selectText}>{report.label}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+            <Pressable onPress={() => setPicker('type')} style={styles.select}><Text numberOfLines={1} style={styles.selectText}>{report.label}</Text><PhosphorIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
 
             <View style={styles.sectionDivider} />
             <View style={styles.sectionHeading}><View style={styles.step}><Text style={styles.stepText}>2</Text></View><View><Text style={styles.sectionTitle}>Scope</Text><Text style={styles.sectionHint}>Select vehicles and reporting period</Text></View></View>
             <Text style={styles.label}>Vehicles</Text>
-            <Pressable onPress={() => { setVehicleSearch(''); setPicker('vehicles'); }} style={styles.select}><Text style={styles.selectText}>{selectionLabel}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+            <Pressable onPress={() => { setVehicleSearch(''); setPicker('vehicles'); }} style={styles.select}><Text style={styles.selectText}>{selectionLabel}</Text><PhosphorIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
 
             <Text style={styles.label}>Period</Text>
-            <Pressable onPress={() => setPicker('period')} style={styles.select}><Text style={styles.selectText}>{period}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+            <Pressable onPress={() => setPicker('period')} style={styles.select}><Text style={styles.selectText}>{period}</Text><PhosphorIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
             <View style={styles.dateRow}>
               <DateField label="From · PKT" value={from} onPress={() => setDateTarget('from')} />
               <DateField label="To · PKT" value={to} onPress={() => setDateTarget('to')} />
@@ -351,15 +353,15 @@ export default function ReportsScreen() {
             {report.options?.includes('geofence') ? <>
               <Text style={styles.label}>Geofence</Text>
               <Pressable onPress={() => setPicker('geofence')} style={styles.select}>
-                <Text style={styles.selectText}>{selectedGeofences.length ? geofences.filter(item => selectedGeofences.includes(item.id)).map(item => item.name).join(', ') || `${selectedGeofences.length} selected` : 'All Geofences'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} />
+                <Text style={styles.selectText}>{selectedGeofences.length ? geofences.filter(item => selectedGeofences.includes(item.id)).map(item => item.name).join(', ') || `${selectedGeofences.length} selected` : 'All Geofences'}</Text><PhosphorIcon name="chevron-down" size={14} color={t.secondary} />
               </Pressable>
             </> : null}
 
             <Text style={styles.label}>Group By</Text>
-            <Pressable onPress={() => setPicker('groupBy')} style={styles.select}><Text style={styles.selectText}>{GROUP_BY_OPTIONS.find(item => item.id === groupBy)?.label ?? 'None'}</Text><TablerIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
+            <Pressable onPress={() => setPicker('groupBy')} style={styles.select}><Text style={styles.selectText}>{GROUP_BY_OPTIONS.find(item => item.id === groupBy)?.label ?? 'None'}</Text><PhosphorIcon name="chevron-down" size={14} color={t.secondary} /></Pressable>
 
             <Pressable disabled={busy || !vehicleIds.length} onPress={generate} style={({ pressed }) => [styles.generate, pressed && styles.pressed, (busy || !vehicleIds.length) && styles.disabled]}>
-              {busy ? <ActivityIndicator color="#fff" /> : <><TablerIcon name="report" size={17} color="#fff" /><Text style={styles.generateText}>Generate Report</Text></>}
+              {busy ? <ActivityIndicator color="#fff" /> : <><PhosphorIcon name="report" size={17} color="#fff" /><Text style={styles.generateText}>Generate Report</Text></>}
             </Pressable>
             {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
           </View>
@@ -367,10 +369,10 @@ export default function ReportsScreen() {
           {result ? <View style={styles.preview}>
             <View style={styles.previewHeader}>
               <View style={{ flex: 1 }}><Text style={styles.previewTitle}>{REPORTS.find(item => item.id === result.type)?.label ?? 'Report Preview'}</Text><Text style={styles.previewMeta}>{result.vehicleCount} vehicle{result.vehicleCount === 1 ? '' : 's'} · {result.rowCount} rows · {displayPkt(from)} to {displayPkt(to)}</Text></View>
-              <Pressable accessibilityLabel="Share CSV report" disabled={exporting} onPress={exportCsv} style={styles.exportButton}>{exporting ? <ActivityIndicator size="small" color={t.red} /> : <><TablerIcon name="report" size={16} color={t.red} /><Text style={styles.exportText}>CSV</Text></>}</Pressable>
+              <Pressable accessibilityLabel="Share CSV report" disabled={exporting} onPress={exportCsv} style={styles.exportButton}>{exporting ? <ActivityIndicator size="small" color={t.red} /> : <><PhosphorIcon name="report" size={16} color={t.red} /><Text style={styles.exportText}>CSV</Text></>}</Pressable>
             </View>
-            <Pressable onPress={() => { setSaveTitle(`${report.label} · ${period}`); setSaveModalOpen(true); }} style={styles.saveCurrent}><TablerIcon name="bookmark" size={15} color={t.red} /><Text style={styles.saveCurrentText}>Save current filters</Text></Pressable>
-            <View style={styles.resultSearch}><TablerIcon name="search" size={16} color={t.secondary} /><TextInput value={resultSearch} onChangeText={setResultSearch} placeholder="Search report results" placeholderTextColor={t.muted} style={styles.resultSearchInput} /></View>
+            <Pressable onPress={() => { setSaveTitle(`${report.label} · ${period}`); setSaveModalOpen(true); }} style={styles.saveCurrent}><PhosphorIcon name="bookmark" size={15} color={t.red} /><Text style={styles.saveCurrentText}>Save current filters</Text></Pressable>
+            <View style={styles.resultSearch}><PhosphorIcon name="search" size={16} color={t.secondary} /><TextInput value={resultSearch} onChangeText={setResultSearch} placeholder="Search report results" placeholderTextColor={t.muted} style={styles.resultSearchInput} /></View>
             <ScrollView horizontal showsHorizontalScrollIndicator>
               <View>
                 <View style={styles.tableHeader}>{result.columns.map((column, index) => <Text key={`${column}-${index}`} style={styles.cellHeader}>{column}</Text>)}</View>
@@ -382,23 +384,23 @@ export default function ReportsScreen() {
           </View> : null}
 
           <View style={styles.savedSection}>
-            <View style={styles.savedHeader}><Text style={styles.savedTitle}>Saved Reports</Text><Pressable accessibilityLabel="Refresh saved reports" onPress={refreshSaved}><TablerIcon name="refresh" size={17} color={t.secondary} /></Pressable></View>
+            <View style={styles.savedHeader}><Text style={styles.savedTitle}>Saved Reports</Text><Pressable accessibilityLabel="Refresh saved reports" onPress={refreshSaved}><PhosphorIcon name="refresh" size={17} color={t.secondary} /></Pressable></View>
             {savedLoading ? <ActivityIndicator style={{ marginVertical: 16 }} color={t.red} /> : null}
             {!savedLoading && !saved.length ? <Text style={styles.noSaved}>Saved filter sets will appear here.</Text> : null}
             {!savedLoading ? saved.map(entry => <View key={entry.id} style={styles.savedRow}>
               <Pressable onPress={() => loadSaved(entry)} style={{ flex: 1 }}><Text numberOfLines={1} style={styles.savedName}>{entry.title}</Text><Text style={styles.savedMeta}>{REPORTS.find(item => item.id === entry.type)?.label ?? entry.type} · {entry.userName ?? 'Saved report'}</Text></Pressable>
-              {deleteId === entry.id ? <View style={styles.deleteActions}><Pressable onPress={() => deleteSaved(entry.id)}><Text style={styles.deleteConfirm}>Delete</Text></Pressable><Pressable onPress={() => setDeleteId(null)}><Text style={styles.cancelDelete}>Cancel</Text></Pressable></View> : <Pressable accessibilityLabel={`Delete ${entry.title}`} onPress={() => setDeleteId(entry.id)} style={styles.deleteButton}><TablerIcon name="trash" size={16} color={t.secondary} /></Pressable>}
+              {deleteId === entry.id ? <View style={styles.deleteActions}><Pressable onPress={() => deleteSaved(entry.id)}><Text style={styles.deleteConfirm}>Delete</Text></Pressable><Pressable onPress={() => setDeleteId(null)}><Text style={styles.cancelDelete}>Cancel</Text></Pressable></View> : <Pressable accessibilityLabel={`Delete ${entry.title}`} onPress={() => setDeleteId(entry.id)} style={styles.deleteButton}><PhosphorIcon name="trash" size={16} color={t.secondary} /></Pressable>}
             </View>) : null}
           </View>
         </ScrollView>
 
         <Modal visible={picker !== null} transparent animationType="slide" onRequestClose={() => setPicker(null)}>
           <View style={styles.modalBackdrop}><View style={styles.sheet}>
-            <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>{pickerTitle}</Text><Pressable onPress={() => setPicker(null)} accessibilityLabel="Close"><TablerIcon name="close" size={20} color={t.ink} /></Pressable></View>
+            <View style={styles.sheetHeader}><Text style={styles.sheetTitle}>{pickerTitle}</Text><Pressable onPress={() => setPicker(null)} accessibilityLabel="Close"><PhosphorIcon name="close" size={20} color={t.ink} /></Pressable></View>
             {picker === 'vehicles' ? <>
               <View style={styles.vehicleTools}><Pressable onPress={() => { setSelected(null); setResult(null); }}><Text style={styles.toolText}>Select all</Text></Pressable><Pressable onPress={() => { setSelected([]); setResult(null); }}><Text style={styles.toolText}>Deselect all</Text></Pressable></View>
-              <View style={styles.vehicleSearch}><TablerIcon name="search" size={17} color={t.secondary} /><TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={styles.vehicleSearchInput} /></View>
-              <VehicleSelectionList vehicles={vehicles} groups={groups} query={vehicleSearch} selected={selected} onToggleVehicle={toggleVehicle} onToggleGroup={toggleGroup} />
+              <View style={styles.vehicleSearch}><PhosphorIcon name="search" size={17} color={t.secondary} /><TextInput value={vehicleSearch} onChangeText={setVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={styles.vehicleSearchInput} /></View>
+              <GroupedVehicleList vehicles={vehicles} groups={groups} query={vehicleSearch} selected={selected} onToggleVehicle={toggleVehicle} onToggleGroup={toggleGroup} />
               <Pressable onPress={() => setPicker(null)} style={styles.done}><Text style={styles.doneText}>Done · {chosen.length} selected</Text></Pressable>
             </> : <ScrollView style={styles.choiceList}>
               {picker === 'type' ? REPORT_GROUPS.map(group => <View key={group}>
@@ -433,45 +435,9 @@ export default function ReportsScreen() {
   );
 }
 
-function VehicleSelectionList({ vehicles, groups, query, selected, onToggleVehicle, onToggleGroup }: {
-  vehicles: FleetVehicle[]; groups: VehicleGroup[]; query: string; selected: string[] | null;
-  onToggleVehicle: (id: string) => void; onToggleGroup: (ids: string[]) => void;
-}) {
-  const t = useTheme();
-  const styles = useMemo(() => createStyles(t), [t]);
-  const normalized = query.trim().toLowerCase();
-  const matches = (vehicle: FleetVehicle) => `${vehicle.licensePlate ?? ''} ${vehicle.make ?? ''} ${vehicle.model ?? ''} ${vehicle.name}`.toLowerCase().includes(normalized);
-  const assigned = new Set(groups.flatMap(group => group.vehicleIds));
-  const sections = [
-    ...groups.map(group => ({ id: group.id, name: group.name, vehicles: vehicles.filter(vehicle => group.vehicleIds.includes(vehicle.id) && matches(vehicle)) })),
-    { id: 'unassigned', name: 'Unassigned', vehicles: vehicles.filter(vehicle => !assigned.has(vehicle.id) && matches(vehicle)) },
-  ].filter(section => section.vehicles.length > 0);
-  if (!sections.length) return <Text style={styles.emptyChoices}>{vehicles.length ? 'No vehicles match your search.' : 'No vehicles available.'}</Text>;
-  return <ScrollView style={styles.choiceList} keyboardShouldPersistTaps="handled">
-    {sections.map(section => {
-      const ids = section.vehicles.map(vehicle => vehicle.id);
-      const selectedCount = ids.filter(id => selected === null || selected.includes(id)).length;
-      return <View key={section.id}>
-        <Pressable onPress={() => onToggleGroup(ids)} style={styles.groupRow}>
-          <CheckBox checked={selectedCount === ids.length} partial={selectedCount > 0 && selectedCount < ids.length} />
-          <Text style={styles.groupName}>{section.name}</Text><Text style={styles.groupCount}>{section.vehicles.length}</Text>
-        </Pressable>
-        {section.vehicles.map(vehicle => <Pressable key={vehicle.id} onPress={() => onToggleVehicle(vehicle.id)} style={styles.choiceRow}>
-          <CheckBox checked={selected === null || selected.includes(vehicle.id)} />
-          <View style={{ flex: 1 }}><Text style={styles.choiceLabel}>{vehicle.licensePlate || `#${vehicle.displayId}`}</Text><Text style={styles.choiceHint}>{[vehicle.make, vehicle.model].filter(Boolean).join(' ') || vehicle.name}</Text></View>
-        </Pressable>)}
-      </View>;
-    })}
-  </ScrollView>;
-}
-
-function CheckBox({ checked, partial = false }: { checked: boolean; partial?: boolean }) {
-  const t = useTheme(); const styles = useMemo(() => createStyles(t), [t]);
-  return <View style={[styles.checkbox, (checked || partial) && styles.checkboxOn]}><Text style={styles.check}>{checked ? '✓' : partial ? '−' : ''}</Text></View>;
-}
 function ChoiceRow({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const t = useTheme(); const styles = useMemo(() => createStyles(t), [t]);
-  return <Pressable onPress={onPress} style={styles.choiceRow}><Text style={[styles.choiceLabel, { flex: 1 }]}>{label}</Text>{selected ? <TablerIcon name="check" size={17} color={t.red} /> : null}</Pressable>;
+  return <Pressable onPress={onPress} style={styles.choiceRow}><Text style={[styles.choiceLabel, { flex: 1 }]}>{label}</Text>{selected ? <PhosphorIcon name="check" size={17} color={t.red} /> : null}</Pressable>;
 }
 function DateField({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
   const t = useTheme(); const styles = useMemo(() => createStyles(t), [t]);
@@ -511,7 +477,7 @@ function DateTimePickerModal({ value, visible, onClose, onApply }: { value: stri
   const monthTitle = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(month.year, month.month - 1, 1)));
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
     <View style={styles.pickerScrim}><View style={styles.pickerCard}>
-      <View style={styles.pickerHeader}><Pressable accessibilityLabel="Previous month" onPress={() => changeMonth(-1)} style={styles.pickerArrow}><TablerIcon name="chevron-left" size={17} color={t.ink} /></Pressable><Text style={styles.pickerTitle}>{monthTitle}</Text><Pressable accessibilityLabel="Next month" onPress={() => changeMonth(1)} style={styles.pickerArrow}><TablerIcon name="chevron-right" size={17} color={t.ink} /></Pressable></View>
+      <View style={styles.pickerHeader}><Pressable accessibilityLabel="Previous month" onPress={() => changeMonth(-1)} style={styles.pickerArrow}><PhosphorIcon name="chevron-left" size={17} color={t.ink} /></Pressable><Text style={styles.pickerTitle}>{monthTitle}</Text><Pressable accessibilityLabel="Next month" onPress={() => changeMonth(1)} style={styles.pickerArrow}><PhosphorIcon name="chevron-right" size={17} color={t.ink} /></Pressable></View>
       <View style={styles.calendarGrid}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => <Text key={`${day}-${index}`} style={styles.calendarWeekday}>{day}</Text>)}
         {Array.from({ length: firstWeekday }, (_, index) => <View key={`blank-${index}`} style={styles.calendarDay} />)}

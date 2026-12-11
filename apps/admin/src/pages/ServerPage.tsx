@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { IconActivity, IconAlertTriangle, IconCheck, IconClock, IconCpu, IconDatabase, IconExternalLink, IconRefresh, IconRocket, IconServer, IconX, IconBellRinging, IconGauge, IconSettings, IconWifi, IconUsers } from '@tabler/icons-react';
+import { PulseIcon as IconActivity, WarningIcon as IconAlertTriangle, CheckIcon as IconCheck, ClockIcon as IconClock, CpuIcon as IconCpu, DatabaseIcon as IconDatabase, ArrowSquareOutIcon as IconExternalLink, ArrowClockwiseIcon as IconRefresh, RocketLaunchIcon as IconRocket, HardDrivesIcon as IconServer, XIcon as IconX, BellRingingIcon as IconBellRinging, GaugeIcon as IconGauge, GearIcon as IconSettings, WifiHighIcon as IconWifi, UsersIcon as IconUsers } from '@phosphor-icons/react';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';

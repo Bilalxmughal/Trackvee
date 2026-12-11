@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
+import { PauseIcon as IconPlayerPause, PlayIcon as IconPlayerPlay } from '@phosphor-icons/react';
 import api from '../api/client';
 
 interface Sound { id: string; name: string; isActive: boolean; }

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconDownload, IconUpload, IconFileImport, IconArrowsExchange, IconMessage, IconCopy, IconCheck, IconX as IconXMark, IconCpu, IconPackage } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, DownloadSimpleIcon as IconDownload, UploadSimpleIcon as IconUpload, FileArrowUpIcon as IconFileImport, ArrowsLeftRightIcon as IconArrowsExchange, ChatTextIcon as IconMessage, CopyIcon as IconCopy, CheckIcon as IconCheck, XIcon as IconXMark, CpuIcon as IconCpu, PackageIcon as IconPackage } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';

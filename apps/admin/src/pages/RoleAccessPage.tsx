@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { IconShield, IconCheck, IconMinus, IconLock } from '@tabler/icons-react';
+import { ShieldIcon as IconShield, CheckIcon as IconCheck, MinusIcon as IconMinus, LockIcon as IconLock } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 import { ROLE_LABEL, canManageRole, ORG_ROLE_PORTAL_PERMISSIONS, ORG_ROLE_LABEL, ORG_PORTAL_PAGES, ORG_PORTAL_GROUPS, type PageAction } from '../config/roles';
 import { useAuth } from '../contexts/AuthContext';

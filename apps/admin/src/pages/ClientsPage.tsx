@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconEyeOff, IconUsers } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, EyeIcon as IconEye, EyeSlashIcon as IconEyeOff, UsersIcon as IconUsers } from '@phosphor-icons/react';
 import type { DateRange } from '../components/DateRangePicker';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';

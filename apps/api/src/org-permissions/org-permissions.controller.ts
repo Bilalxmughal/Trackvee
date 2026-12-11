@@ -1,4 +1,4 @@
-import { Body, Controller, ForbiddenException, Get, NotFoundException, Param, Put, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, ForbiddenException, Get, NotFoundException, Param, Put, Query, UseGuards } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { OrgPermissionsService, OrgPermDto } from './org-permissions.service.js';
@@ -8,6 +8,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { Vehicle } from '../vehicles/entities/vehicle.entity.js';
 import { INTERNAL_ROLES, assertClientFeatureAccess, validateOrgPermissionGrant } from './client-feature-access.js';
+import { CLIENT_PORTAL_PERMISSION_CATALOG } from '@yotrack/types';
 
 
 @UseGuards(JwtAuthGuard)
@@ -53,6 +54,23 @@ export class OrgPermissionsController {
     const target = await this.targetFor(userId);
     if (!target.organizationId) throw new ForbiddenException();
     if (dto.orgId && dto.orgId !== target.organizationId) throw new ForbiddenException();
+    if (dto.featureOverrides !== undefined) {
+      const type = await this.svc.organizationType(target.organizationId);
+      if (target.role !== 'client_user' || type !== 'b2c' || !dto.featureOverrides || typeof dto.featureOverrides !== 'object' || Array.isArray(dto.featureOverrides)) {
+        throw new BadRequestException('Feature overrides are only available for B2C individual users');
+      }
+      const catalog = new Map(CLIENT_PORTAL_PERMISSION_CATALOG.map(feature => [feature.key, feature.actions]));
+      for (const [feature, actions] of Object.entries(dto.featureOverrides)) {
+        const supported = catalog.get(feature);
+        if (!supported || !actions || typeof actions !== 'object' || Array.isArray(actions)) throw new BadRequestException('Invalid feature override');
+        for (const [action, value] of Object.entries(actions)) {
+          if (!supported.includes(action as never) || typeof value !== 'boolean') throw new BadRequestException('Invalid feature action override');
+          if (action !== 'view' && value && supported.includes('view') && actions['view'] === false) {
+            throw new BadRequestException('An allowed action cannot be combined with denied view access');
+          }
+        }
+      }
+    }
     if (!INTERNAL_ROLES.has(caller.role)) {
       if (INTERNAL_ROLES.has(caller.role)) throw new ForbiddenException();
       await this.assertManageableTarget(caller, target);
@@ -69,6 +87,7 @@ export class OrgPermissionsController {
       if (typeof dto[key] === 'boolean') perms[key] = dto[key];
       else if (nullable.has(key) && dto[key] === null) (perms as unknown as Record<string, boolean | null>)[key] = null;
     }
+    if (dto.featureOverrides !== undefined) perms.featureOverrides = dto.featureOverrides;
     if (dto.vehicleIds === null || (Array.isArray(dto.vehicleIds) && dto.vehicleIds.every(value => typeof value === 'string'))) perms.vehicleIds = dto.vehicleIds;
     return this.svc.upsert(target.id, target.organizationId, perms);
   }

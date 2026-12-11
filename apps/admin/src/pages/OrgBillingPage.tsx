@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  IconRefresh, IconBuildingBank, IconReceipt, IconCreditCard,
-  IconAlertCircle, IconCircleCheck, IconClock, IconChevronDown, IconX,
-} from '@tabler/icons-react';
+import { ArrowClockwiseIcon as IconRefresh, BankIcon as IconBuildingBank, ReceiptIcon as IconReceipt, CreditCardIcon as IconCreditCard, WarningCircleIcon as IconAlertCircle, CheckCircleIcon as IconCircleCheck, ClockIcon as IconClock, CaretDownIcon as IconChevronDown, XIcon as IconX } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';
 import api from '../api/client';

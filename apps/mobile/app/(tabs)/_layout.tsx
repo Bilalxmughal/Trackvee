@@ -1,13 +1,14 @@
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import { useTheme } from '../../src/hooks/useTheme';
+import { TrackveeLoader } from '../../src/components/TrackveeLoader';
 type BottomTabBarProps = { state: any; descriptors: any; navigation: any };
 
-function TabItem({ route, focused, iconName, label, navigation, t }: { route: any; focused: boolean; iconName: string; label: string; navigation: any; t: any }) {
+function TabItem({ route, focused, iconName, label, navigation, t, center = false }: { route: any; focused: boolean; iconName: string; label: string; navigation: any; t: any; center?: boolean }) {
   const scale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -24,14 +25,19 @@ function TabItem({ route, focused, iconName, label, navigation, t }: { route: an
     if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
   };
 
-  return (
-    <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: focused }}>
-      <Animated.View style={{ transform: [{ scale }] }}>
-        <TablerIcon name={iconName} size={22} color={focused ? t.red : t.secondary} />
-      </Animated.View>
-      <Text style={[styles.label, { color: focused ? t.red : t.secondary, fontWeight: focused ? '600' : '500' }]}>{label}</Text>
-    </Pressable>
-  );
+  if (center) return <Pressable style={styles.centerTab} onPress={onPress} hitSlop={{ top: 24 }} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: focused }}>
+    <Animated.View style={[styles.centerOrb, { backgroundColor: t.red, borderColor: t.bg, shadowColor: t.red, transform: [{ scale }] }, focused && styles.centerOrbFocused]}>
+      <View pointerEvents="none" style={styles.centerOrbGloss} />
+      <PhosphorIcon name={iconName} size={25} color="#fff" />
+    </Animated.View>
+    <View style={{ height: 22 }} />
+    <Text style={[styles.label, { color: focused ? t.red : t.secondary, fontWeight: focused ? '700' : '600' }]}>{label}</Text>
+  </Pressable>;
+
+  return <Pressable style={styles.tab} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: focused }}>
+    <Animated.View style={{ transform: [{ scale }] }}><PhosphorIcon name={iconName} size={22} color={focused ? t.red : t.secondary} /></Animated.View>
+    <Text style={[styles.label, { color: focused ? t.red : t.secondary, fontWeight: focused ? '600' : '500' }]}>{label}</Text>
+  </Pressable>;
 }
 
 const ICON_NAMES: Record<string, string> = {
@@ -40,13 +46,13 @@ const ICON_NAMES: Record<string, string> = {
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const t = useTheme();
-  const visibleRoutes: any[] = state.routes.filter((route: any) => (descriptors[route.key].options as any).href !== null);
-  const tabCount = visibleRoutes.length;
+  const routes: any[] = state.routes;
+  const tabCount = routes.length;
   const barWidth = useRef(0);
   const translateX = useRef(new Animated.Value(0)).current;
   const indicatorWidth = useRef(new Animated.Value(0)).current;
 
-  const visibleIndex = visibleRoutes.findIndex((r: any) => r.key === state.routes[state.index]?.key);
+  const visibleIndex = routes.findIndex((r: any) => r.key === state.routes[state.index]?.key);
 
   useEffect(() => {
     if (barWidth.current === 0) return;
@@ -66,10 +72,11 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         translateX.setValue(tabW * targetIndex);
       }}
     >
-      <Animated.View style={[styles.indicator, { backgroundColor: t.red, width: indicatorWidth, transform: [{ translateX }] }]} />
+      {state.routes[state.index]?.name !== 'dashboard' && <Animated.View style={[styles.indicator, { backgroundColor: t.red, width: indicatorWidth, transform: [{ translateX }] }]} />}
 
-      {visibleRoutes.map((route: any, index: number) => {
+      {routes.map((route: any) => {
         const { options } = descriptors[route.key];
+        if (options.href === null && route.name !== 'dashboard') return <View key={route.key} style={styles.tab} />;
         const label = options.title ?? route.name;
         const focused = state.routes[state.index]?.key === route.key;
         const iconName = ICON_NAMES[route.name] ?? 'more';
@@ -83,6 +90,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             label={label}
             navigation={navigation}
             t={t}
+            center={route.name === 'dashboard'}
           />
         );
       })}
@@ -105,13 +113,17 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   tab: { flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 6, gap: 3 },
+  centerTab: { flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 6, gap: 3, zIndex: 2 },
+  centerOrb: { position: 'absolute', top: -23, width: 56, height: 56, borderRadius: 28, borderWidth: 3, alignItems: 'center', justifyContent: 'center', elevation: 9, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.34, shadowRadius: 7, overflow: 'hidden' },
+  centerOrbFocused: { elevation: 12, shadowOpacity: 0.42, shadowRadius: 9 },
+  centerOrbGloss: { position: 'absolute', left: 7, right: 7, top: 4, height: 17, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.28)' },
   label: { fontSize: 11, marginBottom: 0 },
 });
 
 export default function TabLayout() {
   const t = useTheme();
   const { canDo, loading } = usePortalPermissions();
-  if (loading) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: t.bg }}><ActivityIndicator color={t.red} /></View>;
+  if (loading) return <TrackveeLoader />;
   return (
     <Tabs
       tabBar={props => <CustomTabBar {...props} />}

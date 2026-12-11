@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import api from '../lib/api';
 import { useAuth } from './AuthProvider';
+// Metro must resolve the TypeScript source extension in this workspace import.
+import { CLIENT_PORTAL_PERMISSION_CATALOG, DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS } from '../../../../packages/types/src/portal-permissions';
 
 type RoleMap = Record<string, string[]>;
-type OrgPerm = Record<string, boolean | string[] | null>;
+type OrgPerm = Record<string, boolean | string[] | Record<string, Record<string, boolean>> | null>;
 const FALLBACK: Record<string, RoleMap> = {
   client_owner: { map: ['view'], vehicles: ['view'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], reports: ['view'], users: ['view','add','edit','delete'], engine_cut: ['view'] },
   client_super_admin: { map: ['view'], vehicles: ['view'], alerts: ['view','add','edit','delete'], geofences: ['view','add','edit','delete'], pois: ['view','add','edit','delete'], 'driver-behavior': ['view','edit'], maintenance: ['view','add','edit','delete'], reports: ['view'], users: ['view','add','edit'], engine_cut: ['view'] },
@@ -11,7 +13,7 @@ const FALLBACK: Record<string, RoleMap> = {
   client_user: { map: ['view'], vehicles: ['view'], alerts: ['view'], 'driver-behavior': ['view'], maintenance: ['view'], reports: ['view'] },
 };
 const B2C_CLIENT_USER_FALLBACK: RoleMap = {
-  dashboard: ['view'], map: ['view'], vehicles: ['view'], 'device-health': ['view'], alerts: ['view'], 'share-links': ['view'],
+  ...DEFAULT_CLIENT_PORTAL_ROLE_PERMISSIONS.client_user_b2c,
 };
 interface PermissionValue { canDo: (feature: string, action?: string) => boolean; loading: boolean; }
 const Context = createContext<PermissionValue | null>(null);
@@ -36,7 +38,24 @@ export function PortalPermissionsProvider({ children }: React.PropsWithChildren)
         const orgPerm = orgResult.status === 'fulfilled' ? orgResult.value : null;
         const fallback = roleKey === 'client_user_b2c' ? B2C_CLIENT_USER_FALLBACK : FALLBACK[user.role] ?? { map: ['view'] };
         const next: RoleMap = { ...fallback, ...(roleMap ?? {}) };
-        if (orgPerm) for (const [feature, prefix] of Object.entries({
+        const b2cOverrides = roleKey === 'client_user_b2c' && orgPerm?.featureOverrides && typeof orgPerm.featureOverrides === 'object'
+          ? orgPerm.featureOverrides as Record<string, Record<string, boolean>>
+          : null;
+        if (b2cOverrides) {
+          for (const definition of CLIENT_PORTAL_PERMISSION_CATALOG) {
+            const actionOverrides = b2cOverrides[definition.key];
+            const roleActions = next[definition.key] ?? [];
+            const effective = definition.actions.filter(action => {
+              const override = actionOverrides?.[action];
+              return typeof override === 'boolean' ? override : roleActions.includes(action);
+            });
+            if (actionOverrides?.view === false) next[definition.key] = [];
+            else {
+              if (definition.actions.includes('view') && effective.some(action => action !== 'view') && !effective.includes('view')) effective.unshift('view');
+              next[definition.key] = effective;
+            }
+          }
+        } else if (orgPerm) for (const [feature, prefix] of Object.entries({
           vehicles: 'vehicles', alerts: 'alerts', geofences: 'geofences', pois: 'pois',
           'driver-behavior': 'driverBehavior', reports: 'reports', users: 'users',
           maintenance: 'maintenance',

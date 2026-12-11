@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from './TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../lib/api';
-import { TablerIcon } from './TablerIcon';
+import { PhosphorIcon } from './PhosphorIcon';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
 import { usePortalPermissions } from '../auth/PortalPermissionsProvider';
@@ -145,7 +146,7 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
                 </View>
                 {(canDo('alerts', 'edit') || canDo('alerts', 'delete'))
                   ? <Pressable style={s.moreBtn} onPress={() => setMenuRuleId(item.id)}>
-                      <TablerIcon name="more-vertical" size={18} color={t.secondary} />
+                      <PhosphorIcon name="more-vertical" size={18} color={t.secondary} />
                     </Pressable>
                   : null}
               </View>
@@ -153,12 +154,12 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
           }}
           ListEmptyComponent={
             <View style={s.emptyCopy}>
-              <TablerIcon name="bell" size={36} color={t.muted} />
+              <PhosphorIcon name="bell" size={36} color={t.muted} />
               <Text style={[s.emptyTitle, { color: t.ink }]}>{loading ? 'Loading…' : 'No alert rules'}</Text>
               <Text style={[s.emptySubtitle, { color: t.secondary }]}>No alerts configured for this vehicle.</Text>
               {!loading && !rules.length && canDo('alerts', 'add')
                 ? <Pressable onPress={() => openForm(null)} style={s.emptyAction}>
-                    <TablerIcon name="plus" size={15} color={t.red} />
+                    <PhosphorIcon name="plus" size={15} color={t.red} />
                     <Text style={[s.emptyActionText, { color: t.red }]}>New alert rule</Text>
                   </Pressable>
                 : null}
@@ -172,11 +173,11 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
         <Pressable onPress={e => e.stopPropagation()} style={[s.menuCard, { backgroundColor: t.card }]}>
           <Text style={[s.menuTitle, { color: t.ink, borderBottomColor: t.border }]} numberOfLines={1}>{menuRule?.name ?? ''}</Text>
           {canDo('alerts', 'edit') && <Pressable style={s.menuAction} onPress={() => { setMenuRuleId(null); openForm(menuRule!); }}>
-            <TablerIcon name="edit" size={17} color={t.secondary} />
+            <PhosphorIcon name="edit" size={17} color={t.secondary} />
             <Text style={[s.menuActionText, { color: t.ink }]}>Edit</Text>
           </Pressable>}
           {canDo('alerts', 'delete') && <Pressable style={s.menuAction} onPress={() => { setMenuRuleId(null); void remove(menuRule!); }}>
-            <TablerIcon name="trash" size={17} color={t.red} />
+            <PhosphorIcon name="trash" size={17} color={t.red} />
             <Text style={[s.menuActionText, { color: t.red }]}>Delete</Text>
           </Pressable>}
         </Pressable>
@@ -229,7 +230,7 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
   const content = <View style={s.container}>
     <View style={s.header}>
       <Pressable onPress={formOpen ? () => setFormOpen(false) : onClose} style={s.backBtn} accessibilityLabel="Back">
-        <TablerIcon name="arrow-left" size={18} color={t.ink} />
+        <PhosphorIcon name="arrow-left" size={18} color={t.ink} />
       </Pressable>
       <View style={s.headerTitle}>
         <Text style={s.title}>{formOpen ? (editing ? 'Edit Alert' : 'New Alert') : 'Vehicle Alerts'}</Text>
@@ -237,12 +238,12 @@ export function VehicleAlertsPanel({ visible, imei, onClose, fullScreen = false 
       <View style={s.headerActions}>
         {!formOpen && canDo('alerts', 'add') && (
           <Pressable onPress={() => openForm(null)} style={s.addBtn} accessibilityLabel="New alert">
-            <TablerIcon name="plus" size={20} color="#fff" />
+            <PhosphorIcon name="plus" size={20} color="#fff" />
           </Pressable>
         )}
         {!formOpen && (
           <Pressable onPress={() => void load()} style={s.iconBtn} accessibilityLabel="Refresh">
-            <TablerIcon name="refresh" size={18} color={t.ink} />
+            <PhosphorIcon name="refresh" size={18} color={t.ink} />
           </Pressable>
         )}
       </View>

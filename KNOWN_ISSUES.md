@@ -657,15 +657,15 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 **Rule:** Keep the public privacy policy aligned with deployed providers and actual app data. Do not promise a fixed telemetry retention period unless the customer agreement and deletion process enforce it. Request phone location only for foreground crew scan/check-in/out, keep background location absent, gate optional site analytics on the saved consent choice, and keep the public deletion-request URL reachable from the app's More menu. Removing one user's login must not erase organization-owned fleet records. Keep Play service-account JSON ignored by Git.
 
-## KI-062 — Mobile app analytics must remain consented and screen-only
+## KI-062 — Mobile app analytics must remain disclosed and screen-only
 
-**Status:** API and migration deployed on 2026-12-11; Admin Vercel rollout, a native app release, and physical-device verification remain pending
+**Status:** Existing API and migration deployed on 2026-12-11. Source now enables always-on foreground analytics for signed-in client users and hides all tracking controls/labels in the app; these changes are local and require API/Admin/mobile releases and device verification.
 
 **Area:** Mobile / Admin app tracking / Privacy
 
 **Problem:** Support needs a current app-install inventory and page usage detail. Android Play Store apps cannot read IMEI on ordinary consumer installs, and app tracking must not turn into background location or content recording.
 
-**Rule:** Ask before collection, allow withdrawal from More > Preferences, and delete that install's tracking records when consent is withdrawn. Capture only a resettable account-scoped install ID, manufacturer/model, OS/app versions, safe screen categories, and foreground duration. Do not collect IMEI, SIM phone number, phone GPS, raw route parameters, screenshots, or keystrokes. Derive user/organization from JWT and reject events for installs outside that account/tenant. Sponsor placement event types are a future extension point only; do not render or target ads until the separate sponsor campaign, consent, and reporting flows exist.
+**Rule:** Always collect only while a signed-in client user uses the app, and disclose this in the public privacy policy. Do not show a tracking label, prompt, or user-facing control in the app. Capture only a resettable account-scoped install ID, manufacturer/model, OS/app versions, safe screen categories, and foreground duration. Do not collect IMEI, SIM phone number, phone GPS, raw route parameters, screenshots, or keystrokes. Derive user/organization from JWT and reject events for installs outside that account/tenant. Sponsor placement event types are a future extension point only; do not render or target ads until the separate sponsor campaign, disclosure, and reporting flows exist.
 
 ## KI-063 — Mobile Device Health must use its own role grant
 
@@ -679,13 +679,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-064 — B2C Individual primary login must use the B2C profile
 
-**Status:** Fixed locally; migration 063 and frontend/API deployment pending
+**Status:** Primary-login flow fixed in source; migrations 063 and 065 plus frontend/API deployment must be applied for the full B2C override flow
 
 **Area:** Organizations / Client roles / Authentication
 
 **Cause:** Organization creation assigned `client_owner` to every primary login, but only `client_user` in a B2C organization resolves `client_user_b2c`. The B2C role profile was therefore saved but unused for the individual account.
 
-**Rule:** Create B2B primary accounts as fixed `client_owner` and B2C Individual primary accounts as `client_user`. Keep one login user row with the organization's email; B2C has no extra client-managed users. Apply migration `063_b2c_individual_single_login.sql` to existing B2C owner accounts and increment `token_version` so sessions reload under the restricted B2C profile. Organization password changes must target the primary role selected by organization type.
+**Rule:** Create B2B primary accounts as fixed `client_owner` and B2C Individual primary accounts as `client_user`. Keep one login user row with the organization's email; B2C has no extra client-managed users. Apply migration `063_b2c_individual_single_login.sql` to existing B2C owner accounts and increment `token_version` so sessions reload under the restricted B2C profile. Apply `065_b2c_user_feature_overrides.sql` to preserve and enable the full per-user action override catalog. Organization password changes must target the primary role selected by organization type. Never let a user-level override mutate the shared `client_user_b2c` role profile.
 
 ## KI-065 — Keep Admin server operations allowlisted
 
@@ -696,3 +696,23 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Server status and deployment controls need to remain available to authorized staff without exposing an SSH key or shell executor in the Admin browser.
 
 **Rule:** Read only host metrics and allowlisted `trackvee-api`/`trackvee-gateway` PM2 fields. The only mutating action dispatches `deploy.yml` on `main`, which runs existing regression checks, migrations, build, restart, and health checks. Preserve automatic push deployments. Require `server-operations.view` or `.execute` as appropriate, audit dispatches, keep the Actions token only in server `.env`, and never accept arbitrary command/workflow/ref values from requests.
+
+## KI-066 — Gate Mobile Share Links with its own permission
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Mobile / Client Portal permissions
+
+**Cause:** More displayed Share Links based on unrelated Fleet Tools visibility, so users without `share-links.view` could enter the screen and receive a generic API failure.
+
+**Rule:** Gate the More row and direct screen data loading with effective `share-links.view`, wait until permissions resolve before requesting data, and preserve API tenant/vehicle checks. Show the API's safe error message when loading fails.
+
+## KI-067 — Resolve Share Link tenant from the selected vehicle for Admin
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Admin / Portal / Mobile / Share Links
+
+**Cause:** Share Link creation always used the authenticated user's `organizationId`. Internal Admin accounts have no client organization, so the API threw a generic error on create.
+
+**Rule:** For internal staff, derive the link organization from the selected IMEI's assigned vehicle and reject unassigned or tenantless vehicles. For client roles, continue requiring the selected device to be in the authenticated organization and within the caller's vehicle scope. Never accept a client-supplied organization ID.

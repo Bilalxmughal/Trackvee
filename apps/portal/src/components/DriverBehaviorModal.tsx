@@ -1,8 +1,5 @@
 import { useState, useEffect } from 'react';
-import {
-  IconActivity, IconAlertTriangle, IconGauge,
-  IconArrowNarrowRight, IconRotateClockwise, IconMapPin, IconArrowLeft,
-} from '@tabler/icons-react';
+import { PulseIcon as IconActivity, WarningIcon as IconAlertTriangle, GaugeIcon as IconGauge, ArrowRightIcon as IconArrowNarrowRight, ArrowClockwiseIcon as IconRotateClockwise, MapPinIcon as IconMapPin, ArrowLeftIcon as IconArrowLeft } from '@phosphor-icons/react';
 import api from '../api/client';
 
 interface LeaderboardRow {

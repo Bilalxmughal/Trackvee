@@ -4,7 +4,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { INTERNAL_STAFF_ROLES, type InternalStaffRole } from '@yotrack/types';
 import { User } from '../users/entities/user.entity.js';
-import { MobileAppTrackingQueryDto, MobileInstallRegistrationDto, MobileScreenUsageBatchDto, MobileUsageConsentDto } from './dto/mobile-app-tracking.dto.js';
+import { MobileAppTrackingQueryDto, MobileInstallRegistrationDto, MobileScreenUsageBatchDto } from './dto/mobile-app-tracking.dto.js';
 import { MobileAppTrackingService } from './mobile-app-tracking.service.js';
 
 @ApiTags('mobile-app-tracking')
@@ -22,11 +22,6 @@ export class MobileAppTrackingController {
   @Post('events')
   recordEvents(@CurrentUser() user: User, @Body() dto: MobileScreenUsageBatchDto) {
     return this.service.recordScreenEvents(user, dto);
-  }
-
-  @Post('consent')
-  updateConsent(@CurrentUser() user: User, @Body() dto: MobileUsageConsentDto) {
-    return this.service.updateConsent(user, dto);
   }
 
   @Get('admin/summary')

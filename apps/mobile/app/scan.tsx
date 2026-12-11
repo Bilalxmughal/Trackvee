@@ -1,14 +1,26 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, Easing, KeyboardAvoidingView, Image, Platform,
-  Pressable, ScrollView, StyleSheet, Text, TextInput, View, BackHandler,
+  Alert,
+  Animated,
+  Easing,
+  KeyboardAvoidingView,
+  Image,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  BackHandler
 } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack } from 'expo-router';
 import axios from 'axios';
 import { API_BASE } from '../src/lib/api';
 import * as SecureStore from 'expo-secure-store';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
 import logo from '../assets/trackvee-logo.png';
@@ -443,7 +455,7 @@ export default function ScanScreen() {
       <SafeAreaView style={s.loginSafe}>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: true }} />
         <Pressable onPress={() => router.replace('/login')} style={s.loginBack}>
-          <TablerIcon name="arrow-left" size={20} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={20} color={t.ink} />
         </Pressable>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
@@ -576,7 +588,7 @@ export default function ScanScreen() {
           <View style={{ width: '100%' }}>
             <View style={s.crewCard}>
               <View style={[s.crewAvatar, { backgroundColor: scanResult.action === 'checkin' ? '#f0fdf4' : '#fff0f0' }]}>
-                <TablerIcon name="user" size={28} color={scanResult.action === 'checkin' ? '#059669' : '#dc2626'} />
+                <PhosphorIcon name="user" size={28} color={scanResult.action === 'checkin' ? '#059669' : '#dc2626'} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.crewName}>{scanResult.crew.name}</Text>
@@ -597,12 +609,12 @@ export default function ScanScreen() {
                 {scanState === 'confirming'
                   ? <ActivityIndicator color="#fff" size="small" />
                   : <>
-                      <TablerIcon name={scanResult.action === 'checkin' ? 'check' : 'logout'} size={28} color="#fff" />
+                      <PhosphorIcon name={scanResult.action === 'checkin' ? 'check' : 'logout'} size={28} color="#fff" />
                       <Text style={s.actionCardText}>{scanResult.action === 'checkin' ? 'Check In' : 'Check Out'}</Text>
                     </>}
               </Pressable>
               <Pressable onPress={resetScan} style={[s.actionCard, { backgroundColor: t.card, borderWidth: 1, borderColor: t.border, flex: 1 }]}>
-                <TablerIcon name="x" size={28} color={t.secondary} />
+                <PhosphorIcon name="x" size={28} color={t.secondary} />
                 <Text style={[s.actionCardText, { color: t.secondary }]}>Cancel</Text>
               </Pressable>
             </View>
@@ -613,7 +625,7 @@ export default function ScanScreen() {
         {scanState === 'success' && scanResult && (
           <View style={{ alignItems: 'center' }}>
             <View style={[s.successCircle, { backgroundColor: scanResult.action === 'checkin' ? '#f0fdf4' : '#fff0f0' }]}>
-              <TablerIcon name="check" size={48} color={scanResult.action === 'checkin' ? '#059669' : '#dc2626'} />
+              <PhosphorIcon name="check" size={48} color={scanResult.action === 'checkin' ? '#059669' : '#dc2626'} />
             </View>
             <Text style={s.successTitle}>{scanResult.action === 'checkin' ? 'Checked In!' : 'Checked Out!'}</Text>
             <Text style={s.crewName}>{scanResult.crew.name}</Text>

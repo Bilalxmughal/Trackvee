@@ -2,18 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { DeviceEventEmitter, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import api from './api';
 
 const INSTALL_ID_PREFIX = 'yt_mobile_installation_id:';
-const CONSENT_PREFIX = 'yt_mobile_usage_consent:';
-const REVOKE_PENDING_PREFIX = 'yt_mobile_usage_revoke_pending:';
 const QUEUE_PREFIX = 'yt_mobile_usage_queue:';
 const MAX_QUEUED_EVENTS = 300;
-export const MOBILE_USAGE_CONSENT_EVENT = 'trackvee:mobile-usage-consent';
-
-export type MobileUsageConsent = 'allowed' | 'declined';
 export interface MobileScreenEvent {
   eventId: string;
   screenKey: string;
@@ -31,27 +26,6 @@ export async function getMobileInstallationId(userId: string): Promise<string> {
   return installationId;
 }
 
-export async function getMobileUsageConsent(userId: string): Promise<MobileUsageConsent | null> {
-  const value = await AsyncStorage.getItem(`${CONSENT_PREFIX}${userId}`);
-  return value === 'allowed' || value === 'declined' ? value : null;
-}
-
-export async function setMobileUsageConsent(userId: string, consent: MobileUsageConsent): Promise<void> {
-  const previous = await getMobileUsageConsent(userId);
-  await AsyncStorage.setItem(`${CONSENT_PREFIX}${userId}`, consent);
-  if (consent === 'declined') await AsyncStorage.removeItem(queueKey(userId)).catch(() => {});
-  if (consent === 'declined' && previous === 'allowed') {
-    const installationId = await getMobileInstallationId(userId);
-    try {
-      await api.post('/mobile-app-tracking/consent', { installationId, consentVersion: 'v1', allowed: false });
-      await AsyncStorage.removeItem(`${REVOKE_PENDING_PREFIX}${userId}`);
-    } catch {
-      await AsyncStorage.setItem(`${REVOKE_PENDING_PREFIX}${userId}`, 'true');
-    }
-  }
-  DeviceEventEmitter.emit(MOBILE_USAGE_CONSENT_EVENT, { userId, value: consent });
-}
-
 export async function registerMobileAppInstall(installationId?: string, userId?: string): Promise<string> {
   let accountId = userId;
   if (!accountId) {
@@ -60,8 +34,7 @@ export async function registerMobileAppInstall(installationId?: string, userId?:
       accountId = raw ? (JSON.parse(raw) as { id?: string }).id : undefined;
     } catch { accountId = undefined; }
   }
-  if (!accountId || await getMobileUsageConsent(accountId) !== 'allowed') throw new Error('Usage analytics consent is required');
-  await retryMobileUsageConsentRevocation(accountId);
+  if (!accountId) throw new Error('A signed-in account is required');
   const id = installationId ?? await getMobileInstallationId(accountId);
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return id;
   const buildValue = Constants.nativeBuildVersion ??
@@ -77,15 +50,7 @@ export async function registerMobileAppInstall(installationId?: string, userId?:
     appVersion: Constants.expoConfig?.version ?? null,
     buildVersion: buildValue == null ? null : String(buildValue),
   });
-  await AsyncStorage.removeItem(`${REVOKE_PENDING_PREFIX}${accountId}`);
   return id;
-}
-
-export async function retryMobileUsageConsentRevocation(userId: string): Promise<void> {
-  if (await AsyncStorage.getItem(`${REVOKE_PENDING_PREFIX}${userId}`) !== 'true') return;
-  const installationId = await getMobileInstallationId(userId);
-  await api.post('/mobile-app-tracking/consent', { installationId, consentVersion: 'v1', allowed: false });
-  await AsyncStorage.removeItem(`${REVOKE_PENDING_PREFIX}${userId}`);
 }
 
 function queueKey(userId: string) { return `${QUEUE_PREFIX}${userId}`; }

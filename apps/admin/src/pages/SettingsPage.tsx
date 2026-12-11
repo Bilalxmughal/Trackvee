@@ -1,6 +1,6 @@
 import { useEffect, useState, FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { IconPlus, IconEdit, IconTrash, IconMapPin, IconBellRinging, IconWorld, IconDeviceMobile } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, MapPinIcon as IconMapPin, BellRingingIcon as IconBellRinging, GlobeHemisphereWestIcon as IconWorld, DeviceMobileIcon as IconDeviceMobile } from '@phosphor-icons/react';
 import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';

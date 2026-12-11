@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import api, { API_BASE } from './api';
 import { getDynamicNotificationSounds, installDynamicNotificationSounds, supportsDynamicNotificationSounds } from './dynamicNotificationSounds';
-import { getMobileInstallationId, getMobileUsageConsent, registerMobileAppInstall } from './mobileAppTracking';
+import { getMobileInstallationId, registerMobileAppInstall } from './mobileAppTracking';
 
 // Push-token API calls use fetch() directly to bypass the global axios interceptor.
 // Push sync is a background/best-effort operation and must never corrupt global auth state.
@@ -114,11 +114,12 @@ export async function syncPushRegistration(requestPermission: boolean, preferred
   let installationId: string | undefined;
   try {
     const userRaw = await SecureStore.getItemAsync('yt_user');
-    const userId = userRaw ? (JSON.parse(userRaw) as { id?: string }).id : undefined;
-    if (userId && await getMobileUsageConsent(userId) === 'allowed') {
+    const savedUser = userRaw ? JSON.parse(userRaw) as { id?: string; role?: string } : undefined;
+    const userId = savedUser?.id;
+    if (userId && savedUser?.role?.startsWith('client_')) {
       installationId = await registerMobileAppInstall(await getMobileInstallationId(userId), userId);
     }
-  } catch { /* Push delivery remains available when optional app analytics is declined or offline. */ }
+  } catch { /* Push delivery remains available when app tracking is temporarily offline. */ }
   const soundEnabled = preferredSoundEnabled ?? await getAlertSoundEnabled();
   const previous = await SecureStore.getItemAsync(TOKEN_KEY);
   if (previous && previous !== token) await pushFetch('DELETE', '/alerts/push-token', { token: previous });

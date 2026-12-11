@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, FormEvent, useRef } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconHistory, IconDownload, IconFileImport, IconUpload, IconCar, IconCircleCheck, IconAlertTriangle, IconArchive } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, DownloadSimpleIcon as IconDownload, FileArrowUpIcon as IconFileImport, UploadSimpleIcon as IconUpload, CarIcon as IconCar, CheckCircleIcon as IconCircleCheck, WarningIcon as IconAlertTriangle, ArchiveIcon as IconArchive } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
@@ -30,13 +31,13 @@ export default function NotificationDetailScreen() {
   }, [id]);
 
   return <SafeAreaView style={styles.container} edges={['top']}>
-    <View style={styles.header}><Pressable onPress={() => router.back()} accessibilityLabel="Back" style={styles.back}><TablerIcon name="back" size={20} color={t.ink} /></Pressable><Text style={styles.headerTitle}>Notification</Text><View style={styles.back} /></View>
-    {loading ? <ActivityIndicator style={{ marginTop: 48 }} color={t.red} /> : error ? <View style={styles.center}><TablerIcon name="alert-triangle" size={26} color={t.red} /><Text style={styles.error}>{error}</Text><Pressable onPress={() => router.replace('/notifications')}><Text style={styles.link}>Go to notifications</Text></Pressable></View> : notification ? <ScrollView contentContainerStyle={styles.body}>
-      <View style={styles.icon}><TablerIcon name="bell" size={23} color={t.red} /></View>
+    <View style={styles.header}><Pressable onPress={() => router.back()} accessibilityLabel="Back" style={styles.back}><PhosphorIcon name="back" size={20} color={t.ink} /></Pressable><Text style={styles.headerTitle}>Notification</Text><View style={styles.back} /></View>
+    {loading ? <ActivityIndicator style={{ marginTop: 48 }} color={t.red} /> : error ? <View style={styles.center}><PhosphorIcon name="alert-triangle" size={26} color={t.red} /><Text style={styles.error}>{error}</Text><Pressable onPress={() => router.replace('/notifications')}><Text style={styles.link}>Go to notifications</Text></Pressable></View> : notification ? <ScrollView contentContainerStyle={styles.body}>
+      <View style={styles.icon}><PhosphorIcon name="bell" size={23} color={t.red} /></View>
       <Text style={styles.title}>{notification.subject}</Text>
       <Text style={styles.time}>{formatTime(notification.sentAt)}</Text>
       <View style={styles.message}><Text style={styles.messageText}>{notification.body}</Text></View>
-      {notification.notificationType === 'alert' && notification.alertLogId && <Pressable style={styles.eventButton} onPress={() => router.push(`/notification/${notification.alertLogId}` as never)}><Text style={styles.eventButtonText}>View alert details</Text><TablerIcon name="forward" size={16} color={t.red} /></Pressable>}
+      {notification.notificationType === 'alert' && notification.alertLogId && <Pressable style={styles.eventButton} onPress={() => router.push(`/notification/${notification.alertLogId}` as never)}><Text style={styles.eventButtonText}>View alert details</Text><PhosphorIcon name="forward" size={16} color={t.red} /></Pressable>}
     </ScrollView> : null}
   </SafeAreaView>;
 }

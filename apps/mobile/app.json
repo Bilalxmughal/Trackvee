@@ -15,7 +15,7 @@
     },
     "orientation": "portrait",
     "icon": "./assets/trackvee-launcher-icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/trackvee-logo.png",
       "resizeMode": "contain",

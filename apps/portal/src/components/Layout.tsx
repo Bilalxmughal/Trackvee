@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import {
-  IconBell, IconMap2, IconMapPin, IconChartBar, IconLogout, IconChevronDown, IconActivity, IconUsers, IconTool, IconCpu, IconShare, IconLayoutDashboard, IconMap, IconBolt, IconCar,
-} from '@tabler/icons-react';
+import { BellIcon as IconBell, MapTrifoldIcon as IconMap2, MapPinIcon as IconMapPin, ChartBarIcon as IconChartBar, SignOutIcon as IconLogout, CaretDownIcon as IconChevronDown, PulseIcon as IconActivity, UsersIcon as IconUsers, WrenchIcon as IconTool, CpuIcon as IconCpu, ShareNetworkIcon as IconShare, SquaresFourIcon as IconLayoutDashboard, MapTrifoldIcon as IconMap, LightningIcon as IconBolt, CarIcon as IconCar } from '@phosphor-icons/react';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

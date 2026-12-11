@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import {
-  IconArrowLeft, IconPlus, IconPencil, IconTrash, IconPlane,
-  IconUsers, IconCar, IconMapPin, IconNfc, IconRefresh,
-  IconLayoutDashboard, IconDownload, IconUpload, IconCopy,
-  IconEye, IconHistory, IconSearch, IconBan, IconCircleCheck,
-  IconSettings, IconKey, IconLock, IconLogout, IconPlayerPlay, IconPlayerPause, IconRotateClockwise,
-} from '@tabler/icons-react';
+import { ArrowLeftIcon as IconArrowLeft, PlusIcon as IconPlus, PencilSimpleIcon as IconPencil, TrashIcon as IconTrash, AirplaneIcon as IconPlane, UsersIcon as IconUsers, CarIcon as IconCar, MapPinIcon as IconMapPin, ContactlessPaymentIcon as IconNfc, ArrowClockwiseIcon as IconRefresh, SquaresFourIcon as IconLayoutDashboard, DownloadSimpleIcon as IconDownload, UploadSimpleIcon as IconUpload, CopyIcon as IconCopy, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, MagnifyingGlassIcon as IconSearch, ProhibitIcon as IconBan, CheckCircleIcon as IconCircleCheck, GearIcon as IconSettings, KeyIcon as IconKey, LockIcon as IconLock, SignOutIcon as IconLogout, PlayIcon as IconPlayerPlay, PauseIcon as IconPlayerPause, ArrowClockwiseIcon as IconRotateClockwise } from '@phosphor-icons/react';
 import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';

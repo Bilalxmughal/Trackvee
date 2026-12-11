@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from './TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { Circle, Marker, Polygon, type MapPressEvent, type Region } from 'react-native-maps';
 import { router, useFocusEffect } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import api from '../lib/api';
 import { POI_ICONS } from '../lib/poi-icons';
-import { TablerIcon } from './TablerIcon';
+import { PhosphorIcon } from './PhosphorIcon';
 import { usePortalPermissions } from '../auth/PortalPermissionsProvider';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
@@ -161,7 +162,7 @@ export default function MapEntityManager({ kind }: { kind: Kind }) {
     const filteredIcons = POI_ICONS.filter(icon => !iconQuery.trim() || `${icon.label} ${icon.id}`.toLowerCase().includes(iconQuery.trim().toLowerCase()));
     const zoneColor = /^#[\da-fA-F]{6}$/.test(draft.color) ? draft.color : t.red;
     return <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}><Pressable onPress={() => setDraft(null)} accessibilityLabel="Back to list" style={styles.headerBack}><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable><Text style={styles.headerTitle}>{draft.id ? 'Edit' : 'New'} {kind === 'geofences' ? 'Geofence' : 'POI'}</Text><View style={{ width: 36 }}/></View>
+      <View style={styles.header}><Pressable onPress={() => setDraft(null)} accessibilityLabel="Back to list" style={styles.headerBack}><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable><Text style={styles.headerTitle}>{draft.id ? 'Edit' : 'New'} {kind === 'geofences' ? 'Geofence' : 'POI'}</Text><View style={{ width: 36 }}/></View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.editorContent}>
         <Text style={styles.label}>Name</Text>
         <TextInput value={draft.name} onChangeText={name => updateDraft({ name })} placeholder={kind === 'geofences' ? 'Zone name' : 'POI name'} placeholderTextColor={t.muted} style={styles.field}/>
@@ -195,7 +196,7 @@ export default function MapEntityManager({ kind }: { kind: Kind }) {
         </> : null}
         {kind === 'geofences' && draft.shape === 'polygon' ? <>
           <View style={styles.inlineLabel}><Text style={styles.label}>Polygon points ({draft.points.length})</Text>{draft.points.length > 0 && <Pressable onPress={() => updateDraft({ points: [] })}><Text style={styles.textAction}>Clear</Text></Pressable>}</View>
-          {draft.points.map((point, index) => <View key={`point-row-${index}`} style={styles.pointRow}><View style={styles.pointIndex}><Text style={styles.pointIndexText}>{index + 1}</Text></View><Text style={styles.pointCoordinates}>{point[0].toFixed(5)}, {point[1].toFixed(5)}</Text><Pressable onPress={() => updateDraft({ points: draft.points.filter((_, pointIndex) => pointIndex !== index) })} accessibilityLabel={`Remove point ${index + 1}`}><TablerIcon name="close" size={17} color={t.secondary}/></Pressable></View>)}
+          {draft.points.map((point, index) => <View key={`point-row-${index}`} style={styles.pointRow}><View style={styles.pointIndex}><Text style={styles.pointIndexText}>{index + 1}</Text></View><Text style={styles.pointCoordinates}>{point[0].toFixed(5)}, {point[1].toFixed(5)}</Text><Pressable onPress={() => updateDraft({ points: draft.points.filter((_, pointIndex) => pointIndex !== index) })} accessibilityLabel={`Remove point ${index + 1}`}><PhosphorIcon name="close" size={17} color={t.secondary}/></Pressable></View>)}
         </> : null}
         {kind === 'geofences' ? <>
           <Text style={styles.label}>Alerts</Text>
@@ -217,18 +218,18 @@ export default function MapEntityManager({ kind }: { kind: Kind }) {
 
   if (!canDo(feature)) return null;
   return <SafeAreaView style={styles.container} edges={['top']}>
-    <View style={styles.header}><Pressable onPress={() => router.back()} accessibilityLabel="Back" style={styles.headerBack}><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable><View style={{ flex: 1 }}><Text style={styles.headerTitle}>{title}</Text><Text style={styles.headerSubtitle}>{items.length} {items.length === 1 ? 'item' : 'items'}</Text></View>{canDo(feature, 'add') && <Pressable onPress={startCreate} accessibilityRole="button" accessibilityLabel={`Add ${kind === 'geofences' ? 'geofence' : 'POI'}`} style={styles.addButton}><TablerIcon name="plus" size={19} color="#fff"/></Pressable>}</View>
-    <View style={styles.search}><TablerIcon name="search" size={17} color={t.secondary}/><TextInput value={query} onChangeText={setQuery} placeholder={`Search ${kind === 'geofences' ? 'geofences' : 'POIs'}`} placeholderTextColor={t.muted} style={styles.searchInput}/></View>
+    <View style={styles.header}><Pressable onPress={() => router.back()} accessibilityLabel="Back" style={styles.headerBack}><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable><View style={{ flex: 1 }}><Text style={styles.headerTitle}>{title}</Text><Text style={styles.headerSubtitle}>{items.length} {items.length === 1 ? 'item' : 'items'}</Text></View>{canDo(feature, 'add') && <Pressable onPress={startCreate} accessibilityRole="button" accessibilityLabel={`Add ${kind === 'geofences' ? 'geofence' : 'POI'}`} style={styles.addButton}><PhosphorIcon name="plus" size={19} color="#fff"/></Pressable>}</View>
+    <View style={styles.search}><PhosphorIcon name="search" size={17} color={t.secondary}/><TextInput value={query} onChangeText={setQuery} placeholder={`Search ${kind === 'geofences' ? 'geofences' : 'POIs'}`} placeholderTextColor={t.muted} style={styles.searchInput}/></View>
     {kind === 'pois' && groups.length > 0 ? <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.groupFilters} contentContainerStyle={styles.groupFilterContent}>{['', ...groups].map(group => <Pressable key={group || 'all'} onPress={() => setGroupFilter(group)} style={[styles.groupFilter, groupFilter === group && styles.groupFilterSelected]}><Text style={[styles.groupFilterText, groupFilter === group && styles.groupFilterTextSelected]}>{group || 'All groups'}</Text></Pressable>)}</ScrollView> : null}
     {error ? <Pressable onPress={() => void load()} style={styles.errorBox}><Text style={styles.error}>{error}  Retry</Text></Pressable> : null}
-    {loading && !items.length ? <ActivityIndicator style={{ marginTop: 32 }} color={t.red}/> : <FlatList data={filtered} keyExtractor={item => item.id} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor={t.red}/>} contentContainerStyle={!filtered.length ? styles.emptyList : styles.listContent} renderItem={({ item }) => <View style={[styles.itemRow, { borderColor: t.cardBorder }]}>
+    {loading && !items.length ? <ActivityIndicator style={{ marginTop: 32 }} color={t.red}/> : <View style={{ flex: 1 }}><FlatList data={filtered} keyExtractor={item => item.id} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void load()} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent"/>} contentContainerStyle={!filtered.length ? styles.emptyList : styles.listContent} renderItem={({ item }) => <View style={[styles.itemRow, { borderColor: t.cardBorder }]}>
       <View style={styles.cardGloss}/>
       <View style={[styles.itemAccent, { backgroundColor: kind === 'geofences' ? (item as Geofence).color || t.red : t.red }]}/>
-      {kind === 'pois' ? <View style={styles.itemIcon}><IconGlyph name={(item as Poi).icon} color={t.red}/></View> : <TablerIcon name="geofence" size={20} color={t.red}/>}
+      {kind === 'pois' ? <View style={styles.itemIcon}><IconGlyph name={(item as Poi).icon} color={t.red}/></View> : <PhosphorIcon name="geofence" size={20} color={t.red}/>}
       <View style={styles.itemMain}><Text numberOfLines={1} style={styles.itemName}>{item.name}</Text><Text numberOfLines={1} style={styles.itemMeta}>{kind === 'geofences' ? geofenceSummary(item as Geofence) : poiSummary(item as Poi)}</Text></View>
-      {canDo(feature, 'edit') && <Pressable onPress={() => startEdit(item)} style={styles.rowAction} accessibilityLabel={`Edit ${item.name}`}><TablerIcon name="edit" size={17} color={t.secondary}/></Pressable>}
-      {canDo(feature, 'delete') && <Pressable onPress={() => remove(item)} style={styles.rowAction} accessibilityLabel={`Delete ${item.name}`}><TablerIcon name="trash" size={17} color={t.secondary}/></Pressable>}
-    </View>} ListEmptyComponent={<View style={styles.emptyCopy}><TablerIcon name={kind === 'geofences' ? 'geofence' : 'map-pin'} size={28} color={t.muted}/><Text style={styles.emptyTitle}>{loading ? `Loading ${title.toLowerCase()}…` : `No ${kind === 'geofences' ? 'geofences' : 'POIs'} found`}</Text><Text style={styles.emptySubtitle}>{loading ? '' : canDo(feature, 'add') ? `Add a ${kind === 'geofences' ? 'geofence' : 'POI'} to see it here.` : 'Items shared with your organization will appear here.'}</Text></View>}/>}
+      {canDo(feature, 'edit') && <Pressable onPress={() => startEdit(item)} style={styles.rowAction} accessibilityLabel={`Edit ${item.name}`}><PhosphorIcon name="edit" size={17} color={t.secondary}/></Pressable>}
+      {canDo(feature, 'delete') && <Pressable onPress={() => remove(item)} style={styles.rowAction} accessibilityLabel={`Delete ${item.name}`}><PhosphorIcon name="trash" size={17} color={t.secondary}/></Pressable>}
+    </View>} ListEmptyComponent={<View style={styles.emptyCopy}><PhosphorIcon name={kind === 'geofences' ? 'geofence' : 'map-pin'} size={28} color={t.muted}/><Text style={styles.emptyTitle}>{loading ? `Loading ${title.toLowerCase()}…` : `No ${kind === 'geofences' ? 'geofences' : 'POIs'} found`}</Text><Text style={styles.emptySubtitle}>{loading ? '' : canDo(feature, 'add') ? `Add a ${kind === 'geofences' ? 'geofence' : 'POI'} to see it here.` : 'Items shared with your organization will appear here.'}</Text></View>}/><TrackveeRefreshOverlay visible={loading} /></View>}
   </SafeAreaView>;
 }
 

@@ -3,7 +3,8 @@ import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Text, Te
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import api from '../src/lib/api';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { TrackveeRefreshOverlay } from '../src/components/TrackveeLoader';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import type { FleetAlertRule } from '../src/components/FleetAlertForm';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
@@ -17,6 +18,7 @@ export default function AlertsScreen() {
   const s = useMemo(() => createStyles(t), [t]);
   const [alerts, setAlerts] = useState<FleetAlertRule[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -73,16 +75,16 @@ export default function AlertsScreen() {
 
   return <SafeAreaView style={s.container} edges={['top']}>
     <View style={s.header}>
-      <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={[s.backBtn, { backgroundColor: t.bg2 }]}><TablerIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
+      <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={[s.backBtn, { backgroundColor: t.bg2 }]}><PhosphorIcon name="arrow-left" size={19} color={t.ink}/></Pressable>
       <View style={{ flex: 1 }}><Text style={s.title}>Alerts</Text><Text style={s.subtitle}>Rules for your fleet</Text></View>
       <View style={s.headerActions}>
-        {canDo('alerts', 'add') ? <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="Create alert rule" style={s.addBtn}><TablerIcon name="plus" size={20} color="#fff"/></Pressable> : null}
-        <Pressable onPress={() => void load()} accessibilityLabel="Refresh alerts" style={[s.iconBtn, { backgroundColor: t.bg2 }]}><TablerIcon name="refresh" size={18} color={t.ink} /></Pressable>
+        {canDo('alerts', 'add') ? <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="Create alert rule" style={s.addBtn}><PhosphorIcon name="plus" size={20} color="#fff"/></Pressable> : null}
+        <Pressable onPress={() => void load()} accessibilityLabel="Refresh alerts" style={[s.iconBtn, { backgroundColor: t.bg2 }]}><PhosphorIcon name="refresh" size={18} color={t.ink} /></Pressable>
       </View>
     </View>
 
     <View style={[s.search, { backgroundColor: t.card }]}>
-      <TablerIcon name="search" size={16} color={t.secondary}/>
+      <PhosphorIcon name="search" size={16} color={t.secondary}/>
       <TextInput value={query} onChangeText={setQuery} placeholder="Search alert rules" placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]}/>
     </View>
 
@@ -100,10 +102,11 @@ export default function AlertsScreen() {
 
     {error ? <Pressable onPress={() => void load()} style={s.errorRow}><Text style={[s.errorText, { color: t.red }]}>{error}  Retry</Text></Pressable> : null}
 
+    <View style={{ flex: 1 }}>
     <FlatList
       data={visibleAlerts}
       keyExtractor={item => item.id}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={t.red} />}
+      refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={async () => { setPullRefreshing(true); await load(); setPullRefreshing(false); }} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
       contentContainerStyle={!visibleAlerts.length ? s.empty : s.listContent}
       renderItem={({ item }) => {
         const editAllowed = canManage(item, 'edit');
@@ -126,7 +129,7 @@ export default function AlertsScreen() {
             </View>
             {(editAllowed || deleteAllowed)
               ? <Pressable accessibilityRole="button" accessibilityLabel={`Actions for ${item.name}`} style={s.moreBtn} onPress={() => setMenuRuleId(item.id)}>
-                  <TablerIcon name="more-vertical" size={18} color={t.secondary}/>
+                  <PhosphorIcon name="more-vertical" size={18} color={t.secondary}/>
                 </Pressable>
               : null}
           </View>
@@ -134,18 +137,20 @@ export default function AlertsScreen() {
       }}
       ListEmptyComponent={
         <View style={s.emptyCopy}>
-          <TablerIcon name="bell" size={36} color={t.muted} />
+          <PhosphorIcon name="bell" size={36} color={t.muted} />
           <Text style={[s.emptyTitle, { color: t.ink }]}>{loading ? 'Loading alertsâ€¦' : 'No alert rules'}</Text>
           <Text style={[s.emptySubtitle, { color: t.secondary }]}>{loading ? '' : query ? 'Try another search.' : 'Create an alert rule to monitor your fleet.'}</Text>
           {!loading && !alerts.length && canDo('alerts', 'add')
             ? <Pressable onPress={openNew} style={s.emptyAction}>
-                <TablerIcon name="plus" size={15} color={t.red}/>
+                <PhosphorIcon name="plus" size={15} color={t.red}/>
                 <Text style={[s.emptyActionText, { color: t.red }]}>New alert rule</Text>
               </Pressable>
             : null}
         </View>
       }
     />
+    <TrackveeRefreshOverlay visible={pullRefreshing || (loading && visibleAlerts.length === 0)} />
+    </View>
 
     {(() => {
       const menuItem = visibleAlerts.find(r => r.id === menuRuleId) ?? alerts.find(r => r.id === menuRuleId) ?? null;
@@ -157,11 +162,11 @@ export default function AlertsScreen() {
             <Pressable onPress={e => e.stopPropagation()} style={[s.menuCard, { backgroundColor: t.card }]}>
               <Text style={[s.menuTitle, { color: t.ink, borderBottomColor: t.border }]} numberOfLines={1}>{menuItem?.name ?? ''}</Text>
               {editAllowed && <Pressable style={s.menuAction} onPress={() => { setMenuRuleId(null); openEdit(menuItem!); }}>
-                <TablerIcon name="edit" size={17} color={t.secondary} />
+                <PhosphorIcon name="edit" size={17} color={t.secondary} />
                 <Text style={[s.menuActionText, { color: t.ink }]}>Edit</Text>
               </Pressable>}
               {deleteAllowed && <Pressable style={s.menuAction} onPress={() => { setMenuRuleId(null); remove(menuItem!); }}>
-                <TablerIcon name="trash" size={17} color={t.red} />
+                <PhosphorIcon name="trash" size={17} color={t.red} />
                 <Text style={[s.menuActionText, { color: t.red }]}>Delete</Text>
               </Pressable>}
             </Pressable>

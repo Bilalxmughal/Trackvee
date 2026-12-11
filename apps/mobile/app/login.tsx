@@ -4,7 +4,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useAuth } from '../src/auth/AuthProvider';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
 import logo from '../assets/trackvee-logo.png';
@@ -47,7 +47,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <Pressable onPress={() => router.replace('/')} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to Get Started" hitSlop={10}>
-        <TablerIcon name="arrow-left" size={22} color={t.ink} />
+        <PhosphorIcon name="arrow-left" size={22} color={t.ink} />
       </Pressable>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -64,22 +64,22 @@ export default function LoginScreen() {
 
             <Text style={styles.label}>Email address</Text>
             <View style={[styles.inputRow, focused === 'email' && styles.inputFocused]}>
-              <TablerIcon name="mail" size={18} color={focused === 'email' ? t.red : t.muted} />
+              <PhosphorIcon name="mail" size={18} color={focused === 'email' ? t.red : t.muted} />
               <TextInput value={email} onChangeText={setEmail} onFocus={() => setFocused('email')} onBlur={() => setFocused(null)} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="name@company.com" placeholderTextColor={t.muted} style={styles.fieldInput} accessibilityLabel="Email" />
             </View>
             <Text style={[styles.label, styles.passwordLabel]}>Password</Text>
             <View style={[styles.inputRow, focused === 'password' && styles.inputFocused]}>
-              <TablerIcon name="shield" size={18} color={focused === 'password' ? t.red : t.muted} />
+              <PhosphorIcon name="shield" size={18} color={focused === 'password' ? t.red : t.muted} />
               <TextInput value={password} onChangeText={setPassword} onFocus={() => setFocused('password')} onBlur={() => setFocused(null)} secureTextEntry={!visible} autoComplete="current-password" textContentType="password" placeholder="Enter your password" placeholderTextColor={t.muted} style={[styles.fieldInput, styles.passwordInput]} accessibilityLabel="Password" onSubmitEditing={submit} returnKeyType="go" />
               <Pressable onPress={() => setVisible(v => !v)} hitSlop={12} style={styles.eye} accessibilityRole="button" accessibilityLabel={visible ? 'Hide password' : 'Show password'}>
-                <TablerIcon name={visible ? 'eye-off' : 'eye'} size={19} color={t.secondary} />
+                <PhosphorIcon name={visible ? 'eye-off' : 'eye'} size={19} color={t.secondary} />
               </Pressable>
             </View>
             <Pressable disabled={busy || !email.trim() || !password} onPress={submit} style={({ pressed }) => [styles.submit, pressed && styles.submitPressed, (busy || !email.trim() || !password) && styles.submitDisabled]}>
               <Text style={styles.submitText}>{busy ? 'Signing in…' : 'Sign in'}</Text>
-              {!busy && <TablerIcon name="arrow-right" size={19} color="#fff" />}
+              {!busy && <PhosphorIcon name="arrow-right" size={19} color="#fff" />}
             </Pressable>
-            <View style={styles.privacyRow}><TablerIcon name="shield" size={14} color={t.muted} /><Text style={styles.privacy}>Secure sign-in protects your account.</Text></View>
+            <View style={styles.privacyRow}><PhosphorIcon name="shield" size={14} color={t.muted} /><Text style={styles.privacy}>Secure sign-in protects your account.</Text></View>
           </View>
 
           <View style={styles.dividerRow}>
@@ -88,9 +88,9 @@ export default function LoginScreen() {
             <View style={styles.dividerLine} />
           </View>
           <Pressable onPress={() => router.push('/scan')} style={({ pressed }) => [styles.scanBtn, pressed && { opacity: 0.75 }]}>
-            <View style={styles.driverIcon}><TablerIcon name="fleet" size={19} color={t.red} /></View>
+            <View style={styles.driverIcon}><PhosphorIcon name="fleet" size={19} color={t.red} /></View>
             <View style={styles.driverCopy}><Text style={styles.scanBtnTitle}>Airline Driver Login</Text><Text style={styles.driverSubtitle}>Crew check-in and vehicle access</Text></View>
-            <View style={styles.driverArrow}><TablerIcon name="arrow-right" size={17} color={t.secondary} /></View>
+            <View style={styles.driverArrow}><PhosphorIcon name="arrow-right" size={17} color={t.secondary} /></View>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>

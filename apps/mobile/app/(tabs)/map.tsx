@@ -6,7 +6,7 @@ import { router, useFocusEffect } from 'expo-router';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFleet, displayVehicleName, getFleetStatus, type FleetItem, type LivePoint } from '../../src/hooks/useFleet';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useIsOffline } from '../../src/hooks/useIsOffline';
@@ -101,7 +101,7 @@ function PoiMarker({ name }: { name: string }) {
   return (
     <View style={{ alignItems: 'center' }}>
       <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: t.card, borderWidth: 1.5, borderColor: t.red, alignItems: 'center', justifyContent: 'center', elevation: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, shadowOffset: { width: 0, height: 1 } }}>
-        <TablerIcon name="map-pin" size={13} color={t.red} />
+        <PhosphorIcon name="map-pin" size={13} color={t.red} />
       </View>
       <View style={{ width: 2, height: 5, backgroundColor: t.red }} />
       <View style={{ backgroundColor: t.card, borderRadius: 4, paddingHorizontal: 4, paddingVertical: 2, marginTop: 1, borderWidth: 0.5, borderColor: t.border, maxWidth: 72 }}>
@@ -357,11 +357,11 @@ export default function LiveMapScreen() {
               onPress={() => { if (searchOpen) { setQuery(''); setSelectedGroupId(null); } setSearchOpen(v => !v); }}
               style={styles.iconButton}
             >
-              <TablerIcon name={searchOpen ? 'close' : 'search'} size={20} color={searchOpen ? t.red : t.ink} />
+              <PhosphorIcon name={searchOpen ? 'close' : 'search'} size={20} color={searchOpen ? t.red : t.ink} />
               {!searchOpen && (query || selectedGroupId) ? <View style={styles.searchActiveDot} /> : null}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={unreadNotifications ? `Notifications, ${unreadNotifications} unread` : 'Notifications'} onPress={() => router.push('/notifications')} style={styles.iconButton}>
-              <TablerIcon name="bell" size={21} color={t.ink} />
+              <PhosphorIcon name="bell" size={21} color={t.ink} />
               {unreadNotifications > 0 && <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
             </Pressable>
           </View>
@@ -369,7 +369,7 @@ export default function LiveMapScreen() {
 
         {searchOpen && <View style={styles.searchPanel}>
           <View style={styles.searchInputRow}>
-            <TablerIcon name="search" size={17} color={t.secondary} />
+            <PhosphorIcon name="search" size={17} color={t.secondary} />
             <TextInput
               autoFocus
               value={query}
@@ -386,15 +386,15 @@ export default function LiveMapScreen() {
             <View style={styles.searchDivider} />
             <ScrollView keyboardShouldPersistTaps="handled" bounces={false} style={styles.groupList}>
               <Pressable onPress={() => setSelectedGroupId(null)} style={[styles.groupListItem, !selectedGroupId && styles.groupListItemActive]}>
-                <TablerIcon name="users" size={15} color={!selectedGroupId ? t.red : t.secondary} />
+                <PhosphorIcon name="users" size={15} color={!selectedGroupId ? t.red : t.secondary} />
                 <Text style={[styles.groupListText, !selectedGroupId && styles.groupListTextActive]}>All Vehicles</Text>
-                {!selectedGroupId && <TablerIcon name="check" size={14} color={t.red} />}
+                {!selectedGroupId && <PhosphorIcon name="check" size={14} color={t.red} />}
               </Pressable>
               {groups.map(g => (
                 <Pressable key={g.id} onPress={() => setSelectedGroupId(prev => prev === g.id ? null : g.id)} style={[styles.groupListItem, selectedGroupId === g.id && styles.groupListItemActive]}>
-                  <TablerIcon name="users" size={15} color={selectedGroupId === g.id ? t.red : t.secondary} />
+                  <PhosphorIcon name="users" size={15} color={selectedGroupId === g.id ? t.red : t.secondary} />
                   <Text style={[styles.groupListText, selectedGroupId === g.id && styles.groupListTextActive]} numberOfLines={1}>{g.name}</Text>
-                  {selectedGroupId === g.id && <TablerIcon name="check" size={14} color={t.red} />}
+                  {selectedGroupId === g.id && <PhosphorIcon name="check" size={14} color={t.red} />}
                 </Pressable>
               ))}
             </ScrollView>
@@ -411,7 +411,7 @@ export default function LiveMapScreen() {
           accessibilityRole="button"
           accessibilityLabel="Map layers"
         >
-          <TablerIcon name="layers" size={19} color={layersOpen ? '#fff' : t.ink} />
+          <PhosphorIcon name="layers" size={19} color={layersOpen ? '#fff' : t.ink} />
         </Pressable>
 
         {layersOpen && <View style={styles.layersPanel}>
@@ -425,7 +425,7 @@ export default function LiveMapScreen() {
               accessibilityLabel={`${style[0]!.toUpperCase() + style.slice(1)} map`}
             >
               <Text style={[styles.layersOptionText, { color: mapStyle === style ? t.red : t.ink }]}>{style[0]!.toUpperCase() + style.slice(1)}</Text>
-              {mapStyle === style && <TablerIcon name="check" size={13} color={t.red} />}
+              {mapStyle === style && <PhosphorIcon name="check" size={13} color={t.red} />}
             </Pressable>
           ))}
 
@@ -433,7 +433,7 @@ export default function LiveMapScreen() {
           <Text style={[styles.layersSectionTitle, { color: t.secondary }]}>OVERLAYS</Text>
 
           {canDo('geofences') && <Pressable onPress={() => setShowGeofences(v => !v)} style={styles.layersToggleRow}>
-            <TablerIcon name="geofence" size={15} color={showGeofences ? t.red : t.secondary} />
+            <PhosphorIcon name="geofence" size={15} color={showGeofences ? t.red : t.secondary} />
             <Text style={[styles.layersToggleLabel, { color: showGeofences ? t.ink : t.secondary }]}>Geofences</Text>
             <View style={[styles.togglePill, { backgroundColor: showGeofences ? t.red : t.border2 }]}>
               <View style={[styles.toggleDot, { left: showGeofences ? 14 : 3 }]} />
@@ -441,7 +441,7 @@ export default function LiveMapScreen() {
           </Pressable>}
 
           {canDo('pois') && <Pressable onPress={() => setShowPois(v => !v)} style={styles.layersToggleRow}>
-            <TablerIcon name="map-pin" size={15} color={showPois ? t.red : t.secondary} />
+            <PhosphorIcon name="map-pin" size={15} color={showPois ? t.red : t.secondary} />
             <Text style={[styles.layersToggleLabel, { color: showPois ? t.ink : t.secondary }]}>POI Markers</Text>
             <View style={[styles.togglePill, { backgroundColor: showPois ? t.red : t.border2 }]}>
               <View style={[styles.toggleDot, { left: showPois ? 14 : 3 }]} />
@@ -449,7 +449,7 @@ export default function LiveMapScreen() {
           </Pressable>}
 
           <Pressable onPress={() => setShowHeatmap(v => !v)} style={styles.layersToggleRow}>
-            <TablerIcon name="gauge" size={15} color={showHeatmap ? t.red : t.secondary} />
+            <PhosphorIcon name="gauge" size={15} color={showHeatmap ? t.red : t.secondary} />
             <Text style={[styles.layersToggleLabel, { color: showHeatmap ? t.ink : t.secondary }]}>Speed Heatmap</Text>
             <View style={[styles.togglePill, { backgroundColor: showHeatmap ? t.red : t.border2 }]}>
               <View style={[styles.toggleDot, { left: showHeatmap ? 14 : 3 }]} />
@@ -457,7 +457,7 @@ export default function LiveMapScreen() {
           </Pressable>
 
           {!!process.env.EXPO_PUBLIC_HERE_API_KEY && <Pressable onPress={() => setTrafficOn(v => !v)} style={styles.layersToggleRow}>
-            <TablerIcon name="traffic-lights" size={15} color={trafficOn ? t.red : t.secondary} />
+            <PhosphorIcon name="traffic-lights" size={15} color={trafficOn ? t.red : t.secondary} />
             <Text style={[styles.layersToggleLabel, { color: trafficOn ? t.ink : t.secondary }]}>Live Traffic</Text>
             <View style={[styles.togglePill, { backgroundColor: trafficOn ? t.red : t.border2 }]}>
               <View style={[styles.toggleDot, { left: trafficOn ? 14 : 3 }]} />
@@ -466,23 +466,23 @@ export default function LiveMapScreen() {
 
           <View style={[styles.layersDivider, { backgroundColor: t.border }]} />
           <Pressable onPress={() => { setLayersOpen(false); router.push('/offline-map'); }} style={[styles.layersToggleRow, { paddingVertical: 9 }]}>
-            <TablerIcon name="download" size={15} color={isOffline ? t.red : t.secondary} />
+            <PhosphorIcon name="download" size={15} color={isOffline ? t.red : t.secondary} />
             <Text style={[styles.layersToggleLabel, { color: isOffline ? t.red : t.ink }]}>
               {isOffline ? 'Offline Mode' : 'Offline Maps'}
             </Text>
-            <TablerIcon name="chevron-right" size={14} color={t.secondary} />
+            <PhosphorIcon name="chevron-right" size={14} color={t.secondary} />
           </Pressable>
         </View>}
 
         <Pressable onPress={() => void zoom(0.5)} style={styles.mapButton} accessibilityLabel="Zoom in"><Text style={styles.zoomInText}>+</Text></Pressable>
         <Pressable onPress={() => void zoom(2)} style={styles.mapButton} accessibilityLabel="Zoom out"><Text style={styles.zoomOutText}>−</Text></Pressable>
-        <Pressable onPress={fitFleet} style={styles.mapButton} accessibilityLabel="Fit vehicles"><TablerIcon name="locate" size={19} color={t.ink} /></Pressable>
+        <Pressable onPress={fitFleet} style={styles.mapButton} accessibilityLabel="Fit vehicles"><PhosphorIcon name="locate" size={19} color={t.ink} /></Pressable>
         <Pressable
           onPress={() => { setFullscreen(v => !v); setLayersOpen(false); }}
           style={styles.mapButton}
           accessibilityLabel={fullscreen ? 'Exit full screen' : 'Full screen'}
         >
-          <TablerIcon name={fullscreen ? 'minimize' : 'maximize'} size={18} color={fullscreen ? t.red : t.ink} />
+          <PhosphorIcon name={fullscreen ? 'minimize' : 'maximize'} size={18} color={fullscreen ? t.red : t.ink} />
         </Pressable>
       </View>
 
@@ -522,7 +522,7 @@ export default function LiveMapScreen() {
           )}
           {statusFilter !== 'all' && (
             <Pressable onPress={() => setStatusFilter('all')} style={styles.filterResetRow}>
-              <TablerIcon name="close" size={12} color={t.red} />
+              <PhosphorIcon name="close" size={12} color={t.red} />
               <Text style={[styles.filterResetText, { color: t.red }]}>Clear filter · {filtered.length} shown</Text>
             </Pressable>
           )}
@@ -548,7 +548,7 @@ export default function LiveMapScreen() {
         const driverName = (item.vehicle as unknown as Record<string, unknown>)?.driverName as string | undefined;
 
         return (
-          <Animated.View style={[styles.sheet, { bottom: insets.bottom, transform: [{ translateY: sheetAnim.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }] }]}>
+          <Animated.View style={[styles.sheet, { bottom: insets.bottom + 16, transform: [{ translateY: sheetAnim.interpolate({ inputRange: [0, 1], outputRange: [320, 0] }) }] }]}>
             <View style={styles.sheetHandle} />
 
             {(() => {
@@ -559,7 +559,7 @@ export default function LiveMapScreen() {
                     <Text style={[styles.sheetPlate, { color: t.ink }]}>{plate}</Text>
                     <Text style={[styles.sheetName, { color: t.secondary }]} numberOfLines={1}>{name}{driverName ? ` · ${driverName}` : ''}</Text>
                   </View>
-                  <TablerIcon name={statusIcons[state] ?? 'power'} size={20} color={statusColor} strokeWidth={2.2} />
+                  <PhosphorIcon name={statusIcons[state] ?? 'power'} size={20} color={statusColor} strokeWidth={2.2} />
                 </View>
               );
             })()}
@@ -612,12 +612,12 @@ export default function LiveMapScreen() {
                       <Text style={[styles.speedoSideLabel, { color: t.secondary }]}>Ignition</Text>
                     </View>
                     <View style={styles.speedoInfoItem}>
-                      <TablerIcon name="gauge" size={14} color={t.secondary} />
+                      <PhosphorIcon name="gauge" size={14} color={t.secondary} />
                       <Text style={[styles.speedoSideValue, { color: t.ink }]}>{Number(item.vehicle?.odometerKm ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</Text>
                       <Text style={[styles.speedoSideLabel, { color: t.secondary }]}>km</Text>
                     </View>
                     <View style={styles.speedoInfoItem}>
-                      <TablerIcon name="clock" size={14} color={t.secondary} />
+                      <PhosphorIcon name="clock" size={14} color={t.secondary} />
                       <Text style={[styles.speedoSideValue, { color: t.ink }]}>{updatedAgo}</Text>
                       <Text style={[styles.speedoSideLabel, { color: t.secondary }]}>Updated</Text>
                     </View>
@@ -630,7 +630,7 @@ export default function LiveMapScreen() {
               <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
                 {odoEdit ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.bg2, borderRadius: 8, padding: 8 }}>
-                    <TablerIcon name="gauge" size={14} color={t.secondary} />
+                    <PhosphorIcon name="gauge" size={14} color={t.secondary} />
                     <TextInput
                       autoFocus keyboardType="numeric" value={odoInput}
                       onChangeText={setOdoInput}
@@ -650,10 +650,10 @@ export default function LiveMapScreen() {
                 ) : (
                   <Pressable onPress={() => { setOdoInput(String(item.vehicle?.odometerKm ?? 0)); setOdoEdit(true); }}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.bg2, borderRadius: 8, padding: 8 }}>
-                    <TablerIcon name="gauge" size={14} color={t.secondary} />
+                    <PhosphorIcon name="gauge" size={14} color={t.secondary} />
                     <Text style={{ flex: 1, fontSize: 12, color: t.secondary }}>Set Odometer</Text>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: '#2563eb' }}>{Number(item.vehicle?.odometerKm ?? 0).toLocaleString(undefined, { maximumFractionDigits: 0 })} km</Text>
-                    <TablerIcon name="pencil" size={13} color={t.secondary} />
+                    <PhosphorIcon name="pencil" size={13} color={t.secondary} />
                   </Pressable>
                 )}
               </View>
@@ -711,7 +711,7 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   clusterMarker: { height: 38, minWidth: 38, paddingHorizontal: 7, borderRadius: 20, backgroundColor: t.red, borderWidth: 2.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   clusterCount: { fontSize: 13, fontWeight: '700', color: '#fff', fontVariant: ['tabular-nums'] },
   // Bottom overlay
-  pillOverlay: { position: 'absolute', left: 0, right: 0, alignItems: 'center', bottom: 10 },
+  pillOverlay: { position: 'absolute', left: 0, right: 0, alignItems: 'center', bottom: 48 },
   pillStrip: { flexDirection: 'row', borderRadius: 50, paddingVertical: 7, paddingHorizontal: 4, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6, overflow: 'hidden' },
   pillItem: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 3, borderRadius: 50, position: 'relative' },
   pillDivider: { position: 'absolute', left: 0, top: '10%', bottom: '10%', width: 1 },

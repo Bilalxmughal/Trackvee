@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { User } from '../users/entities/user.entity.js';
-import { MobileAppTrackingQueryDto, MobileInstallRegistrationDto, MobileScreenUsageBatchDto, MobileUsageConsentDto } from './dto/mobile-app-tracking.dto.js';
+import { MobileAppTrackingQueryDto, MobileInstallRegistrationDto, MobileScreenUsageBatchDto } from './dto/mobile-app-tracking.dto.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -35,14 +35,6 @@ export class MobileAppTrackingService {
       dto.model ?? null, dto.osName ?? null, dto.osVersion ?? null, dto.appVersion ?? null, dto.buildVersion ?? null, dto.consentVersion]);
     if (!result[0]) throw new ConflictException('This app installation is already linked to another organization');
     return result[0];
-  }
-
-  async updateConsent(user: User, dto: MobileUsageConsentDto) {
-    if (!user.organizationId || !user.role.startsWith('client_')) throw new BadRequestException('A client account is required');
-    if (dto.allowed) return { allowed: true, registered: false };
-    await this.db.query(`DELETE FROM mobile_app_installs WHERE installation_id=$1 AND user_id=$2 AND organization_id=$3`,
-      [dto.installationId, user.id, user.organizationId]);
-    return { allowed: false, removed: true };
   }
 
   async recordScreenEvents(user: User, dto: MobileScreenUsageBatchDto) {

@@ -8,7 +8,7 @@
 - Moving/success: `#16a34a`; idle/warning: `#f59e0b`; parked/offline: `#6b7280`/`#9ca3af`.
 - Portal is light-only. Admin supports its established light/dark behavior.
 - Status uses flat colored text or left border, not decorative pills.
-- Icons come from Tabler Icons; product UI never uses emoji.
+- Product UI icons use Phosphor: `@phosphor-icons/react` in Admin/Portal and `phosphor-react-native` in Mobile. Use the Regular weight by default, keep each screen's established icon placement and size, and import Mobile icons directly from individual icon modules to avoid bundling the full catalog. Product UI never uses emoji.
 
 ## Full-screen modals
 

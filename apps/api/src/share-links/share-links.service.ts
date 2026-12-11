@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomBytes } from 'node:crypto';
@@ -38,9 +38,20 @@ export class ShareLinksService {
   }
 
   async create(user: User, dto: { name: string; imei: string; expiresAt?: string | null; schedules?: Array<{ start: string; end: string }> | null; scheduleStart?: string | null; scheduleEnd?: string | null }): Promise<ShareLink> {
-    if (!ADMIN_ROLES.includes(user.role)) {
+    let organizationId: string;
+    if (ADMIN_ROLES.includes(user.role)) {
+      const device = await this.devicesService.findByImei(dto.imei);
+      if (!device?.vehicle) throw new NotFoundException('An assigned vehicle is required to create a share link');
+      if (!device.vehicle.organizationId) throw new BadRequestException('Selected vehicle is not assigned to a client organization');
+      organizationId = device.vehicle.organizationId;
+    } else {
+      if (!user.organizationId) throw new ForbiddenException('Organization access required');
       const accessibleDevices = await this.devicesService.findAll(user);
-      if (!accessibleDevices.some(device => device.imei === dto.imei)) throw new ForbiddenException('Vehicle is outside your access');
+      const selectedDevice = accessibleDevices.find(device => device.imei === dto.imei);
+      if (!selectedDevice || selectedDevice.vehicle?.organizationId !== user.organizationId) {
+        throw new ForbiddenException('Vehicle is outside your access');
+      }
+      organizationId = user.organizationId;
     }
     let token: string;
     let tries = 0;
@@ -50,13 +61,12 @@ export class ShareLinksService {
       if (tries > 20) throw new Error('Failed to generate unique token');
     } while (await this.repo.findOne({ where: { token } }));
 
-    if (!user.organizationId) throw new Error('User has no organization');
     const schedulesJson = dto.schedules?.length ? JSON.stringify(dto.schedules) : null;
     const link = this.repo.create({
       token,
       name: dto.name,
       imei: dto.imei,
-      orgId: user.organizationId,
+      orgId: organizationId,
       createdById: user.id,
       expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : null,
       isActive: true,

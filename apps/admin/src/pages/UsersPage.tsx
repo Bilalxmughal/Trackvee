@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconEyeOff, IconCheck, IconMinus } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, EyeIcon as IconEye, EyeSlashIcon as IconEyeOff, CheckIcon as IconCheck, MinusIcon as IconMinus } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';

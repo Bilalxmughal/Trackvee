@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconCar, IconSearch, IconChevronRight, IconHistory, IconX, IconDotsVertical, IconGauge } from '@tabler/icons-react';
+import { CarIcon as IconCar, MagnifyingGlassIcon as IconSearch, CaretRightIcon as IconChevronRight, ClockCounterClockwiseIcon as IconHistory, XIcon as IconX, DotsThreeVerticalIcon as IconDotsVertical, GaugeIcon as IconGauge } from '@phosphor-icons/react';
 import api from '../api/client';
 import { fmtDate, fmtDateTime } from '../lib/date';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

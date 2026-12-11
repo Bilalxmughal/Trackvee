@@ -1,9 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import {
-  IconActivity, IconX, IconEye, IconTrash,
-  IconAlertTriangle, IconGauge, IconArrowNarrowRight, IconRotateClockwise,
-  IconChevronDown, IconChevronRight, IconMapPin, IconArrowLeft, IconDownload,
-} from '@tabler/icons-react';
+import { PulseIcon as IconActivity, XIcon as IconX, EyeIcon as IconEye, TrashIcon as IconTrash, WarningIcon as IconAlertTriangle, GaugeIcon as IconGauge, ArrowRightIcon as IconArrowNarrowRight, ArrowClockwiseIcon as IconRotateClockwise, CaretDownIcon as IconChevronDown, CaretRightIcon as IconChevronRight, MapPinIcon as IconMapPin, ArrowLeftIcon as IconArrowLeft, DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';

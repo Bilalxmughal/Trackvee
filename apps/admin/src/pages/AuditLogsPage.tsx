@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { IconSearch, IconRefresh } from '@tabler/icons-react';
+import { MagnifyingGlassIcon as IconSearch, ArrowClockwiseIcon as IconRefresh } from '@phosphor-icons/react';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';
 import { endOfDay } from 'date-fns';

@@ -1,4 +1,4 @@
-import { IconDownload } from '@tabler/icons-react';
+import { DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
 import { useTheme } from '../contexts/ThemeContext';
 
 interface ExportButtonProps {

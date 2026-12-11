@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from './TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import api from '../lib/api';
-import { TablerIcon } from './TablerIcon';
+import { PhosphorIcon } from './PhosphorIcon';
 import { useTheme } from '../hooks/useTheme';
 import type { AppTheme } from '../theme';
 import { AlertSoundSettings, MobileAlertSoundId } from './AlertSoundSettings';
@@ -155,7 +156,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
   const vehicleRow = (vehicle: AlertVehicle) => {
     const checked = allVehicles || selectedImeis.includes(vehicle.imei);
     return <Pressable key={vehicle.id} onPress={() => selectIds([vehicle.id])} style={s.vehicleRow} accessibilityRole="checkbox" accessibilityState={{ checked }}>
-      <View style={[s.checkbox, checked && s.checkboxSelected]}>{checked ? <TablerIcon name="check" size={13} color="#fff" /> : null}</View>
+      <View style={[s.checkbox, checked && s.checkboxSelected]}>{checked ? <PhosphorIcon name="check" size={13} color="#fff" /> : null}</View>
       <View style={{ flex: 1 }}><Text style={s.vehiclePlate}>{vehicle.plate}</Text><Text style={s.vehicleName}>{vehicle.name}</Text></View>
     </Pressable>;
   };
@@ -167,7 +168,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
     const checked = count === memberImeis.length;
     return <View key={group.id}>
       <Pressable onPress={() => selectIds(members)} style={s.groupRow} accessibilityRole="checkbox" accessibilityState={{ checked }}>
-        <View style={[s.checkbox, count > 0 && s.checkboxSelected]}>{count > 0 ? <TablerIcon name={checked ? 'check' : 'minus'} size={13} color="#fff" /> : null}</View>
+        <View style={[s.checkbox, count > 0 && s.checkboxSelected]}>{count > 0 ? <PhosphorIcon name={checked ? 'check' : 'minus'} size={13} color="#fff" /> : null}</View>
         <Text style={s.groupName}>{group.name}</Text><Text style={s.count}>{members.length}</Text>
       </Pressable>
       {members.map(id => vehicleRow(vehicles.find(vehicle => vehicle.id === id)!))}
@@ -177,9 +178,9 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
   return <KeyboardAvoidingView style={s.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
     <SafeAreaView style={s.container} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <Pressable onPress={step > 1 ? () => { setError(''); setStep(value => value - 1); } : onClose} accessibilityLabel={step > 1 ? 'Previous step' : 'Close alert form'}><TablerIcon name="back" size={21} color={t.ink}/></Pressable>
+        <Pressable onPress={step > 1 ? () => { setError(''); setStep(value => value - 1); } : onClose} accessibilityLabel={step > 1 ? 'Previous step' : 'Close alert form'}><PhosphorIcon name="back" size={21} color={t.ink}/></Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}><Text style={s.headerTitle}>{initial ? 'Edit Alert Rule' : 'New Alert Rule'}</Text><Text style={s.headerSubtitle}>Step {step} of 3 · {['Vehicles', 'Alert type', 'Settings'][step - 1]}</Text></View>
-        <Pressable onPress={onClose} accessibilityLabel="Close"><TablerIcon name="close" size={20} color={t.secondary}/></Pressable>
+        <Pressable onPress={onClose} accessibilityLabel="Close"><PhosphorIcon name="close" size={20} color={t.secondary}/></Pressable>
       </View>
       <View style={s.progress}>{[1, 2, 3].map(number => <View key={number} style={[s.progressSegment, number <= step && s.progressActive]}/>)}</View>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
@@ -187,8 +188,8 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
           <Text style={s.sectionTitle}>Rule name</Text>
           <TextInput value={name} onChangeText={setName} placeholder="For example, Main Fleet Speed" placeholderTextColor={t.muted} style={s.input} accessibilityLabel="Alert rule name" />
           <View style={s.sectionHeading}><Text style={s.sectionTitle}>Vehicles</Text><Text style={s.count}>{allVehicles ? 'All vehicles' : `${selectedImeis.length} selected`}</Text></View>
-          {allowFleetWide && <Pressable onPress={() => { setAllVehicles(value => !value); setSelectedImeis([]); }} style={s.allRow} accessibilityRole="checkbox" accessibilityState={{ checked: allVehicles }}><View style={[s.checkbox, allVehicles && s.checkboxSelected]}>{allVehicles ? <TablerIcon name="check" size={13} color="#fff"/> : null}</View><View style={{ flex: 1 }}><Text style={s.vehiclePlate}>All current and future vehicles</Text><Text style={s.vehicleName}>This rule will apply across your organization fleet.</Text></View></Pressable>}
-          <View style={s.searchBox}><TablerIcon name="search" size={16} color={t.secondary}/><TextInput value={search} onChangeText={setSearch} placeholder="Search vehicle or plate" placeholderTextColor={t.muted} style={s.searchInput}/><Pressable onPress={() => selectIds(vehicles.map(vehicle => vehicle.id))}><Text style={s.selectAll}>{selectedImeis.length === vehicles.length && vehicles.length > 0 ? 'Deselect all' : 'Select all'}</Text></Pressable></View>
+          {allowFleetWide && <Pressable onPress={() => { setAllVehicles(value => !value); setSelectedImeis([]); }} style={s.allRow} accessibilityRole="checkbox" accessibilityState={{ checked: allVehicles }}><View style={[s.checkbox, allVehicles && s.checkboxSelected]}>{allVehicles ? <PhosphorIcon name="check" size={13} color="#fff"/> : null}</View><View style={{ flex: 1 }}><Text style={s.vehiclePlate}>All current and future vehicles</Text><Text style={s.vehicleName}>This rule will apply across your organization fleet.</Text></View></Pressable>}
+          <View style={s.searchBox}><PhosphorIcon name="search" size={16} color={t.secondary}/><TextInput value={search} onChangeText={setSearch} placeholder="Search vehicle or plate" placeholderTextColor={t.muted} style={s.searchInput}/><Pressable onPress={() => selectIds(vehicles.map(vehicle => vehicle.id))}><Text style={s.selectAll}>{selectedImeis.length === vehicles.length && vehicles.length > 0 ? 'Deselect all' : 'Select all'}</Text></Pressable></View>
           {groups.map(groupRow)}
           {ungrouped.length ? <View><Text style={s.groupHeading}>Other vehicles</Text>{ungrouped.map(vehicleRow)}</View> : null}
           {!vehicles.length ? <Text style={s.empty}>No vehicles are available for your account.</Text> : null}
@@ -198,7 +199,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
           {numberField ? <View style={s.configBlock}><Text style={s.sectionTitle}>{type === 'over_speed' || type === 'speed_zone' ? 'Speed limit (km/h)' : type === 'low_battery' ? 'Battery level (1–5)' : type === 'low_score' ? 'Score threshold (1–100)' : 'Duration (minutes)'}</Text><TextInput keyboardType="numeric" value={String(config[numberField] ?? (type === 'over_speed' ? 80 : type === 'speed_zone' ? 60 : type === 'idle' ? 10 : type === 'low_battery' ? 2 : type === 'low_score' ? 70 : 5))} onChangeText={value => setConfig(current => ({ ...current, [numberField]: Number(value) || 0 }))} style={s.input} accessibilityLabel="Alert threshold"/><Text style={s.hint}>This value controls when the selected alert is triggered.</Text></View> : null}
           <Text style={s.fieldLabel}>Select alert type</Text>
           <View style={s.typeGrid}>{TYPES.map(option => <Pressable key={option.id} onPress={() => { setType(option.id); setConfig(defaultConfigForType(option.id)); }} style={[s.typeCard, type === option.id && s.typeCardSelected]} accessibilityRole="radio" accessibilityState={{ selected: type === option.id }}>
-            <TablerIcon name={option.icon} size={19} color={type === option.id ? t.red : t.secondary}/><Text style={[s.typeLabel, type === option.id && s.typeLabelSelected]}>{option.label}</Text><Text style={s.typeDescription}>{option.description}</Text>
+            <PhosphorIcon name={option.icon} size={19} color={type === option.id ? t.red : t.secondary}/><Text style={[s.typeLabel, type === option.id && s.typeLabelSelected]}>{option.label}</Text><Text style={s.typeDescription}>{option.description}</Text>
           </Pressable>)}</View>
           {zoneNeeded ? <View style={s.configBlock}><Text style={s.sectionTitle}>{type === 'geofence' ? 'Geofence' : 'Speed Zone'}</Text>{(type === 'geofence' ? geofences : speedZones).map(zone => { const field = type === 'geofence' ? 'geofenceId' : 'speedZoneId'; return <Pressable key={zone.id} onPress={() => setConfig(current => ({ ...current, [field]: zone.id }))} style={s.choiceRow}><View style={[s.radio, config[field] === zone.id && s.radioSelected]}>{config[field] === zone.id ? <View style={s.radioDot}/> : null}</View><Text style={s.vehiclePlate}>{zone.name}{'speedLimit' in zone ? ` · ${zone.speedLimit} km/h` : ''}</Text></Pressable>})}{!(type === 'geofence' ? geofences : speedZones).length ? <Text style={s.empty}>{type === 'geofence' ? 'Create a geofence before using this alert type.' : 'Create a speed zone before using this alert type.'}</Text> : null}</View> : null}
           {type === 'maintenance' ? <View style={s.configBlock}><Text style={s.sectionTitle}>Service type</Text><Pressable onPress={() => setServicePickerOpen(value => !value)} style={s.input}><Text style={s.vehiclePlate}>{String(config.serviceType ?? 'Select service type')}  ▾</Text></Pressable>{servicePickerOpen ? SERVICE_TYPES.map(serviceType => <Pressable key={serviceType} onPress={() => { setConfig(current => ({ ...current, serviceType, customServiceType: serviceType === 'Other' ? current.customServiceType ?? '' : '' })); setServicePickerOpen(false); }} style={s.choiceRow}><Text style={[s.vehiclePlate, config.serviceType === serviceType && { color: t.red }]}>{serviceType}</Text></Pressable>) : null}{config.serviceType === 'Other' ? <TextInput value={String(config.customServiceType ?? '')} onChangeText={customServiceType => setConfig(current => ({ ...current, customServiceType }))} placeholder="Enter custom service type" maxLength={80} style={s.input}/> : null}</View> : null}
@@ -220,7 +221,7 @@ export function FleetAlertForm({ initial, vehicles, groups, geofences, speedZone
         {error ? <Text style={s.error}>{error}</Text> : null}
       </ScrollView>
       <View style={s.footer}>
-        {step < 3 ? <Pressable onPress={next} style={s.primary}><Text style={s.primaryText}>Continue</Text><TablerIcon name="forward" size={17} color="#fff"/></Pressable>
+        {step < 3 ? <Pressable onPress={next} style={s.primary}><Text style={s.primaryText}>Continue</Text><PhosphorIcon name="forward" size={17} color="#fff"/></Pressable>
           : <Pressable disabled={saving} onPress={() => void save()} style={[s.primary, saving && s.disabled]}>{saving ? <ActivityIndicator size="small" color="#fff"/> : null}<Text style={s.primaryText}>{saving ? 'Saving…' : initial ? 'Save changes' : 'Create alert rule'}</Text></Pressable>}
       </View>
     </SafeAreaView>

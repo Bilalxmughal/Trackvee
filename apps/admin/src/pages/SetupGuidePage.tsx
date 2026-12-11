@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { IconBuildingStore, IconCar, IconDeviceMobile, IconWifi, IconCheck, IconChevronRight, IconCopy, IconCircleCheck } from '@tabler/icons-react';
+import { StorefrontIcon as IconBuildingStore, CarIcon as IconCar, DeviceMobileIcon as IconDeviceMobile, WifiHighIcon as IconWifi, CheckIcon as IconCheck, CaretRightIcon as IconChevronRight, CopyIcon as IconCopy, CheckCircleIcon as IconCircleCheck } from '@phosphor-icons/react';
 import PageHeader from '../components/PageHeader';
 
 const STEPS = [

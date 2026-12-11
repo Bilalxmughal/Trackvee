@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import * as XLSX from 'xlsx';
-import { IconChartBar, IconDownload, IconFileSpreadsheet, IconPrinter, IconSearch, IconBookmark, IconTrash, IconRefresh } from '@tabler/icons-react';
+import { ChartBarIcon as IconChartBar, DownloadSimpleIcon as IconDownload, FileXlsIcon as IconFileSpreadsheet, PrinterIcon as IconPrinter, MagnifyingGlassIcon as IconSearch, BookmarkSimpleIcon as IconBookmark, TrashIcon as IconTrash, ArrowClockwiseIcon as IconRefresh } from '@phosphor-icons/react';
 import api from '../api/client';
 import { fmtDateTime } from '../lib/date';
 import VehicleMultiSelect, { type VehicleOption, type VehicleGroup } from './VehicleMultiSelect';

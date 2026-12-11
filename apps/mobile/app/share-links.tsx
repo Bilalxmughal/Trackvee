@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
+import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
 import type { AppTheme } from '../src/theme';
 import { formatDate as formatDateLabel } from '../src/lib/date';
 
@@ -54,6 +56,8 @@ const createForm = (imei = ''): Form => ({ name: '', imei, expiresAt: '', isActi
 export default function ShareLinksScreen() {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
+  const { canDo, loading: permissionsLoading } = usePortalPermissions();
+  const canView = canDo('share-links');
   const { imei: paramImei } = useLocalSearchParams<{ imei?: string }>();
 
   const [links, setLinks] = useState<ShareLink[]>([]);
@@ -77,7 +81,13 @@ export default function ShareLinksScreen() {
       api.get<VehicleGroup[]>('/vehicle-groups'),
     ]);
     if (linksResult.status === 'fulfilled') setLinks(linksResult.value.data);
-    else Alert.alert('Share Links unavailable', 'Could not load share links. Please try again.');
+    else {
+      const responseMessage = (linksResult.reason as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      const detail = Array.isArray(responseMessage) ? responseMessage.join('\n')
+        : typeof responseMessage === 'string' ? responseMessage
+          : 'Could not load share links. Please try again.';
+      Alert.alert('Share Links unavailable', detail);
+    }
     if (groupsResult.status === 'fulfilled') setVehicleGroups(groupsResult.value.data);
     if (devicesResult.status === 'fulfilled') {
       const loaded = devicesResult.value.data.map(d => ({
@@ -97,7 +107,9 @@ export default function ShareLinksScreen() {
     setRefreshing(false);
   }, [paramImei]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!permissionsLoading && canView) void load();
+  }, [load, permissionsLoading, canView]);
 
   const update = <K extends keyof Form>(key: K, value: Form[K]) =>
     setForm(current => current ? { ...current, [key]: value } : current);
@@ -167,10 +179,35 @@ export default function ShareLinksScreen() {
     ].filter(section => section.devices.length > 0);
   }, [devices, vehicleGroups, deviceSearch]);
 
+  if (permissionsLoading) return (
+    <SafeAreaView style={s.screen} edges={['top']}>
+      <View style={s.header}>
+        <Pressable onPress={() => router.back()} style={[s.back, { backgroundColor: t.bg2 }]} accessibilityLabel="Back"><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
+        <Text style={s.title}>Share Links</Text>
+      </View>
+      <ActivityIndicator style={{ marginTop: 32 }} color={t.red} />
+    </SafeAreaView>
+  );
+
+  if (!canView) return (
+    <SafeAreaView style={s.screen} edges={['top']}>
+      <View style={s.header}>
+        <Pressable onPress={() => router.back()} style={[s.back, { backgroundColor: t.bg2 }]} accessibilityLabel="Back"><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
+        <Text style={s.title}>Share Links</Text>
+      </View>
+      <View style={s.emptyWrap}>
+        <View style={s.emptyBox}>
+          <Text style={s.emptyTitle}>Access unavailable</Text>
+          <Text style={s.emptyText}>Your role does not have permission to view Live Sharing.</Text>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+
   if (loading) return (
     <SafeAreaView style={s.screen} edges={['top']}>
       <View style={s.header}>
-        <Pressable onPress={() => router.back()} style={[s.back, { backgroundColor: t.bg2 }]}><TablerIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
+        <Pressable onPress={() => router.back()} style={[s.back, { backgroundColor: t.bg2 }]}><PhosphorIcon name="arrow-left" size={19} color={t.ink} /></Pressable>
         <Text style={s.title}>Share Links</Text>
       </View>
       <ActivityIndicator style={{ marginTop: 32 }} color={t.red} />
@@ -185,7 +222,7 @@ export default function ShareLinksScreen() {
           style={[s.back, { backgroundColor: t.bg2 }]}
           accessibilityLabel="Back"
         >
-          <TablerIcon name="arrow-left" size={19} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={19} color={t.ink} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={s.title}>{form ? (editing ? 'Edit Link' : 'New Share Link') : 'Share Links'}</Text>
@@ -193,7 +230,7 @@ export default function ShareLinksScreen() {
         </View>
         {!form && (
           <Pressable onPress={() => { setEditing(null); setDeviceSearch(''); setForm(createForm()); }} style={[s.add, { backgroundColor: t.red }]} accessibilityLabel="New share link">
-            <TablerIcon name="plus" size={19} color="#fff" />
+            <PhosphorIcon name="plus" size={19} color="#fff" />
           </Pressable>
         )}
       </View>
@@ -266,7 +303,7 @@ export default function ShareLinksScreen() {
                   onPress={() => setForm(c => c ? { ...c, schedules: [...c.schedules, { start: '', end: '' }] } : c)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: `${t.red}14` }}
                 >
-                  <TablerIcon name="plus" size={13} color={t.red} />
+                  <PhosphorIcon name="plus" size={13} color={t.red} />
                   <Text style={{ color: t.red, fontSize: 12, fontWeight: '600' }}>Add slot</Text>
                 </Pressable>
               </View>
@@ -293,7 +330,7 @@ export default function ShareLinksScreen() {
                     maxLength={5}
                   />
                   <Pressable onPress={() => setForm(c => c ? { ...c, schedules: c.schedules.filter((_, i) => i !== idx) } : c)} style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: `${t.red}14`, alignItems: 'center', justifyContent: 'center' }}>
-                    <TablerIcon name="trash" size={14} color={t.red} />
+                    <PhosphorIcon name="trash" size={14} color={t.red} />
                   </Pressable>
                 </View>
               ))}
@@ -322,14 +359,15 @@ export default function ShareLinksScreen() {
           </ScrollView>
         </KeyboardAvoidingView>
       ) : (
+        <View style={{ flex: 1 }}>
         <FlatList
           data={links}
           keyExtractor={l => l.id}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={t.red} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
           contentContainerStyle={links.length ? { paddingTop: 4, paddingBottom: 24 } : s.emptyWrap}
           ListEmptyComponent={
             <View style={s.emptyBox}>
-              <TablerIcon name="share" size={26} color={t.muted} />
+              <PhosphorIcon name="share" size={26} color={t.muted} />
               <Text style={s.emptyTitle}>No share links yet</Text>
               <Text style={s.emptyText}>Create a link to share a vehicle's live location with anyone — no login required.</Text>
             </View>
@@ -355,18 +393,20 @@ export default function ShareLinksScreen() {
                   <Text style={s.rowViews}>{item.viewCount} {item.viewCount === 1 ? 'open' : 'opens'}</Text>
                 </View>
                 <Pressable onPress={() => void shareLink(item)} style={s.action} accessibilityLabel="Share link">
-                  <TablerIcon name={sharedId === item.id ? 'check' : 'share'} size={17} color={sharedId === item.id ? t.moving : t.secondary} />
+                  <PhosphorIcon name={sharedId === item.id ? 'check' : 'share'} size={17} color={sharedId === item.id ? t.moving : t.secondary} />
                 </Pressable>
                 <Pressable onPress={() => openEdit(item)} style={s.action} accessibilityLabel="Edit link">
-                  <TablerIcon name="edit" size={17} color={t.secondary} />
+                  <PhosphorIcon name="edit" size={17} color={t.secondary} />
                 </Pressable>
                 <Pressable onPress={() => remove(item)} style={s.action} accessibilityLabel="Delete link">
-                  <TablerIcon name="trash" size={17} color={t.secondary} />
+                  <PhosphorIcon name="trash" size={17} color={t.secondary} />
                 </Pressable>
               </View>
             );
           }}
         />
+        <TrackveeRefreshOverlay visible={refreshing} />
+        </View>
       )}
 
       <DatePickerModal

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { IconPlus, IconPencil, IconTrash, IconSearch, IconUsers, IconEye, IconEyeOff } from '@tabler/icons-react';
+import { PlusIcon as IconPlus, PencilSimpleIcon as IconPencil, TrashIcon as IconTrash, MagnifyingGlassIcon as IconSearch, UsersIcon as IconUsers, EyeIcon as IconEye, EyeSlashIcon as IconEyeOff } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

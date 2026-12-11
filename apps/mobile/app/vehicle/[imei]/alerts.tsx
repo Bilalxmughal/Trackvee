@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { VehicleAlertsPanel } from '../../../src/components/VehicleAlertsPanel';
 import { usePortalPermissions } from '../../../src/auth/PortalPermissionsProvider';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../../../src/components/TrackveeLoader';
 import { useTheme } from '../../../src/hooks/useTheme';
 
 export default function VehicleAlertsRoute() {

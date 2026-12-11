@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { useFleet, displayVehicleName, getFleetStatus, type FleetItem } from '../../src/hooks/useFleet';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
+import { TrackveeIndicator as ActivityIndicator } from '../../src/components/TrackveeLoader';
 import { EngineCutDialog } from '../../src/components/EngineCutDialog';
 import { useTheme } from '../../src/hooks/useTheme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
@@ -51,6 +52,8 @@ export default function VehiclesScreen() {
   const [groupError, setGroupError] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const showRefreshAnimation = pullRefreshing || (loading && items.length === 0);
   const [menuImei, setMenuImei] = useState<string | null>(null);
   const [cutItem, setCutItem] = useState<FleetItem | null>(null);
   const [immobilizerOverride, setImmobilizerOverride] = useState<Record<string, boolean>>({});
@@ -58,7 +61,11 @@ export default function VehiclesScreen() {
   const [odoInput, setOdoInput] = useState('');
   const [odoSaving, setOdoSaving] = useState(false);
 
-  const loadGroups = () => { api.get<VehicleGroup[]>('/vehicle-groups').then(r => { setGroups(r.data); }).catch(() => { setGroups([]); }); };
+  const loadGroups = () => api.get<VehicleGroup[]>('/vehicle-groups').then(r => { setGroups(r.data); }).catch(() => { setGroups([]); });
+  const refreshVehicles = () => {
+    setPullRefreshing(true);
+    void Promise.all([reload(), loadGroups()]).finally(() => setPullRefreshing(false));
+  };
   useEffect(() => { let active = true; api.get<VehicleGroup[]>('/vehicle-groups').then(r => { if (active) setGroups(r.data); }).catch(() => { if (active) setGroups([]); }); return () => { active = false; }; }, []);
 
   const s = useMemo(() => makeStyles(t), [t]);
@@ -259,22 +266,22 @@ export default function VehiclesScreen() {
 
           {/* Stats row — flat, no backgrounds */}
           <View style={[s.statsRow, { borderTopColor: t.border2 }]}>
-            <TablerIcon name="power" size={12} color={ignition === true ? '#16a34a' : t.muted} />
+            <PhosphorIcon name="power" size={12} color={ignition === true ? '#16a34a' : t.muted} />
             <Text style={[s.statText, { color: ignition === true ? '#16a34a' : t.muted }]}>{ignition === true ? 'ON' : 'OFF'}</Text>
             <View style={[s.statDiv, { backgroundColor: t.border }]} />
-            <TablerIcon name="map-pin" size={12} color={t.secondary} />
+            <PhosphorIcon name="map-pin" size={12} color={t.secondary} />
             <Text style={[s.statText, { color: t.secondary }]}>{gpsValid ? `${sats} sat` : '— sat'}</Text>
             <View style={[s.statDiv, { backgroundColor: t.border }]} />
-            <TablerIcon name="battery" size={12} color={t.secondary} />
+            <PhosphorIcon name="battery" size={12} color={t.secondary} />
             <Text style={[s.statText, { color: t.secondary }]}>{voltage != null ? `${voltage.toFixed(1)}V` : '—'}</Text>
             <View style={[s.statDiv, { backgroundColor: t.border }]} />
-            <TablerIcon name="signal" size={12} color={t.secondary} />
+            <PhosphorIcon name="signal" size={12} color={t.secondary} />
             <Text style={[s.statText, { color: t.secondary }]}>{signal != null ? `${signal}%` : '—'}</Text>
           </View>
 
         </Pressable>
         <Pressable onPress={() => setMenuImei(item.device.imei)} style={s.cardMenu} accessibilityLabel={`Actions for ${plate}`}>
-          <TablerIcon name="more-vertical" size={18} color={t.secondary} />
+          <PhosphorIcon name="more-vertical" size={18} color={t.secondary} />
         </Pressable>
       </View>
     );
@@ -295,7 +302,7 @@ export default function VehiclesScreen() {
         </Pressable>
         <Text style={[s.groupVehicleSpeed, { color: t.secondary }]}>{status === 'offline' ? 'Offline' : `${Math.round(point?.speedKmh ?? 0)} km/h`}</Text>
         <Pressable onPress={() => setMenuImei(item.device.imei)} style={s.cardMenu} accessibilityLabel={`Actions for ${plate}`}>
-          <TablerIcon name="more-vertical" size={17} color={t.red} />
+          <PhosphorIcon name="more-vertical" size={17} color={t.red} />
         </Pressable>
       </View>
     );
@@ -306,7 +313,7 @@ export default function VehiclesScreen() {
       <Text style={[s.title, { color: t.ink }]}>Vehicles</Text>
       <View style={s.headerRight}>
         {canDo('vehicles', 'add') && <Pressable onPress={openNewGroup} style={s.addGroup} accessibilityRole="button" accessibilityLabel="Create vehicle group">
-          <TablerIcon name="plus" size={17} color={t.red} />
+          <PhosphorIcon name="plus" size={17} color={t.red} />
           <Text style={[s.addGroupText, { color: t.red }]}>Group</Text>
         </Pressable>}
       </View>
@@ -314,12 +321,12 @@ export default function VehiclesScreen() {
 
     <View style={[s.tabs, { backgroundColor: t.bg, borderBottomColor: t.border }]}>
       <Pressable onPress={() => setViewTab('list')} style={[s.tab, viewTab === 'list' && s.tabActive]}>
-        <TablerIcon name="list" size={14} color={viewTab === 'list' ? t.red : t.secondary} />
+        <PhosphorIcon name="list" size={14} color={viewTab === 'list' ? t.red : t.secondary} />
         <Text style={[s.tabText, { color: viewTab === 'list' ? t.red : t.secondary }, viewTab === 'list' && s.tabTextActive]}>All vehicles</Text>
         {items.length > 0 && <View style={[s.tabBadge, { backgroundColor: viewTab === 'list' ? `${t.red}18` : t.chipBg }]}><Text style={[s.tabBadgeText, { color: viewTab === 'list' ? t.red : t.secondary }]}>{items.length}</Text></View>}
       </Pressable>
       <Pressable onPress={() => setViewTab('groups')} style={[s.tab, viewTab === 'groups' && s.tabActive]}>
-        <TablerIcon name="layout-grid" size={14} color={viewTab === 'groups' ? t.red : t.secondary} />
+        <PhosphorIcon name="layout-grid" size={14} color={viewTab === 'groups' ? t.red : t.secondary} />
         <Text style={[s.tabText, { color: viewTab === 'groups' ? t.red : t.secondary }, viewTab === 'groups' && s.tabTextActive]}>Groups</Text>
         {groups.length > 0 && <View style={[s.tabBadge, { backgroundColor: viewTab === 'groups' ? `${t.red}18` : t.chipBg }]}><Text style={[s.tabBadgeText, { color: viewTab === 'groups' ? t.red : t.secondary }]}>{groups.length}</Text></View>}
       </Pressable>
@@ -327,7 +334,7 @@ export default function VehiclesScreen() {
 
     {viewTab === 'list' && <>
       <View style={[s.search, { backgroundColor: t.inputBg }]}>
-        <TablerIcon name="search" size={16} color={t.secondary} />
+        <PhosphorIcon name="search" size={16} color={t.secondary} />
         <TextInput value={query} onChangeText={setQuery} placeholder="Search plate, make or model" placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]} accessibilityLabel="Search vehicles" />
       </View>
       <View style={[s.filters, { backgroundColor: t.bg, borderBottomColor: t.border }]}>
@@ -339,12 +346,13 @@ export default function VehiclesScreen() {
         ))}
       </View>
       {error ? <Pressable onPress={reload} style={s.error}><Text style={[s.errorText, { color: t.red }]}>{error}  Retry</Text></Pressable> : null}
-      <FlatList
-        data={sections}
-        keyExtractor={row => row.key}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { reload(); loadGroups(); }} tintColor={t.red} />}
-        contentContainerStyle={[s.listContent, !sections.length && s.empty]}
-        renderItem={({ item: row }) => {
+      <View style={{ flex: 1 }}>
+        <FlatList
+          data={sections}
+          keyExtractor={row => row.key}
+          refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={refreshVehicles} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
+          contentContainerStyle={[s.listContent, !sections.length && s.empty]}
+          renderItem={({ item: row }) => {
           if (row.kind === 'group') {
             const collapsed = !!collapsedListGroups[row.key];
             return (
@@ -354,26 +362,29 @@ export default function VehiclesScreen() {
                   <View style={[s.groupCountBadge, { backgroundColor: t.chipBg }]}><Text style={[s.groupCountText, { color: t.secondary }]}>{row.count}</Text></View>
                 </View>
                 <View style={{ transform: [{ rotate: collapsed ? '-90deg' : '0deg' }] }}>
-                  <TablerIcon name="down" size={13} color={t.muted} />
+                  <PhosphorIcon name="down" size={13} color={t.muted} />
                 </View>
               </Pressable>
             );
           }
           return renderVehicleCard(row.item);
-        }}
-        ListEmptyComponent={<View><Text style={[s.emptyTitle, { color: t.ink }]}>{loading ? 'Loading vehicles…' : 'No vehicles found'}</Text><Text style={[s.emptySubtitle, { color: t.secondary }]}>{loading ? '' : 'Try another search or status filter.'}</Text></View>}
-      />
+          }}
+          ListEmptyComponent={<View><Text style={[s.emptyTitle, { color: t.ink }]}>{loading ? 'Loading vehicles…' : 'No vehicles found'}</Text><Text style={[s.emptySubtitle, { color: t.secondary }]}>{loading ? '' : 'Try another search or status filter.'}</Text></View>}
+        />
+        {showRefreshAnimation && <View pointerEvents="none" style={s.refreshOverlay}><ActivityIndicator size="large" /></View>}
+      </View>
     </>}
 
     {viewTab === 'groups' && (
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.listContent} refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { reload(); loadGroups(); }} tintColor={t.red} />}>
+      <View style={{ flex: 1 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.listContent} refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={refreshVehicles} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}>
         <View style={[s.search, { backgroundColor: t.inputBg, marginBottom: 6 }]}>
-          <TablerIcon name="search" size={16} color={t.secondary} />
+          <PhosphorIcon name="search" size={16} color={t.secondary} />
           <TextInput value={groupSearch} onChangeText={setGroupSearch} placeholder="Search groups..." placeholderTextColor={t.muted} style={[s.searchInput, { color: t.ink }]} />
         </View>
         {groupsTabData.length === 0 ? (
           <View style={s.emptyGroups}>
-            <TablerIcon name="folder-open" size={40} color={t.muted} />
+            <PhosphorIcon name="folder-open" size={40} color={t.muted} />
             <Text style={[s.emptyTitle, { color: t.ink }]}>{groupSearch ? 'No groups match' : 'No groups yet'}</Text>
             <Text style={[s.emptySubtitle, { color: t.secondary }]}>{groupSearch ? 'Try a different search.' : 'Tap + Group to create your first vehicle group.'}</Text>
           </View>
@@ -383,16 +394,16 @@ export default function VehiclesScreen() {
             <View key={group.id} style={[s.groupCard, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
               <Pressable onPress={() => setExpandedGroupIds(prev => ({ ...prev, [group.id]: !expanded }))} style={s.groupCardHeader}>
                 <View style={s.groupCardHeaderLeft}>
-                  <View style={[s.groupIconWrap, { backgroundColor: t.bg2 }]}><TablerIcon name="folder" size={18} color={t.red} /></View>
+                  <View style={[s.groupIconWrap, { backgroundColor: t.bg2 }]}><PhosphorIcon name="folder" size={18} color={t.red} /></View>
                   <View>
                     <Text style={[s.groupCardName, { color: t.ink }]}>{group.name}</Text>
                     <Text style={[s.groupCardCount, { color: t.secondary }]}>{members.length} vehicle{members.length !== 1 ? 's' : ''}</Text>
                   </View>
                 </View>
                 <View style={s.groupCardRight}>
-                  {canDo('vehicles', 'edit') && <Pressable onPress={() => openEditGroup(group)} style={s.groupCardActionBtn} accessibilityLabel="Edit group"><TablerIcon name="edit" size={16} color={t.red} /></Pressable>}
-                  {canDo('vehicles', 'delete') && <Pressable onPress={() => deleteGroup(group)} style={s.groupCardActionBtn} accessibilityLabel="Delete group"><TablerIcon name="trash" size={16} color={t.secondary} /></Pressable>}
-                  <View style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}><TablerIcon name="down" size={16} color={t.secondary} /></View>
+                  {canDo('vehicles', 'edit') && <Pressable onPress={() => openEditGroup(group)} style={s.groupCardActionBtn} accessibilityLabel="Edit group"><PhosphorIcon name="edit" size={16} color={t.red} /></Pressable>}
+                  {canDo('vehicles', 'delete') && <Pressable onPress={() => deleteGroup(group)} style={s.groupCardActionBtn} accessibilityLabel="Delete group"><PhosphorIcon name="trash" size={16} color={t.secondary} /></Pressable>}
+                  <View style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}><PhosphorIcon name="down" size={16} color={t.secondary} /></View>
                 </View>
               </Pressable>
               <View style={s.groupStatusRow}>
@@ -406,6 +417,8 @@ export default function VehiclesScreen() {
           );
         })}
       </ScrollView>
+      {showRefreshAnimation && <View pointerEvents="none" style={[s.refreshOverlay, { top: 56 }]}><ActivityIndicator size="large" /></View>}
+      </View>
     )}
 
     <Modal visible={!!menuItem} transparent animationType="fade" onRequestClose={() => setMenuImei(null)}>
@@ -430,11 +443,11 @@ export default function VehiclesScreen() {
 
     <Modal visible={groupModalOpen} transparent animationType="slide" onRequestClose={() => setGroupModalOpen(false)}>
       <View style={s.groupShade}><View style={[s.groupModalCard, { backgroundColor: t.surface }]}>
-        <View style={s.groupModalHeader}><Text style={[s.groupModalTitle, { color: t.ink }]}>{editingGroup ? 'Edit Group' : 'Create Group'}</Text><Pressable onPress={() => setGroupModalOpen(false)} accessibilityLabel="Close group editor"><TablerIcon name="close" size={19} color={t.secondary} /></Pressable></View>
+        <View style={s.groupModalHeader}><Text style={[s.groupModalTitle, { color: t.ink }]}>{editingGroup ? 'Edit Group' : 'Create Group'}</Text><Pressable onPress={() => setGroupModalOpen(false)} accessibilityLabel="Close group editor"><PhosphorIcon name="close" size={19} color={t.secondary} /></Pressable></View>
         <TextInput value={groupName} onChangeText={setGroupName} placeholder="Group name" placeholderTextColor={t.muted} style={[s.groupNameInput, { borderColor: t.border, color: t.ink, backgroundColor: t.inputBg }]} maxLength={80} />
         <View style={s.selectionTools}><Text style={[s.selectionCount, { color: t.secondary }]}>{groupVehicleIds.length}/{items.length} selected</Text><View style={{ flex: 1 }} /><Pressable onPress={() => setGroupVehicleIds(items.flatMap(item => item.vehicle ? [item.vehicle.id] : []))}><Text style={[s.toolText, { color: t.red }]}>Select all</Text></Pressable><Pressable onPress={() => setGroupVehicleIds([])}><Text style={[s.toolText, { color: t.red }]}>Deselect all</Text></Pressable></View>
         <View style={[s.groupSearchRow, { backgroundColor: t.inputBg }]}>
-          <TablerIcon name="search" size={15} color={t.secondary} />
+          <PhosphorIcon name="search" size={15} color={t.secondary} />
           <TextInput value={groupVehicleSearch} onChangeText={setGroupVehicleSearch} placeholder="Search vehicles" placeholderTextColor={t.muted} style={[s.groupSearchInput, { color: t.ink }]} />
         </View>
         <ScrollView style={[s.groupVehicleList, { borderColor: t.border }]} keyboardShouldPersistTaps="handled">
@@ -454,7 +467,7 @@ export default function VehiclesScreen() {
               return <View key={section.key}>
                 <View style={[s.vehicleGroupHeading, { backgroundColor: t.bg2, borderBottomColor: t.border }]}>
                   <Pressable onPress={() => toggleMany(ids)} style={s.groupCheckboxButton} accessibilityRole="checkbox" accessibilityState={{ checked: allChecked }}><View style={[s.checkBox, { borderColor: t.muted }, allChecked && { borderColor: t.red, backgroundColor: t.red }]}>{allChecked && <Text style={s.checkMark}>✓</Text>}</View></Pressable>
-                  <Pressable onPress={() => setCollapsedVehicleGroups(current => ({ ...current, [section.key]: !current[section.key] }))} style={s.vehicleGroupToggle}><Text style={[s.vehicleGroupTitle, { color: t.secondary }]}>{section.name}</Text><Text style={[s.vehicleGroupCount, { color: t.secondary }]}>{section.members.length}</Text><View style={{ transform: [{ rotate: collapsed ? '-90deg' : '0deg' }] }}><TablerIcon name="down" size={15} color={t.secondary} /></View></Pressable>
+                  <Pressable onPress={() => setCollapsedVehicleGroups(current => ({ ...current, [section.key]: !current[section.key] }))} style={s.vehicleGroupToggle}><Text style={[s.vehicleGroupTitle, { color: t.secondary }]}>{section.name}</Text><Text style={[s.vehicleGroupCount, { color: t.secondary }]}>{section.members.length}</Text><View style={{ transform: [{ rotate: collapsed ? '-90deg' : '0deg' }] }}><PhosphorIcon name="down" size={15} color={t.secondary} /></View></Pressable>
                 </View>
                 {!collapsed && section.members.map(item => {
                   const vehicleId = item.vehicle!.id;
@@ -512,7 +525,7 @@ export default function VehiclesScreen() {
 }
 
 function MenuAction({ icon, label, onPress, destructive = false, t }: { icon: string; label: string; onPress: () => void; destructive?: boolean; t: ReturnType<typeof useTheme> }) {
-  return <Pressable style={s0.menuAction} onPress={onPress}><TablerIcon name={icon} size={17} color={destructive ? t.red : t.secondary} /><Text style={[s0.menuText, { color: destructive ? t.red : t.ink }]}>{label}</Text></Pressable>;
+  return <Pressable style={s0.menuAction} onPress={onPress}><PhosphorIcon name={icon} size={17} color={destructive ? t.red : t.secondary} /><Text style={[s0.menuText, { color: destructive ? t.red : t.ink }]}>{label}</Text></Pressable>;
 }
 
 // Static structural styles (no colors — colors applied inline via theme)
@@ -544,6 +557,7 @@ function makeStyles(t: ReturnType<typeof useTheme>) {
     searchInput: { flex: 1, fontSize: 13, padding: 0 },
 
     filters: { flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+    refreshOverlay: { position: 'absolute', top: 14, left: 0, right: 0, alignItems: 'center', zIndex: 10 },
     filter: { flex: 1, paddingVertical: 10, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 3 },
     filterSelected: { borderBottomWidth: 2, borderBottomColor: t.red },
     filterCount: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { IconActivity, IconDeviceMobile, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+import { PulseIcon as IconActivity, DeviceMobileIcon as IconDeviceMobile, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, XIcon as IconX } from '@phosphor-icons/react';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import TableCard from '../components/TableCard';
@@ -154,7 +154,7 @@ export default function AppTrackingPage() {
 
   return (
     <div style={{ height: '100%', overflow: 'auto' }}>
-      <PageHeader title="App Tracking" subtitle="Mobile installations and consented foreground usage" action={
+      <PageHeader title="App Tracking" subtitle="Mobile installations and foreground app usage" action={
         <button onClick={() => void load(true)} disabled={refreshing} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--border)', borderRadius: 5, padding: '7px 10px', background: 'var(--bg)', color: 'var(--text)', cursor: refreshing ? 'wait' : 'pointer', fontSize: 12 }}>
           <IconRefresh size={14} /> {refreshing ? 'Refreshing…' : 'Refresh'}
         </button>
@@ -168,7 +168,7 @@ export default function AppTrackingPage() {
             <IconSearch size={14} style={{ position: 'absolute', left: 9, top: 9, color: '#9ca3af' }} />
             <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search user, client or model" style={{ ...inputStyle, width: 250, paddingLeft: 30 }} />
           </div>
-          <span style={{ ...muted, marginLeft: 'auto' }}>Page time is collected only with the user's consent and while the app is foregrounded.</span>
+          <span style={{ ...muted, marginLeft: 'auto' }}>Page names and foreground time are collected while signed-in client users use the app.</span>
         </div>
 
         {error && <div role="alert" style={{ padding: 11, marginBottom: 12, borderLeft: '3px solid #dc2626', background: 'rgba(220,38,38,.06)', color: '#b91c1c', fontSize: 12 }}>{error}</div>}
@@ -192,7 +192,7 @@ export default function AppTrackingPage() {
               <thead><tr>{['App page', 'Visits', 'Users', 'Installs', 'Total foreground time', 'Average visit'].map(label => <th key={label} style={thStyle}>{label}</th>)}</tr></thead>
               <tbody>
                 {loading ? <tr><td colSpan={6} style={{ ...tableCell, textAlign: 'center', padding: 22 }}>Loading app usage…</td></tr>
-                  : screens.length === 0 ? <tr><td colSpan={6} style={{ ...tableCell, textAlign: 'center', padding: 22, color: 'var(--muted)' }}>No consented app usage in this date range.</td></tr>
+                  : screens.length === 0 ? <tr><td colSpan={6} style={{ ...tableCell, textAlign: 'center', padding: 22, color: 'var(--muted)' }}>No app usage in this date range.</td></tr>
                     : screens.map(row => <tr key={row.screenKey} className="table-row-hover">
                       <td style={{ ...tableCell, fontWeight: 600, color: 'var(--text)' }}>{SCREEN_LABELS[row.screenKey] ?? 'Other App Page'}</td>
                       <td style={tableCell}>{Number(row.visits).toLocaleString()}</td>
@@ -213,7 +213,7 @@ export default function AppTrackingPage() {
               <thead><tr>{['Account / Client', 'Client contact', 'Phone model', 'OS version', 'App version', 'Push', 'Last active'].map(label => <th key={label} style={thStyle}>{label}</th>)}</tr></thead>
               <tbody>
                 {loading ? <tr><td colSpan={7} style={{ ...tableCell, textAlign: 'center', padding: 22 }}>Loading installations…</td></tr>
-                  : installs.data.length === 0 ? <tr><td colSpan={7} style={{ ...tableCell, textAlign: 'center', padding: 28, color: 'var(--muted)' }}>No app installations found. Install details appear after a user allows app usage analytics and opens Trackvee.</td></tr>
+                  : installs.data.length === 0 ? <tr><td colSpan={7} style={{ ...tableCell, textAlign: 'center', padding: 28, color: 'var(--muted)' }}>No app installations found. Install details appear after a signed-in client user opens Trackvee.</td></tr>
                     : installs.data.map(row => <tr key={row.id} className="table-row-hover" onClick={() => void openInstall(row)} style={{ cursor: 'pointer' }}>
                       <td style={tableCell}><div style={{ color: 'var(--text)', fontWeight: 600 }}>{row.userName || row.email}</div><div style={{ ...muted, marginTop: 3 }}>{row.email} · {row.organizationName}</div></td>
                       <td style={tableCell}>{row.clientContact || 'Not provided'}</td>

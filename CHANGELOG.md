@@ -5,6 +5,13 @@
 ## 2026-12-11
 
 ### Fixed
+- [API] Fix Share Link creation for internal Admin users by deriving the new link's organization from its selected vehicle; preserve authenticated client and vehicle scoping for Portal/Mobile users.
+- [Mobile] Gate Share Links with its own `share-links.view` grant and show the API's safe load error instead of an opaque generic alert.
+- [Mobile] Replace native pull-to-refresh spinners across mobile lists with the Trackvee animated location mark while preserving native pull gestures.
+- [Mobile] Replace app-owned loading spinners with the animated Trackvee location-mark indicator; keep the existing logo on full-screen tab startup and preserve native pull-to-refresh behavior.
+- [Mobile] Raise the live-map status pills so they clear the raised Dashboard tab button.
+- [Mobile] Flatten the three History summary metrics into one compact row without separate card surfaces.
+- [Mobile] Raise the live-map vehicle status card, keep History's collapsed sheet visible without a dismiss arrow, and stop opening the keyboard automatically with the vehicle selector.
 - [Admin] Standardize summary metric cards across Vehicles, Devices, Device Health, Command Center, and Mobile Push Notifications.
 - [Admin/API] Fix the Hetzner performance chart to use the full card width and add persisted 24-hour/7-day host, API, gateway, PostgreSQL, and active-tracker trends; configurable threshold alerts and backup-file freshness checks use migration 064.
 - [Admin/API] Add an internal Server Health & Operations page with Hetzner host/PM2 status, recent API workflow runs and an audited, allowlisted button to deploy API and run pending migrations; automatic push deployments remain enabled.
@@ -27,7 +34,13 @@
 - [Verification] EAS `preview-production` has no FCM V1 service-account key assigned; Android handset push and sound still require credential setup and physical-device QA. No Android build was created.
 
 ### Added
-- [Admin/API/Mobile] Add consent-gated mobile installation inventory and foreground screen-time analytics, internal App Tracking dashboard, per-install push registration linking, user-accessible opt-out, and sponsor-ready event types. Migration 062 and a new native app binary are required; not deployed or built.
+- [Mobile] Add a raised center Dashboard tab, fleet-wide More links for History and Replay using the shared grouped vehicle selector, and a map-overlay History sheet that expands to the map edge.
+
+### Updated
+- [Mobile] Place fleet History and Replay in two side-by-side cards at the top of Fleet Tools. Make foreground app usage tracking always on for signed-in client users, hide its labels/controls in the app, remove the API opt-out, and disclose collection in the public Privacy Policy. Follow system appearance using Expo's automatic interface style; a new native app build is required for this setting.
+- [Admin/Portal/Mobile] Replace Tabler UI glyphs with Phosphor Regular icons while preserving existing icon placements and stored POI marker IDs.
+- [Admin/API/Portal/Mobile] Add per-action inherit/allow/deny overrides for the single B2C Individual login across the complete client portal permission catalog; retain B2C role defaults and enforce the individual override in API and app permission resolution. Migration 065 preserves existing B2C access.
+- [Admin/API/Mobile] Add mobile installation inventory and foreground screen-time analytics, internal App Tracking dashboard, per-install push registration linking, and sponsor-ready event types. Migration 062 and a new native app binary are required; deployment/build status is tracked in `CURRENT_STATE.md`.
 
 ## 2026-12-10
 

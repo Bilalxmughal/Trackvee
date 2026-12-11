@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import { IconBellRinging, IconPlayerPause, IconPlayerPlay, IconPlus, IconUpload } from '@tabler/icons-react';
+import { BellRingingIcon as IconBellRinging, PauseIcon as IconPlayerPause, PlayIcon as IconPlayerPlay, PlusIcon as IconPlus, UploadSimpleIcon as IconUpload } from '@phosphor-icons/react';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
 import { useTheme } from '../contexts/ThemeContext';

@@ -1,15 +1,14 @@
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useThemeContext, type ThemeMode } from '../../src/contexts/ThemeContext';
-import { getMobileUsageConsent, setMobileUsageConsent } from '../../src/lib/mobileAppTracking';
 
 export default function MoreScreen() {
   const t = useTheme();
@@ -21,29 +20,7 @@ export default function MoreScreen() {
   const roleLabel = user?.role.replace('client_', '').replaceAll('_', ' ') || '';
   const appVersion = Constants.expoConfig?.version || '1.0.0';
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
-  const [usageAnalyticsEnabled, setUsageAnalyticsEnabled] = useState(false);
-  const [usageConsentLoaded, setUsageConsentLoaded] = useState(false);
   const slideAnim = useRef(new Animated.Value(80)).current;
-
-  useEffect(() => {
-    let alive = true;
-    if (!user?.id) { setUsageConsentLoaded(true); return; }
-    void getMobileUsageConsent(user.id).then(value => {
-      if (!alive) return;
-      setUsageAnalyticsEnabled(value === 'allowed');
-      setUsageConsentLoaded(true);
-    }).catch(() => { if (alive) setUsageConsentLoaded(true); });
-    return () => { alive = false; };
-  }, [user?.id]);
-
-  const setUsageAnalytics = (enabled: boolean) => {
-    if (!user?.id || !usageConsentLoaded) return;
-    setUsageAnalyticsEnabled(enabled);
-    void setMobileUsageConsent(user.id, enabled ? 'allowed' : 'declined').catch(() => {
-      setUsageAnalyticsEnabled(!enabled);
-      Alert.alert('Unable to update preference', 'Please try again.');
-    });
-  };
 
   const openSignOut = () => {
     setShowSignOutConfirm(true);
@@ -65,7 +42,8 @@ export default function MoreScreen() {
     }).catch(() => Alert.alert('Unable to open page', 'Check your internet connection and try again.'));
   };
 
-  const hasFleet = canDo('vehicles') || canDo('device-health') || canDo('geofences') || canDo('pois') || canDo('driver-behavior') || canDo('maintenance') || canDo('alerts') || canDo('engine_cut');
+  const hasRouteHistory = canDo('map') || canDo('vehicles');
+  const hasFleet = hasRouteHistory || canDo('share-links') || canDo('device-health') || canDo('geofences') || canDo('pois') || canDo('driver-behavior') || canDo('maintenance') || canDo('alerts') || canDo('engine_cut');
   const hasAdmin = canDo('users');
 
   return (
@@ -87,7 +65,7 @@ export default function MoreScreen() {
             <Text style={[styles.profileOrg, { color: t.muted }]} numberOfLines={1}>{user?.organizationName || user?.email || ''}</Text>
           </View>
           <View style={[styles.profileBadge, { backgroundColor: t.bg2 }]}>
-            <TablerIcon name="shield" size={14} color={t.red} />
+            <PhosphorIcon name="shield" size={14} color={t.red} />
           </View>
         </View>
 
@@ -101,6 +79,12 @@ export default function MoreScreen() {
         {hasFleet ? (
           <>
             <SectionLabel label="FLEET TOOLS" t={t} />
+            {hasRouteHistory && (
+              <View style={styles.toolGrid}>
+                <QuickToolCard icon="report" iconBg="#dc26260f" iconColor="#dc2626" title="History" sub="Vehicle routes and stop events" t={t} onPress={() => router.push('/history')} />
+                <QuickToolCard icon="replay" iconBg="#7C3AED0f" iconColor="#7C3AED" title="Replay" sub="Replay a vehicle trip" t={t} onPress={() => router.push('/replay')} />
+              </View>
+            )}
             <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
               {canDo('alerts') && <Row icon="bell" iconBg="#EF44440f" iconColor="#EF4444" title="Alerts" sub="History and notifications" t={t} onPress={() => router.push('/alerts')} />}
               {canDo('device-health', 'view') && <Row icon="cpu" iconBg="#3B82F60f" iconColor="#3B82F6" title="Device Health" sub="Connection, GPS and power status" t={t} onPress={() => router.push('/device-health')} />}
@@ -109,7 +93,7 @@ export default function MoreScreen() {
               {canDo('geofences') && <Row icon="geofence" iconBg="#8B5CF60f" iconColor="#8B5CF6" title="Geofences" sub="Circle and polygon zones" t={t} onPress={() => router.push('/geofences')} />}
               {canDo('pois') && <Row icon="map-pin" iconBg="#EC48990f" iconColor="#EC4899" title="Points of Interest" sub="Saved locations" t={t} onPress={() => router.push('/pois')} last={!canDo('engine_cut')} />}
               {canDo('engine_cut') && <Row icon="bolt" iconBg="#EF44440f" iconColor="#EF4444" title="Command Center" sub="Engine cut and restore" t={t} onPress={() => router.push('/command-center')} />}
-              <Row icon="share" iconBg="#06B6D40f" iconColor="#06B6D4" title="Share Links" sub="Share live vehicle location" t={t} onPress={() => router.push('/share-links')} last />
+              {canDo('share-links') && <Row icon="share" iconBg="#06B6D40f" iconColor="#06B6D4" title="Share Links" sub="Share live vehicle location" t={t} onPress={() => router.push('/share-links')} last />}
             </View>
           </>
         ) : null}
@@ -135,17 +119,6 @@ export default function MoreScreen() {
         {/* Preferences */}
         <SectionLabel label="PREFERENCES" t={t} />
         <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
-          <View style={styles.row}>
-            <View style={[styles.iconWrap, { backgroundColor: '#6B72800f' }]}>
-              <TablerIcon name="activity" size={18} color="#6B7280" />
-            </View>
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: t.ink }]}>App usage analytics</Text>
-              <Text style={[styles.rowSub, { color: t.secondary }]}>Share page time and device details while the app is open</Text>
-            </View>
-            <Switch value={usageAnalyticsEnabled} onValueChange={setUsageAnalytics} disabled={!usageConsentLoaded} trackColor={{ false: t.border, true: '#fca5a5' }} thumbColor={usageAnalyticsEnabled ? t.red : '#f4f3f4'} />
-          </View>
-          <View style={[styles.divider, { backgroundColor: t.border }]} />
           <AppearanceRow themeMode={themeMode} setThemeMode={setThemeMode} t={t} />
           <Row icon="map-off" iconBg="#10B9810f" iconColor="#10B981" title="Offline Maps" sub="Download tiles for offline use" t={t} onPress={() => router.push('/offline-map')} />
           <Row icon="headset" iconBg="#3B82F60f" iconColor="#3B82F6" title="Support" sub="WhatsApp, phone or email" t={t} onPress={() => router.push('/support')} last />
@@ -164,7 +137,7 @@ export default function MoreScreen() {
         <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
           <View style={styles.row}>
             <View style={[styles.iconWrap, { backgroundColor: '#6B72800f' }]}>
-              <TablerIcon name="building" size={18} color="#6B7280" />
+              <PhosphorIcon name="building" size={18} color="#6B7280" />
             </View>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: t.ink }]} numberOfLines={1}>{user?.organizationName || '—'}</Text>
@@ -174,7 +147,7 @@ export default function MoreScreen() {
           <View style={[styles.divider, { backgroundColor: t.border }]} />
           <Pressable onPress={openSignOut} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
             <View style={[styles.iconWrap, { backgroundColor: '#EF44440f' }]}>
-              <TablerIcon name="logout" size={18} color="#EF4444" />
+              <PhosphorIcon name="logout" size={18} color="#EF4444" />
             </View>
             <View style={styles.rowText}>
               <Text style={[styles.rowTitle, { color: '#EF4444' }]}>Sign out</Text>
@@ -192,7 +165,7 @@ export default function MoreScreen() {
           <Animated.View style={[styles.signOutSheet, { backgroundColor: t.card, transform: [{ translateY: slideAnim }] }]}>
             <View style={[styles.sheetHandle, { backgroundColor: t.border }]} />
             <View style={[styles.sheetIconWrap, { backgroundColor: '#EF44440f' }]}>
-              <TablerIcon name="logout" size={22} color="#EF4444" />
+              <PhosphorIcon name="logout" size={22} color="#EF4444" />
             </View>
             <Text style={[styles.sheetTitle, { color: t.ink }]}>Sign out?</Text>
             <Text style={[styles.sheetSub, { color: t.secondary }]}>You will need to sign in again to access your fleet.</Text>
@@ -213,6 +186,24 @@ function SectionLabel({ label, t }: { label: string; t: ReturnType<typeof useThe
   return <Text style={[styles.sectionLabel, { color: t.secondary }]}>{label}</Text>;
 }
 
+function QuickToolCard({ icon, iconBg, iconColor, title, sub, t, onPress }: {
+  icon: string; iconBg: string; iconColor: string; title: string; sub: string;
+  t: ReturnType<typeof useTheme>; onPress: () => void;
+}) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.toolCard, { backgroundColor: t.card, shadowColor: '#000', opacity: pressed ? 0.78 : 1 }]}>
+      <View style={styles.toolCardTop}>
+        <View style={[styles.toolIconWrap, { backgroundColor: iconBg }]}>
+          <PhosphorIcon name={icon} size={19} color={iconColor} />
+        </View>
+        <PhosphorIcon name="chevron-right" size={16} color={t.muted} />
+      </View>
+      <Text style={[styles.toolCardTitle, { color: t.ink }]}>{title}</Text>
+      <Text style={[styles.toolCardSub, { color: t.secondary }]} numberOfLines={2}>{sub}</Text>
+    </Pressable>
+  );
+}
+
 function Row({
   icon, iconBg, iconColor, title, sub, t, onPress, last,
 }: {
@@ -223,13 +214,13 @@ function Row({
     <>
       <Pressable onPress={onPress} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}>
         <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>
-          <TablerIcon name={icon} size={18} color={iconColor} />
+          <PhosphorIcon name={icon} size={18} color={iconColor} />
         </View>
         <View style={styles.rowText}>
           <Text style={[styles.rowTitle, { color: t.ink }]}>{title}</Text>
           <Text style={[styles.rowSub, { color: t.secondary }]}>{sub}</Text>
         </View>
-        <TablerIcon name="chevron-right" size={16} color={t.muted} />
+        <PhosphorIcon name="chevron-right" size={16} color={t.muted} />
       </Pressable>
       {!last && <View style={[styles.divider, { backgroundColor: t.border }]} />}
     </>
@@ -247,7 +238,7 @@ function AppearanceRow({ themeMode, setThemeMode, t }: { themeMode: ThemeMode; s
     <>
       <View style={styles.row}>
         <View style={[styles.iconWrap, { backgroundColor: '#F59E0B0f' }]}>
-          <TablerIcon name="sun" size={18} color="#F59E0B" />
+          <PhosphorIcon name="sun" size={18} color="#F59E0B" />
         </View>
         <Text style={[styles.rowTitle, { color: t.ink, flex: 1 }]}>Appearance</Text>
         <View style={[styles.segTrack, { backgroundColor: t.bg2 }]}>
@@ -259,7 +250,7 @@ function AppearanceRow({ themeMode, setThemeMode, t }: { themeMode: ThemeMode; s
                 onPress={() => setThemeMode(mode)}
                 style={[styles.segBtn, active && { backgroundColor: t.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 2 }]}
               >
-                <TablerIcon name={icon} size={13} color={active ? t.red : t.secondary} />
+                <PhosphorIcon name={icon} size={13} color={active ? t.red : t.secondary} />
                 <Text style={[styles.segText, { color: active ? t.red : t.secondary, fontWeight: active ? '700' : '500' }]}>{label}</Text>
               </Pressable>
             );
@@ -296,6 +287,12 @@ const styles = StyleSheet.create({
     borderRadius: 16, overflow: 'hidden',
     shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
   },
+  toolGrid: { flexDirection: 'row', gap: 10, marginBottom: 10 },
+  toolCard: { flex: 1, minHeight: 116, borderRadius: 16, padding: 14, justifyContent: 'space-between', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  toolCardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  toolIconWrap: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  toolCardTitle: { fontSize: 14, fontWeight: '700', marginTop: 12 },
+  toolCardSub: { fontSize: 11, lineHeight: 15, marginTop: 3 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 13, gap: 13 },
   iconWrap: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   rowText: { flex: 1 },

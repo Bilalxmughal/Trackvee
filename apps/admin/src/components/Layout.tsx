@@ -1,15 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import {
-  IconLayoutDashboard, IconBuilding, IconUsers, IconCar,
-  IconCpu, IconMap, IconLogout, IconSearch, IconChevronDown,
-  IconShield, IconChevronLeft, IconChevronRight, IconMenu2, IconX,
-  IconSun, IconMoon, IconBook, IconDatabase, IconSettings,
-  IconBell, IconUsersGroup, IconUserScan, IconChartBar, IconList, IconTool,
-  IconCurrencyDollar, IconFileInvoice, IconChartPie, IconBolt, IconPlane,
-  IconBellRinging,
-  IconServer,
-} from '@tabler/icons-react';
+import { SquaresFourIcon as IconLayoutDashboard, BuildingsIcon as IconBuilding, UsersIcon as IconUsers, CarIcon as IconCar, CpuIcon as IconCpu, MapTrifoldIcon as IconMap, SignOutIcon as IconLogout, MagnifyingGlassIcon as IconSearch, CaretDownIcon as IconChevronDown, ShieldIcon as IconShield, CaretLeftIcon as IconChevronLeft, CaretRightIcon as IconChevronRight, ListIcon as IconMenu2, XIcon as IconX, SunIcon as IconSun, MoonIcon as IconMoon, BookIcon as IconBook, DatabaseIcon as IconDatabase, GearIcon as IconSettings, BellIcon as IconBell, UsersThreeIcon as IconUsersGroup, UserFocusIcon as IconUserScan, ChartBarIcon as IconChartBar, ListBulletsIcon as IconList, WrenchIcon as IconTool, CurrencyDollarIcon as IconCurrencyDollar, ReceiptIcon as IconFileInvoice, ChartPieSliceIcon as IconChartPie, LightningIcon as IconBolt, AirplaneIcon as IconPlane, BellRingingIcon as IconBellRinging, HardDrivesIcon as IconServer } from '@phosphor-icons/react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { ROLE_LABEL, ORG_ROLES, ORG_NAV_TO_FEATURE } from '../config/roles';

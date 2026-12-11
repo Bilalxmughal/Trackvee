@@ -1,4 +1,4 @@
-import { AppState, type AppStateStatus, DeviceEventEmitter, Alert } from 'react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -6,9 +6,8 @@ import { useAuth } from '../auth/AuthProvider';
 import { syncPushRegistration } from '../lib/pushNotifications';
 import {
   enqueueMobileScreenEvent, flushMobileScreenEvents, getMobileInstallationId,
-  MOBILE_USAGE_CONSENT_EVENT,
-  getMobileUsageConsent, registerMobileAppInstall, retryMobileUsageConsentRevocation, setMobileUsageConsent,
-  type MobileScreenEvent, type MobileUsageConsent,
+  registerMobileAppInstall,
+  type MobileScreenEvent,
 } from '../lib/mobileAppTracking';
 
 function screenKey(pathname: string): string {
@@ -44,48 +43,30 @@ function screenKey(pathname: string): string {
 export default function MobileUsageTracker() {
   const { user, loading } = useAuth();
   const pathname = usePathname();
-  const [consent, setConsent] = useState<MobileUsageConsent | null>(null);
   const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState);
   const [installationId, setInstallationId] = useState<string | null>(null);
+  const [trackingOwner, setTrackingOwner] = useState<string | null>(null);
   const visit = useRef<{ userId: string; screenKey: string; startedAt: Date; startedMs: number } | null>(null);
   const flushInProgress = useRef(false);
-  const promptedForUser = useRef<string | null>(null);
-  const consentRef = useRef(consent);
-  const consentOwner = useRef<string | null>(null);
-  consentRef.current = consent;
-
+  const previousAppState = useRef(appState);
   useEffect(() => {
     if (loading || !user?.id || !user.role.startsWith('client_')) {
-      consentOwner.current = null;
-      setConsent(null);
+      setTrackingOwner(null);
       setInstallationId(null);
       return;
     }
-    consentOwner.current = null;
-    setConsent(null);
+    setTrackingOwner(null);
     setInstallationId(null);
     let alive = true;
-    void getMobileUsageConsent(user.id).then(async saved => {
+    void (async () => {
+      const id = await getMobileInstallationId(user.id);
+      await registerMobileAppInstall(id, user.id);
       if (!alive) return;
-      consentOwner.current = user.id;
-      if (saved) {
-        setConsent(saved);
-        if (saved === 'declined') await retryMobileUsageConsentRevocation(user.id).catch(() => {});
-        return;
-      }
-      setConsent(null);
-      if (promptedForUser.current === user.id) return;
-      promptedForUser.current = user.id;
-      Alert.alert(
-        'App usage analytics',
-        'If you allow it, Trackvee records page names and time spent while the app is in the foreground, plus your app version, phone model and operating-system version. We do not collect your IMEI, SIM phone number, phone location, screen contents or keystrokes. You can change this choice in More at any time.',
-        [
-          { text: 'Not now', style: 'cancel', onPress: () => { void setMobileUsageConsent(user.id, 'declined').then(() => { if (alive) setConsent('declined'); }); } },
-          { text: 'Allow', onPress: () => { void setMobileUsageConsent(user.id, 'allowed').then(() => { if (alive) setConsent('allowed'); }); } },
-        ],
-        { cancelable: false },
-      );
-    }).catch(() => {});
+      setInstallationId(id);
+      setTrackingOwner(user.id);
+      await flushMobileScreenEvents(user.id, id).catch(() => {});
+      await syncPushRegistration(false).catch(() => 'registration_failed');
+    })().catch(() => {});
     return () => { alive = false; };
   }, [loading, user?.id, user?.role]);
 
@@ -95,36 +76,26 @@ export default function MobileUsageTracker() {
   }, []);
 
   useEffect(() => {
-    if (!user?.id || consentOwner.current !== user.id || consent !== 'allowed' || !user.role.startsWith('client_')) return;
+    const wasAppState = previousAppState.current;
+    previousAppState.current = appState;
+    if (wasAppState === 'active' || appState !== 'active' || !user?.id || trackingOwner !== user.id || !installationId || flushInProgress.current) return;
     let alive = true;
     void (async () => {
-      const id = await getMobileInstallationId(user.id);
-      if (!alive) return;
-      setInstallationId(id);
-      await registerMobileAppInstall(id, user.id);
-      if (alive) {
-        await flushMobileScreenEvents(user.id, id);
-        await syncPushRegistration(false).catch(() => 'registration_failed');
-      }
+      flushInProgress.current = true;
+      await registerMobileAppInstall(installationId, user.id);
+      if (alive) await flushMobileScreenEvents(user.id, installationId);
+      if (alive) await syncPushRegistration(false).catch(() => 'registration_failed');
     })().catch(() => {});
-    return () => { alive = false; };
-  }, [user?.id, user?.role, consent]);
+    return () => { alive = false; flushInProgress.current = false; };
+  }, [appState, user?.id, trackingOwner, installationId]);
 
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener(MOBILE_USAGE_CONSENT_EVENT, (payload: { userId?: string; value?: MobileUsageConsent }) => {
-      if (payload.userId === user?.id && (payload.value === 'allowed' || payload.value === 'declined')) setConsent(payload.value);
-    });
-    return () => sub.remove();
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (!user?.id || consentOwner.current !== user.id || consent !== 'allowed' || !installationId || appState !== 'active') return;
+    if (!user?.id || trackingOwner !== user.id || !installationId || appState !== 'active') return;
     const current = { userId: user.id, screenKey: screenKey(pathname), startedAt: new Date(), startedMs: Date.now() };
     visit.current = current;
     return () => {
       if (visit.current !== current) return;
       visit.current = null;
-      if (consentRef.current !== 'allowed') return;
       const endedAt = new Date();
       const durationSeconds = Math.floor((endedAt.getTime() - current.startedMs) / 1000);
       if (durationSeconds < 2) return;
@@ -142,14 +113,14 @@ export default function MobileUsageTracker() {
         finally { flushInProgress.current = false; }
       }).catch(() => {});
     };
-  }, [user?.id, consent, installationId, pathname, appState]);
+  }, [user?.id, trackingOwner, installationId, pathname, appState]);
 
   useEffect(() => {
-    if (!user?.id || consentOwner.current !== user.id || consent !== 'allowed' || !installationId || appState !== 'active' || flushInProgress.current) return;
+    if (!user?.id || trackingOwner !== user.id || !installationId || appState !== 'active' || flushInProgress.current) return;
     flushInProgress.current = true;
     void registerMobileAppInstall(installationId, user.id).then(() => flushMobileScreenEvents(user.id, installationId))
       .catch(() => {}).finally(() => { flushInProgress.current = false; });
-  }, [appState, consent, installationId, user?.id]);
+  }, [appState, trackingOwner, installationId, user?.id]);
 
   return null;
 }

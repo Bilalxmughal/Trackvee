@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { router, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import { usePortalPermissions } from '../src/auth/PortalPermissionsProvider';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { getAlertSoundEnabled, getFleetRefreshOnResume, hasCachedPushRegistration, isPushNotificationsEnabled, setAlertSoundEnabled, setFleetRefreshOnResume, syncAlertSoundPreference, syncPushRegistration, unregisterPushToken } from '../src/lib/pushNotifications';
 import { useTheme } from '../src/hooks/useTheme';
 
@@ -85,7 +86,7 @@ export default function SettingsScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={[styles.back, { backgroundColor: t.bg2 }]} hitSlop={10}>
-          <TablerIcon name="arrow-left" size={19} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={19} color={t.ink} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: t.ink }]}>Settings</Text>
       </View>
@@ -137,7 +138,7 @@ export default function SettingsScreen() {
               <View style={[styles.card, { backgroundColor: t.card }]}>
                 <View style={styles.noAccessRow}>
                   <View style={[styles.iconWrap, { backgroundColor: '#6B72800f' }]}>
-                    <TablerIcon name="bell" size={18} color="#6B7280" />
+                    <PhosphorIcon name="bell" size={18} color="#6B7280" />
                   </View>
                   <Text style={[styles.noAccessText, { color: t.secondary }]}>
                     Alert access not enabled for this account.
@@ -184,7 +185,7 @@ function ToggleRow({ icon, iconBg, iconColor, title, sub, value, disabled, onCha
   return (
     <View style={[styles.toggleRow, disabled && styles.dimmed]}>
       <View style={[styles.iconWrap, { backgroundColor: iconBg }]}>
-        <TablerIcon name={icon} size={18} color={iconColor} />
+        <PhosphorIcon name={icon} size={18} color={iconColor} />
       </View>
       <View style={styles.toggleText}>
         <Text style={[styles.toggleTitle, { color: t.ink }]}>{title}</Text>

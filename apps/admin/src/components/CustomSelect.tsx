@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconChevronDown } from '@tabler/icons-react';
+import { CaretDownIcon as IconChevronDown } from '@phosphor-icons/react';
 
 interface Option {
   value: string;

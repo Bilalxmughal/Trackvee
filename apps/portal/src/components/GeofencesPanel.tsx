@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconSearch, IconPlus } from '@tabler/icons-react';
+import { MagnifyingGlassIcon as IconSearch, PlusIcon as IconPlus } from '@phosphor-icons/react';
 import api from '../api/client';
 import { usePortalPanel } from '../contexts/PortalPanelContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';

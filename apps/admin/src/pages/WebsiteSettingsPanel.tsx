@@ -1,11 +1,5 @@
 import { useState, useEffect, useRef, ReactNode, useCallback } from 'react';
-import {
-  IconDeviceFloppy, IconCheck, IconAlertCircle, IconPhoto, IconUsers,
-  IconStar, IconBulb, IconDeviceMobile, IconPackage, IconPhone,
-  IconUpload, IconLink, IconX, IconPlus, IconTrash, IconEdit,
-  IconEye, IconToggleLeft, IconToggleRight,
-  IconMapPin, IconBell, IconRoute, IconSettings,
-} from '@tabler/icons-react';
+import { FloppyDiskIcon as IconDeviceFloppy, CheckIcon as IconCheck, WarningCircleIcon as IconAlertCircle, ImageIcon as IconPhoto, UsersIcon as IconUsers, StarIcon as IconStar, LightbulbIcon as IconBulb, DeviceMobileIcon as IconDeviceMobile, PackageIcon as IconPackage, PhoneIcon as IconPhone, UploadSimpleIcon as IconUpload, LinkIcon as IconLink, XIcon as IconX, PlusIcon as IconPlus, TrashIcon as IconTrash, PencilSimpleIcon as IconEdit, EyeIcon as IconEye, ToggleLeftIcon as IconToggleLeft, ToggleRightIcon as IconToggleRight, MapPinIcon as IconMapPin, BellIcon as IconBell, PathIcon as IconRoute, GearIcon as IconSettings } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useTheme } from '../contexts/ThemeContext';
 import { inputStyle } from '../components/FormField';

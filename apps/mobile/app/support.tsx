@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
-import { TablerIcon } from '../src/components/TablerIcon';
+import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useTheme } from '../src/hooks/useTheme';
 import api from '../src/lib/api';
 
@@ -51,7 +52,7 @@ export default function SupportScreen() {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: t.border }]}>
         <Pressable onPress={() => router.back()} style={[styles.back, { backgroundColor: t.bg2 }]} hitSlop={10}>
-          <TablerIcon name="arrow-left" size={18} color={t.ink} />
+          <PhosphorIcon name="arrow-left" size={18} color={t.ink} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: t.ink }]}>Support</Text>
         <View style={{ width: 36 }} />
@@ -61,7 +62,7 @@ export default function SupportScreen() {
         {/* Hero */}
         <View style={[styles.heroCard, { backgroundColor: t.card }]}>
           <View style={[styles.heroIcon, { backgroundColor: t.red }]}>
-            <TablerIcon name="headset" size={26} color="#fff" strokeWidth={1.6} />
+            <PhosphorIcon name="headset" size={26} color="#fff" strokeWidth={1.6} />
           </View>
           <Text style={[styles.heroTitle, { color: t.ink }]}>We're here to help</Text>
           <Text style={[styles.heroSub, { color: t.secondary }]}>Reach out via WhatsApp, phone or email and our team will get back to you shortly.</Text>
@@ -72,7 +73,7 @@ export default function SupportScreen() {
           <Pressable onPress={openWhatsApp} style={({ pressed }) => [styles.waCard, { opacity: pressed ? 0.88 : 1 }]}>
             <View style={styles.waLeft}>
               <View style={styles.waIconWrap}>
-                <TablerIcon name="message-circle" size={24} color="#fff" strokeWidth={1.8} />
+                <PhosphorIcon name="message-circle" size={24} color="#fff" strokeWidth={1.8} />
               </View>
               <View>
                 <View style={styles.waRow}>
@@ -82,7 +83,7 @@ export default function SupportScreen() {
                 <Text style={styles.waNumber}>{contact.whatsapp}</Text>
               </View>
             </View>
-            <TablerIcon name="arrow-right" size={18} color="#fff" />
+            <PhosphorIcon name="arrow-right" size={18} color="#fff" />
           </Pressable>
         ) : null}
 
@@ -94,13 +95,13 @@ export default function SupportScreen() {
             {contact?.phone ? (
               <Pressable onPress={openPhone} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.bg2 : 'transparent' }]}>
                 <View style={[styles.rowIcon, { backgroundColor: t.bg2 }]}>
-                  <TablerIcon name="phone" size={18} color={t.red} />
+                  <PhosphorIcon name="phone" size={18} color={t.red} />
                 </View>
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, { color: t.ink }]}>Phone</Text>
                   <Text style={[styles.rowValue, { color: t.secondary }]}>{contact.phone}</Text>
                 </View>
-                <TablerIcon name="chevron-right" size={16} color={t.secondary} />
+                <PhosphorIcon name="chevron-right" size={16} color={t.secondary} />
               </Pressable>
             ) : null}
 
@@ -110,13 +111,13 @@ export default function SupportScreen() {
             {contact?.emailSupport ? (
               <Pressable onPress={openEmail} style={({ pressed }) => [styles.row, { backgroundColor: pressed ? t.bg2 : 'transparent' }]}>
                 <View style={[styles.rowIcon, { backgroundColor: t.bg2 }]}>
-                  <TablerIcon name="mail" size={18} color={t.red} />
+                  <PhosphorIcon name="mail" size={18} color={t.red} />
                 </View>
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, { color: t.ink }]}>Email Support</Text>
                   <Text style={[styles.rowValue, { color: t.secondary }]}>{contact.emailSupport}</Text>
                 </View>
-                <TablerIcon name="chevron-right" size={16} color={t.secondary} />
+                <PhosphorIcon name="chevron-right" size={16} color={t.secondary} />
               </Pressable>
             ) : null}
 
@@ -126,7 +127,7 @@ export default function SupportScreen() {
             {contact?.hours ? (
               <View style={styles.row}>
                 <View style={[styles.rowIcon, { backgroundColor: t.bg2 }]}>
-                  <TablerIcon name="clock" size={18} color={t.red} />
+                  <PhosphorIcon name="clock" size={18} color={t.red} />
                 </View>
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, { color: t.ink }]}>Business Hours</Text>
@@ -142,7 +143,7 @@ export default function SupportScreen() {
             {contact?.address ? (
               <View style={styles.row}>
                 <View style={[styles.rowIcon, { backgroundColor: t.bg2 }]}>
-                  <TablerIcon name="map-pin" size={18} color={t.red} />
+                  <PhosphorIcon name="map-pin" size={18} color={t.red} />
                 </View>
                 <View style={styles.rowText}>
                   <Text style={[styles.rowTitle, { color: t.ink }]}>Address</Text>

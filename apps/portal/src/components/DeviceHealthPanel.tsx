@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconCpu, IconRefresh, IconSearch, IconX } from '@tabler/icons-react';
+import { CpuIcon as IconCpu, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, XIcon as IconX } from '@phosphor-icons/react';
 import api from '../api/client';
 
 interface DeviceHealth {

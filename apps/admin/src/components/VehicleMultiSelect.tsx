@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { IconChevronDown, IconSearch, IconX } from '@tabler/icons-react';
+import { CaretDownIcon as IconChevronDown, MagnifyingGlassIcon as IconSearch, XIcon as IconX } from '@phosphor-icons/react';
 
 export interface VehicleOption { id: string; name: string; licensePlate: string | null; make?: string | null; model?: string | null; }
 export interface VehicleGroup  { id: string; name: string; vehicleIds: string[]; }

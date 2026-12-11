@@ -1,12 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import api from '../../src/lib/api';
 import { useFleet, getFleetStatus, displayVehicleName } from '../../src/hooks/useFleet';
-import { TablerIcon } from '../../src/components/TablerIcon';
+import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 
 interface MileageRow { imei: string; plate: string | null; kmToday: number; }
@@ -191,16 +192,17 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView style={[s.container, { backgroundColor: t.bg }]} edges={['top']}>
+      <View style={{ flex: 1 }}>
       <ScrollView
         contentContainerStyle={s.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={t.red} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="transparent" colors={['transparent']} progressBackgroundColor="transparent" />}
       >
         <Text style={[s.title, { color: t.ink }]}>Dashboard</Text>
 
         {/* Expiry banner */}
         {expiryWarnings.length > 0 && (
           <View style={[s.banner, { backgroundColor: '#fef3c7' }]}>
-            <TablerIcon name="alert-triangle" size={15} color="#d97706" />
+            <PhosphorIcon name="alert-triangle" size={15} color="#d97706" />
             <Text style={s.bannerText}>{expiryWarnings.length} vehicle{expiryWarnings.length > 1 ? 's' : ''} subscription expiring soon</Text>
           </View>
         )}
@@ -220,7 +222,7 @@ export default function DashboardScreen() {
               {STATUSES.map(st => (
                 <View key={st.label} style={s.legendRow}>
                   <View style={[s.dot8, { backgroundColor: st.color }]} />
-                  <TablerIcon name={st.icon} size={13} color={st.color} />
+                  <PhosphorIcon name={st.icon} size={13} color={st.color} />
                   <Text style={[s.legendLabel, { color: t.ink }]}>{st.label}</Text>
                   <Text style={[s.legendVal, { color: st.color }]}>{st.value}</Text>
                 </View>
@@ -240,7 +242,7 @@ export default function DashboardScreen() {
           ].map(item => (
             <Pressable key={item.label} style={[s.alertTile, s.cardShadow, { backgroundColor: t.card }]} onPress={() => router.push('/alerts')}>
               <View style={[s.alertIconWrap, { backgroundColor: item.color + '15' }]}>
-                <TablerIcon name={item.icon} size={18} color={item.color} />
+                <PhosphorIcon name={item.icon} size={18} color={item.color} />
               </View>
               <View>
                 <Text style={[s.alertCount, { color: item.color }]}>{item.count}</Text>
@@ -268,7 +270,7 @@ export default function DashboardScreen() {
           <View style={s.cardHeader}>
             <View style={s.cardTitleRow}>
               <View style={[s.iconBadge, { backgroundColor: '#dc262618' }]}>
-                <TablerIcon name="gauge" size={16} color={t.red} />
+                <PhosphorIcon name="gauge" size={16} color={t.red} />
               </View>
               <Text style={[s.cardTitle, { color: t.ink }]}>Total</Text>
             </View>
@@ -297,7 +299,7 @@ export default function DashboardScreen() {
               <View style={s.cardHeader}>
                 <View style={s.cardTitleRow}>
                   <View style={[s.iconBadge, { backgroundColor: '#dc262618' }]}>
-                    <TablerIcon name="navigation" size={16} color="#dc2626" />
+                    <PhosphorIcon name="navigation" size={16} color="#dc2626" />
                   </View>
                   <Text style={[s.cardTitle, { color: t.ink }]}>Over 80 km/h</Text>
                 </View>
@@ -329,7 +331,7 @@ export default function DashboardScreen() {
               <View style={s.cardHeader}>
                 <View style={s.cardTitleRow}>
                   <View style={[s.iconBadge, { backgroundColor: '#d9770618' }]}>
-                    <TablerIcon name="tool" size={16} color="#d97706" />
+                    <PhosphorIcon name="tool" size={16} color="#d97706" />
                   </View>
                   <Text style={[s.cardTitle, { color: t.ink }]}>Service Alerts</Text>
                 </View>
@@ -401,6 +403,8 @@ export default function DashboardScreen() {
           </>
         )}
       </ScrollView>
+      <TrackveeRefreshOverlay visible={refreshing} />
+      </View>
     </SafeAreaView>
   );
 }
@@ -413,7 +417,7 @@ function ViewAllBtn({ label, color, onPress, t }: { label: string; color: string
   return (
     <Pressable style={[s.viewAll, { borderTopColor: t.border }]} onPress={onPress}>
       <Text style={[s.viewAllText, { color }]}>{label}</Text>
-      <TablerIcon name="chevron-right" size={14} color={color} />
+      <PhosphorIcon name="chevron-right" size={14} color={color} />
     </Pressable>
   );
 }
