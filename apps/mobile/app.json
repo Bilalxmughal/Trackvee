@@ -17,7 +17,7 @@
     "icon": "./assets/trackvee-launcher-icon.png",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/trackvee-logo.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },

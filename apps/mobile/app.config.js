@@ -14,6 +14,7 @@ module.exports = ({ config }) => {
     },
     plugins: [
       ...(config.plugins ?? []),
+      'expo-web-browser',
       ...(mapsKey ? [['react-native-maps', { androidGoogleMapsApiKey: mapsKey }]] : []),
       'react-native-nfc-manager',
     ],

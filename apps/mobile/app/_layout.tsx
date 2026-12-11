@@ -10,6 +10,7 @@ import { ThemeProvider, useThemeContext } from '../src/contexts/ThemeContext';
 import { getAlertSoundEnabled, syncPushRegistration } from '../src/lib/pushNotifications';
 import { requestFirstRunPermissions } from '../src/lib/firstRunPermissions';
 import { OfflineBanner } from '../src/components/OfflineBanner';
+import MobileUsageTracker from '../src/components/MobileUsageTracker';
 import api from '../src/lib/api';
 
 Notifications.setNotificationHandler({
@@ -76,7 +77,8 @@ function NavigationRoot() {
         if (r.data?.imageUrl && r.data?.duration) {
           const raw = r.data.imageUrl;
           const apiBase = (api.defaults.baseURL ?? '').replace(/\/api\/v1$/, '');
-          const fullUrl = raw.startsWith('http') ? raw : `${apiBase}${raw}`;
+          const localUploadPath = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(\/uploads\/[^?#]*)(?:[?#].*)?$/i.exec(raw)?.[1];
+          const fullUrl = localUploadPath ? `${apiBase}${localUploadPath}` : raw.startsWith('http') ? raw : `${apiBase}${raw}`;
           setLaunchConfig({ imageUrl: fullUrl, duration: r.data.duration });
         }
       })
@@ -136,6 +138,7 @@ function NavigationRoot() {
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <OfflineBanner />
+      <MobileUsageTracker />
       {launchConfig && !launchDone && (
         <LaunchScreen imageUrl={launchConfig.imageUrl} duration={launchConfig.duration} onDone={() => setLaunchDone(true)} />
       )}

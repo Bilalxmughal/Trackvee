@@ -202,6 +202,22 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 **Regression rule:** Do not call `getExpoPushTokenAsync()` from an `addPushTokenListener` callback. Expo token retrieval can emit the same device-token event and recurse. Register the app's Expo push token from the foreground startup/settings flow; do not attach a listener that re-fetches it.
 
+## KI-058 — Mobile startup must not show the Expo placeholder icon
+
+**Area:** Mobile startup / branding
+
+**Cause:** The authenticated-session loading view used `assets/favicon.png`, which is Expo's blue placeholder icon; the native splash also referenced Expo's placeholder splash asset.
+
+**Rule:** Use the Trackvee logo for both the JavaScript startup loading view and the native splash configuration. Do not use the generic favicon as a startup/app identity asset.
+
+## KI-059 — Launch-image uploads must use API-hosted paths and internal authorization
+
+**Area:** Admin App Settings / API uploads / Mobile launch screen
+
+**Cause:** The launch-image form persisted the Admin page origin with the API's `/uploads/...` path. A local Admin origin such as `localhost` is unreachable from mobile devices. The generic image-upload route also relied only on JWT authentication, which allowed signed-in client users to consume upload storage.
+
+**Rule:** Persist the API-returned root-relative `/uploads/...` path, proxy that path in local Admin development, and resolve it against the API origin in Mobile. Restrict upload mutations to internal staff and keep the `uploads.upload` permission check active.
+
 ---
 
 ## KI-016 — Android notification sound resources cannot contain hyphens
@@ -630,3 +646,23 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** The Admin “Login as this user” action replaced the Admin browser token and did not hand off authentication to the Client Portal, so the flow could lose the Admin session or fail on the client-only portal.
 
 **Rule:** Open the Portal in a separate popup, transfer its short-lived target-user token through exact-origin and expected-window-checked `postMessage`, and keep it only in that tab's `sessionStorage`. Portal API requests must prefer that token without refresh fallback. Exit view clears only the support token and closes the popup. Never present support impersonation as screen/video remote control.
+
+## KI-061 — Keep mobile privacy disclosures and deletion access accurate
+
+**Status:** Resolved locally; verify published pages and confirm the customer retention schedule before Play submission
+
+**Area:** Marketing website / Mobile privacy
+
+**Cause:** The public policy named an old hosting provider, claimed a fixed vehicle-history retention period without a matching purge job, omitted phone-location-at-scan and push-token handling, and the mobile app had no links to privacy or deletion pages. The website consent controls also left analytics enabled after decline.
+
+**Rule:** Keep the public privacy policy aligned with deployed providers and actual app data. Do not promise a fixed telemetry retention period unless the customer agreement and deletion process enforce it. Request phone location only for foreground crew scan/check-in/out, keep background location absent, gate optional site analytics on the saved consent choice, and keep the public deletion-request URL reachable from the app's More menu. Removing one user's login must not erase organization-owned fleet records. Keep Play service-account JSON ignored by Git.
+
+## KI-062 — Mobile app analytics must remain consented and screen-only
+
+**Status:** Implemented locally; migration 062, a native app release, and physical-device verification are pending
+
+**Area:** Mobile / Admin app tracking / Privacy
+
+**Problem:** Support needs a current app-install inventory and page usage detail. Android Play Store apps cannot read IMEI on ordinary consumer installs, and app tracking must not turn into background location or content recording.
+
+**Rule:** Ask before collection, allow withdrawal from More > Preferences, and delete that install's tracking records when consent is withdrawn. Capture only a resettable account-scoped install ID, manufacturer/model, OS/app versions, safe screen categories, and foreground duration. Do not collect IMEI, SIM phone number, phone GPS, raw route parameters, screenshots, or keystrokes. Derive user/organization from JWT and reject events for installs outside that account/tenant. Sponsor placement event types are a future extension point only; do not render or target ads until the separate sponsor campaign, consent, and reporting flows exist.

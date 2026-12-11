@@ -313,12 +313,20 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
     rawSupportsDynamicSounds?: unknown,
     rawDynamicSoundIds?: unknown,
     rawSoundEnabled?: unknown,
+    rawInstallationId?: unknown,
   ): Promise<{ registered: true }> {
     this.assertClientPushAccount(user);
     if (typeof rawToken !== 'string' || !/^(Exponent|Expo)PushToken\[[A-Za-z0-9_-]+\]$/.test(rawToken)) {
       throw new BadRequestException('A valid Expo push token is required');
     }
     if (rawPlatform !== 'ios' && rawPlatform !== 'android') throw new BadRequestException('Unsupported mobile platform');
+    const installationId = typeof rawInstallationId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawInstallationId)
+      ? rawInstallationId : null;
+    if (rawInstallationId !== undefined && rawInstallationId !== null && !installationId) throw new BadRequestException('Invalid mobile installation ID');
+    if (installationId) {
+      const install = await this.dataSource.query(`SELECT 1 FROM mobile_app_installs WHERE installation_id=$1 AND user_id=$2 AND organization_id=$3`, [installationId, user.id, user.organizationId]);
+      if (!install[0]) throw new BadRequestException('Mobile installation does not belong to this account');
+    }
     const supportsCustomSounds = rawSupportsCustomSounds === true;
     const supportsDynamicSounds = rawSupportsDynamicSounds === true;
     if (rawDynamicSoundIds !== undefined && (!Array.isArray(rawDynamicSoundIds) || rawDynamicSoundIds.length > 100 || rawDynamicSoundIds.some(id => typeof id !== 'string' || !PUSH_SOUND_ID_RE.test(id)))) {
@@ -335,13 +343,14 @@ export class AlertsService implements OnModuleInit, OnModuleDestroy {
       existing.userId = user.id;
       existing.organizationId = orgId;
       existing.platform = rawPlatform;
+      existing.installationId = installationId;
       existing.supportsCustomSounds = supportsCustomSounds;
       existing.supportsDynamicSounds = supportsDynamicSounds;
       existing.dynamicSoundIds = activeSoundIds;
       existing.soundEnabled = rawSoundEnabled !== false;
       await this.pushTokenRepo.save(existing);
     } else {
-      await this.pushTokenRepo.save(this.pushTokenRepo.create({ userId: user.id, organizationId: orgId, token: rawToken, platform: rawPlatform, supportsCustomSounds, supportsDynamicSounds, dynamicSoundIds: activeSoundIds, soundEnabled: rawSoundEnabled !== false }));
+      await this.pushTokenRepo.save(this.pushTokenRepo.create({ userId: user.id, organizationId: orgId, token: rawToken, platform: rawPlatform, installationId, supportsCustomSounds, supportsDynamicSounds, dynamicSoundIds: activeSoundIds, soundEnabled: rawSoundEnabled !== false }));
     }
     return { registered: true };
   }

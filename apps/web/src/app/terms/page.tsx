@@ -46,7 +46,7 @@ const sections = [
   },
   {
     title: '10. Termination',
-    body: `Either party may terminate the service with 30 days' written notice. Upon termination, your data will be available for export for 30 days, after which it will be permanently deleted. TrackVee may terminate accounts immediately for serious violations of these terms.`,
+    body: `Either party may terminate the service with 30 days' written notice. After termination, organization data retention, export, and deletion follow the customer agreement and applicable legal or security obligations. Removing an individual user's sign-in does not automatically delete vehicle and trip records owned by the organization. To request deletion of an account or organization data, use the Account Deletion page. TrackVee may terminate accounts immediately for serious violations of these terms.`,
   },
   {
     title: '11. Governing Law',
@@ -84,7 +84,7 @@ export default function TermsPage() {
         <section className="px-8 lg:px-16 py-16 border-b border-gray-100">
           <p className="text-xs font-bold tracking-widest uppercase text-brand mb-3">Legal</p>
           <h1 className="text-4xl font-extrabold tracking-tight text-gray-900 mb-3">Terms of Service</h1>
-          <p className="text-sm text-gray-400">Last updated: October 2026</p>
+          <p className="text-sm text-gray-400">Last updated: December 2026</p>
         </section>
 
         <section className="px-8 lg:px-16 py-14 max-w-3xl">
@@ -115,7 +115,11 @@ export default function TermsPage() {
           </div>
 
           <div className="mt-14 pt-8 border-t border-gray-100">
-            <Link href="/" className="text-xs font-semibold text-brand hover:underline">← Back to TrackVee</Link>
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
+              <Link href="/privacy" className="text-xs font-semibold text-brand hover:underline">Privacy Policy</Link>
+              <Link href="/account-deletion" className="text-xs font-semibold text-brand hover:underline">Account Deletion</Link>
+              <Link href="/" className="text-xs font-semibold text-brand hover:underline">← Back to TrackVee</Link>
+            </div>
           </div>
         </section>
       </main>

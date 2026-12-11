@@ -8,6 +8,8 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 
 Security audit follow-up on 2026-12-11: local changes remove the committed private-key file from the Git index, harden high-risk request DTOs and tenant scopes, and remediate selected dependency chains. API/Gateway/Admin/Portal builds, Mobile typecheck, bcrypt runtime smoke check, and all 73 API regression tests pass locally. The old key still needs revocation anywhere it was authorized; the fresh full dependency audit did not return; several inline request bodies still need runtime DTO validation; GT06 registered-IMEI spoofing remains an open protocol limitation. Changes are not pushed or deployed. See KI-053–KI-057 in `KNOWN_ISSUES.md`.
 
+Mobile App Tracking is implemented locally in source: consent-gated, account-scoped installation metadata and foreground screen usage, an internal permission-guarded Admin dashboard, and opt-out deletion. Migration 062 and Expo native dependencies require the automated API deploy and a new mobile binary; neither has been deployed or built. Sponsor impression/click event fields are reserved for a future sponsor campaign feature; no ads are served. See KI-062.
+
 ## Production architecture
 
 - API: Hetzner Cloud VM, PM2 process `trackvee-api`, port 3000.

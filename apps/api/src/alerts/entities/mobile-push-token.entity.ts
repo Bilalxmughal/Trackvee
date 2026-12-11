@@ -19,6 +19,9 @@ export class MobilePushToken {
   @Column({ type: 'varchar', length: 10 })
   platform: 'ios' | 'android';
 
+  @Column({ name: 'installation_id', type: 'uuid', nullable: true })
+  installationId: string | null;
+
   @Column({ name: 'supports_custom_sounds', type: 'boolean', default: false })
   supportsCustomSounds: boolean;
 

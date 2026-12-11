@@ -82,6 +82,7 @@ const NAV_SECTIONS: Section[] = [
       { to: '/roles',      icon: IconShield,   label: 'Role Access' },
       { to: '/audit-logs', icon: IconList,     label: 'Audit Logs' },
       { to: '/push-notifications', icon: IconBellRinging, label: 'Mobile Push' },
+      { to: '/app-tracking', icon: IconChartBar, label: 'App Tracking' },
       { to: '/reports',    icon: IconChartBar, label: 'Reports' },
       { to: '/settings',   icon: IconSettings, label: 'Settings' },
       { to: '/setup',      icon: IconBook,     label: 'Setup Guide' },

@@ -5,7 +5,10 @@
 ## 2026-12-11
 
 ### Fixed
+- [Website/Mobile] Align the Privacy Policy with the mobile app and Hetzner services, gate optional website analytics on consent, add a public account-deletion request page, and open Privacy/Terms/Deletion pages from Mobile More in the in-app browser.
 - [Admin/Portal/API] Repair Super Admin Client Users support login by opening an isolated Client Portal session, validating active client targets, and adding a flat support-session banner with Exit view. The support token stays in the Portal tab and does not overwrite the Admin login.
+- [Admin/API/Mobile] Keep launch-image URLs origin-safe, serve local Admin previews through the API proxy, resolve legacy localhost upload URLs to the API on mobile, and restrict image uploads to internal staff permissions.
+- [Mobile] Replace the blue Expo placeholder shown during startup with the Trackvee logo in both the app loading view and native splash.
 - [Mobile] Show the user-facing app version in More instead of the Expo SDK version; it reads `expo.version` from the app config.
 - [Mobile] Remove recursive push-token listener resync that flooded API registration requests and left app screens loading; mobile TypeScript check passes. Source fix is not built or deployed yet.
 - [Security/API] Add runtime DTO validation for organization, city, vehicle, device, telemetry, airline/crew, alert, geofence, POI, speed-zone, push-campaign, share-link, and vehicle-group requests; prevent organization-wide routes from client access and scope airline crew, airport, and speed-zone mutations to tenant ownership.
@@ -16,6 +19,9 @@
 - [Mobile] Request location and notification permissions once on first launch, register a granted push token after sign-in, and only report push as enabled after API registration succeeds.
 - [Mobile/Android] Reserve navigation-bar safe area across routed screens so bottom actions and the custom tab bar stay above system controls.
 - [Verification] EAS `preview-production` has no FCM V1 service-account key assigned; Android handset push and sound still require credential setup and physical-device QA. No Android build was created.
+
+### Added
+- [Admin/API/Mobile] Add consent-gated mobile installation inventory and foreground screen-time analytics, internal App Tracking dashboard, per-install push registration linking, user-accessible opt-out, and sponsor-ready event types. Migration 062 and a new native app binary are required; not deployed or built.
 
 ## 2026-12-10
 

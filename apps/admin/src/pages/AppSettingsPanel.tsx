@@ -10,6 +10,18 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'launch', label: 'Launch Screen' },
 ];
 
+function normalizeLaunchImageUrl(value: string): string {
+  try {
+    const url = new URL(value, window.location.origin);
+    if (/^(localhost|127\.0\.0\.1)$/.test(url.hostname) && url.pathname.startsWith('/uploads/')) {
+      return `${url.pathname}${url.search}${url.hash}`;
+    }
+  } catch {
+    // Keep manually entered URLs untouched; the Save action remains available for correction.
+  }
+  return value;
+}
+
 // ─── SaveBtn ──────────────────────────────────────────────────────────────────
 function SaveBtn({ saving, saved, disabled, onClick }: { saving: boolean; saved: boolean; disabled?: boolean; onClick: () => void }) {
   return (
@@ -62,7 +74,7 @@ function LaunchScreenTab() {
   useEffect(() => {
     api.get<{ imageUrl?: string; duration?: number }>('/site-settings/app-launch')
       .then(r => {
-        if (r.data?.imageUrl) setImageUrl(r.data.imageUrl);
+        if (r.data?.imageUrl) setImageUrl(normalizeLaunchImageUrl(r.data.imageUrl));
         if (r.data?.duration) setDuration(r.data.duration);
       })
       .catch(() => {})
@@ -77,7 +89,7 @@ function LaunchScreenTab() {
       const fd = new FormData();
       fd.append('file', file);
       const res = await api.post<{ url: string }>('/uploads/image', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
-      setImageUrl(`${window.location.origin}${res.data.url}`);
+      setImageUrl(res.data.url);
     } catch { /* silent */ } finally { setUploading(false); if (fileRef.current) fileRef.current.value = ''; }
   };
 

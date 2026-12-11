@@ -232,3 +232,18 @@ A tracker can be moved or replaced while trips and reports must remain attached 
 
 **Rule:**
 Apply migration `031_device_assignment_and_vehicle_lifecycle.sql` before API deployment. Do not change `devices.vehicle_id` through generic CRUD or query report/history telemetry through the current assignment only. Keep expired/archived vehicle history available, while live maps and device commands require an active, unexpired vehicle.
+
+---
+
+## DEC-017 — Mobile usage analytics are opt-in and do not use hardware identifiers
+
+**Status:** Accepted
+
+**Decision:**
+Track installation model/manufacturer, OS/app versions, and allowlisted page categories with foreground duration only after explicit consent in the mobile app. Use a random account-scoped identifier stored in app-local storage. The internal Admin dashboard may view this data only through the `app-tracking` permission. Do not collect IMEI, SIM phone number, phone location, screenshots, keystrokes, or raw route parameters for this feature.
+
+**Reason:**
+Support needs an install inventory and usage reports without relying on persistent hardware identifiers or recording app contents and background activity.
+
+**Rule:**
+Derive account and tenant from the authenticated user, validate install ownership for every event batch, and delete the install metadata and usage events when that user withdraws consent. Keep the consent switch in More > Preferences and keep privacy disclosures aligned. Sponsor placements may later add placement-key impression/click events, but must have separate campaign controls and disclosures; event schema readiness does not authorize ad delivery or personalized targeting.

@@ -99,6 +99,10 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
     if (rest.endsWith('/cancel')) return [{ key: 'push-notifications', action: 'edit' }];
     return [{ key: 'push-notifications', action: verb }];
   }
+  if (root === 'mobile-app-tracking') {
+    if (rest === 'install' || rest === 'events' || rest === 'consent') return [];
+    if (rest.startsWith('admin/')) return [{ key: 'app-tracking', action: rest.endsWith('/export') ? 'export' : 'view' }];
+  }
   if (root === 'audit-logs') return [{ key: 'audit-logs', action: rest.startsWith('export') ? 'export' : 'view' }];
   if (root === 'cities') return [{ key: 'settings.cities', action: verb }];
   if (root === 'site-settings') {

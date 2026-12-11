@@ -36,6 +36,7 @@ yarn-error.*
 # Firebase credentials
 google-services.json
 GoogleService-Info.plist
+/play-store-key.json
 
 # typescript
 *.tsbuildinfo

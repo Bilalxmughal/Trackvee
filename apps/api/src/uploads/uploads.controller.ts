@@ -11,7 +11,10 @@ import { diskStorage } from 'multer';
 import { extname, join } from 'path';
 import { existsSync, mkdirSync } from 'fs';
 import { ApiBearerAuth, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { INTERNAL_STAFF_ROLES } from '@yotrack/types';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
 
 const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 
@@ -19,7 +22,8 @@ const UPLOAD_DIR = join(process.cwd(), 'public', 'uploads');
 @Controller('uploads')
 export class UploadsController {
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @Roles(...INTERNAL_STAFF_ROLES)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Post('image')
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(

@@ -1,12 +1,8 @@
 import type { Metadata } from 'next';
-import Script from 'next/script';
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 import CookieNotice from '@/components/CookieNotice';
+import SiteAnalytics from '@/components/SiteAnalytics';
 import ScrollAnimations from '@/components/ScrollAnimations';
-
-const GA_ID = 'G-XXXXXXXXXX';
 
 export const metadata: Metadata = {
   title: 'TrackVee — GPS Vehicle Tracking in Pakistan',
@@ -68,15 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <CookieNotice />
         <ScrollAnimations />
-        <Analytics />
-        <SpeedInsights />
-        <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
-        <Script id="ga-init" strategy="afterInteractive">{`
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', '${GA_ID}');
-        `}</Script>
+        <SiteAnalytics />
       </body>
     </html>
   );

@@ -90,6 +90,15 @@ export default function Footer() {
               <li><span className="text-sm text-gray-500">Lahore, Pakistan</span></li>
             </ul>
           </div>
+
+          <div>
+            <h5 className="text-sm font-bold text-gray-900 mb-4">Legal</h5>
+            <ul className="space-y-2.5">
+              <li><Link href="/privacy" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Terms of Service</Link></li>
+              <li><Link href="/account-deletion" className="text-sm text-gray-500 hover:text-gray-900 transition-colors">Account Deletion</Link></li>
+            </ul>
+          </div>
         </div>
 
         <div className="border-t border-gray-100 pt-6 flex flex-wrap justify-between items-center gap-3">

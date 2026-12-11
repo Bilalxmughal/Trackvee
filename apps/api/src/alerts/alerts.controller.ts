@@ -69,8 +69,8 @@ export class AlertsController {
   }
 
   @Post('push-token')
-  registerPushToken(@CurrentUser() user: User, @Body() body: { token?: unknown; platform?: unknown; supportsCustomSounds?: unknown; supportsDynamicSounds?: unknown; dynamicSoundIds?: unknown; soundEnabled?: unknown }) {
-    return this.svc.registerPushToken(user, body?.token, body?.platform, body?.supportsCustomSounds, body?.supportsDynamicSounds, body?.dynamicSoundIds, body?.soundEnabled);
+  registerPushToken(@CurrentUser() user: User, @Body() body: { token?: unknown; platform?: unknown; installationId?: unknown; supportsCustomSounds?: unknown; supportsDynamicSounds?: unknown; dynamicSoundIds?: unknown; soundEnabled?: unknown }) {
+    return this.svc.registerPushToken(user, body?.token, body?.platform, body?.supportsCustomSounds, body?.supportsDynamicSounds, body?.dynamicSoundIds, body?.soundEnabled, body?.installationId);
   }
 
   @Delete('push-token')

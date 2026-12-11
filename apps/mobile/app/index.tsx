@@ -3,7 +3,6 @@ import { Animated, Easing, Image, Pressable, StyleSheet, Text, useWindowDimensio
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import logo from '../assets/trackvee-logo.png';
-import appIcon from '../assets/favicon.png';
 import fleetIllustration from '../assets/get-started-fleet.png';
 import { useAuth } from '../src/auth/AuthProvider';
 import { useTheme } from '../src/hooks/useTheme';
@@ -58,7 +57,7 @@ export default function GetStartedScreen() {
   if (loading || user) {
     return (
       <SafeAreaView style={[styles.safe, { alignItems: 'center', justifyContent: 'center' }]}>
-        <Animated.Image source={appIcon} style={[styles.splashIcon, { opacity: pulse }]} resizeMode="contain" />
+        <Animated.Image source={logo} style={[styles.splashLogo, { opacity: pulse }]} resizeMode="contain" accessibilityLabel="Trackvee" />
       </SafeAreaView>
     );
   }
@@ -99,7 +98,7 @@ export default function GetStartedScreen() {
 
 function createStyles(t: AppTheme, compact: boolean) { return StyleSheet.create({
   safe: { flex: 1, backgroundColor: t.bg },
-  splashIcon: { width: 120, height: 120 },
+  splashLogo: { width: 190, height: 54 },
   content: { flex: 1, paddingHorizontal: 28, paddingTop: compact ? 8 : 20, paddingBottom: compact ? 10 : 18 },
   hero: { flex: 1, justifyContent: 'center' },
   logo: { width: compact ? 175 : 190, height: compact ? 50 : 54, alignSelf: 'center', marginBottom: compact ? 24 : 34 },

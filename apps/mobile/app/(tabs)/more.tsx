@@ -1,13 +1,15 @@
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRef, useState } from 'react';
+import { Alert, Animated, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import { TablerIcon } from '../../src/components/TablerIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useThemeContext, type ThemeMode } from '../../src/contexts/ThemeContext';
+import { getMobileUsageConsent, setMobileUsageConsent } from '../../src/lib/mobileAppTracking';
 
 export default function MoreScreen() {
   const t = useTheme();
@@ -19,7 +21,29 @@ export default function MoreScreen() {
   const roleLabel = user?.role.replace('client_', '').replaceAll('_', ' ') || '';
   const appVersion = Constants.expoConfig?.version || '1.0.0';
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [usageAnalyticsEnabled, setUsageAnalyticsEnabled] = useState(false);
+  const [usageConsentLoaded, setUsageConsentLoaded] = useState(false);
   const slideAnim = useRef(new Animated.Value(80)).current;
+
+  useEffect(() => {
+    let alive = true;
+    if (!user?.id) { setUsageConsentLoaded(true); return; }
+    void getMobileUsageConsent(user.id).then(value => {
+      if (!alive) return;
+      setUsageAnalyticsEnabled(value === 'allowed');
+      setUsageConsentLoaded(true);
+    }).catch(() => { if (alive) setUsageConsentLoaded(true); });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  const setUsageAnalytics = (enabled: boolean) => {
+    if (!user?.id || !usageConsentLoaded) return;
+    setUsageAnalyticsEnabled(enabled);
+    void setMobileUsageConsent(user.id, enabled ? 'allowed' : 'declined').catch(() => {
+      setUsageAnalyticsEnabled(!enabled);
+      Alert.alert('Unable to update preference', 'Please try again.');
+    });
+  };
 
   const openSignOut = () => {
     setShowSignOutConfirm(true);
@@ -31,6 +55,14 @@ export default function MoreScreen() {
   const confirmSignOut = () => {
     closeSignOut();
     setTimeout(() => { void logout(); }, 220);
+  };
+
+  const openLegalPage = (path: 'privacy' | 'terms' | 'account-deletion') => {
+    void WebBrowser.openBrowserAsync(`https://trackvee.com/${path}`, {
+      controlsColor: t.red,
+      dismissButtonStyle: 'close',
+      enableBarCollapsing: true,
+    }).catch(() => Alert.alert('Unable to open page', 'Check your internet connection and try again.'));
   };
 
   const hasFleet = canDo('vehicles') || canDo('geofences') || canDo('pois') || canDo('driver-behavior') || canDo('maintenance') || canDo('alerts') || canDo('engine_cut');
@@ -103,9 +135,28 @@ export default function MoreScreen() {
         {/* Preferences */}
         <SectionLabel label="PREFERENCES" t={t} />
         <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
+          <View style={styles.row}>
+            <View style={[styles.iconWrap, { backgroundColor: '#6B72800f' }]}>
+              <TablerIcon name="activity" size={18} color="#6B7280" />
+            </View>
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: t.ink }]}>App usage analytics</Text>
+              <Text style={[styles.rowSub, { color: t.secondary }]}>Share page time and device details while the app is open</Text>
+            </View>
+            <Switch value={usageAnalyticsEnabled} onValueChange={setUsageAnalytics} disabled={!usageConsentLoaded} trackColor={{ false: t.border, true: '#fca5a5' }} thumbColor={usageAnalyticsEnabled ? t.red : '#f4f3f4'} />
+          </View>
+          <View style={[styles.divider, { backgroundColor: t.border }]} />
           <AppearanceRow themeMode={themeMode} setThemeMode={setThemeMode} t={t} />
           <Row icon="map-off" iconBg="#10B9810f" iconColor="#10B981" title="Offline Maps" sub="Download tiles for offline use" t={t} onPress={() => router.push('/offline-map')} />
           <Row icon="headset" iconBg="#3B82F60f" iconColor="#3B82F6" title="Support" sub="WhatsApp, phone or email" t={t} onPress={() => router.push('/support')} last />
+        </View>
+
+        {/* Legal and privacy */}
+        <SectionLabel label="LEGAL & PRIVACY" t={t} />
+        <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
+          <Row icon="shield" iconBg="#3B82F60f" iconColor="#3B82F6" title="Privacy Policy" sub="How Trackvee handles account and vehicle data" t={t} onPress={() => openLegalPage('privacy')} />
+          <Row icon="file-download" iconBg="#6B72800f" iconColor="#6B7280" title="Terms of Service" sub="Terms for using Trackvee services" t={t} onPress={() => openLegalPage('terms')} />
+          <Row icon="trash" iconBg="#EF44440f" iconColor="#EF4444" title="Request account deletion" sub="Request removal of your account data" t={t} onPress={() => openLegalPage('account-deletion')} last />
         </View>
 
         {/* Account */}
