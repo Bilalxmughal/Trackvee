@@ -5,6 +5,8 @@
 ## 2026-12-11
 
 ### Fixed
+- [Admin] Standardize summary metric cards across Vehicles, Devices, Device Health, Command Center, and Mobile Push Notifications.
+- [Admin/API] Fix the Hetzner performance chart to use the full card width and add persisted 24-hour/7-day host, API, gateway, PostgreSQL, and active-tracker trends; configurable threshold alerts and backup-file freshness checks use migration 064.
 - [Admin/API] Add an internal Server Health & Operations page with Hetzner host/PM2 status, recent API workflow runs and an audited, allowlisted button to deploy API and run pending migrations; automatic push deployments remain enabled.
 - [API/Admin] Create B2C Individual organizations with one `client_user` primary login so the configurable B2C role grants apply; retain fixed `client_owner` for B2B and migrate existing B2C logins with session revocation.
 - [Portal/Mobile] Gate Device Health menus, summaries, and data loading with the dedicated `device-health.view` role permission so B2C users cannot see it when that grant is disabled.

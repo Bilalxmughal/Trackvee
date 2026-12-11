@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, FormEvent, useRef } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconHistory, IconDownload, IconFileImport, IconUpload } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconEye, IconHistory, IconDownload, IconFileImport, IconUpload, IconCar, IconCircleCheck, IconAlertTriangle, IconArchive } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';
@@ -15,6 +15,7 @@ import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
 import { ORG_ROLES } from '../config/roles';
 import PageHeader from '../components/PageHeader';
+import MetricCard from '../components/MetricCard';
 import Spinner from '../components/Spinner';
 import DateRangePicker from '../components/DateRangePicker';
 import Modal from '../components/Modal';
@@ -289,8 +290,13 @@ export default function VehiclesPage() {
         </div>
       } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(120px, 1fr))', gap: 12, padding: '14px 24px' }}>
-        {([['All Vehicles', 'all', '#374151'], ['Active', 'active', '#16a34a'], ['Expired', 'expired', '#dc2626'], ['Archived', 'archived', '#6b7280']] as const).map(([label, key, color]) => <div key={key} style={{ borderLeft: `3px solid ${color}`, padding: '8px 12px', background: 'var(--bg2)' }}><div style={{ color: 'var(--muted)', fontSize: 11 }}>{label}</div><div style={{ color, fontSize: 20, fontWeight: 700, marginTop: 3 }}>{countLifecycle(key)}</div></div>)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, padding: '14px 24px' }}>
+        {([
+          ['All Vehicles', 'all', '#2563eb', <IconCar size={20} />],
+          ['Active', 'active', '#16a34a', <IconCircleCheck size={20} />],
+          ['Expired', 'expired', '#dc2626', <IconAlertTriangle size={20} />],
+          ['Archived', 'archived', '#6b7280', <IconArchive size={20} />],
+        ] as const).map(([label, key, color, icon]) => <MetricCard key={key} label={label} value={countLifecycle(key)} accent={color} icon={icon} />)}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative' }}>

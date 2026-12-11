@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   IconRefresh, IconAlertTriangle, IconCheck, IconX,
-  IconBolt, IconBoltOff, IconSearch, IconLoader2,
+  IconBolt, IconBoltOff, IconSearch, IconLoader2, IconCar,
 } from '@tabler/icons-react';
 import PageHeader from '../components/PageHeader';
+import MetricCard from '../components/MetricCard';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { UserRole } from '@yotrack/types';
@@ -165,17 +166,12 @@ export default function CommandCenterPage() {
       )}
 
       {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 24 }}>
         {[
-          { label: 'Total Vehicles', value: vehicles.length, color: dark ? '#f3f4f6' : '#111' },
-          { label: 'Engine Active', value: vehicles.filter(v => !v.lastImmobilizer).length, color: '#16a34a' },
-          { label: 'Engine Cut', value: vehicles.filter(v => v.lastImmobilizer).length, color: '#dc2626' },
-        ].map(k => (
-          <div key={k.label} style={{ ...card, padding: '16px 18px', textAlign: 'center' }}>
-            <div style={{ fontSize: 24, fontWeight: 700, color: k.color }}>{loading ? '—' : k.value}</div>
-            <div style={{ fontSize: 11, color: dark ? '#9ca3af' : '#6b7280', fontWeight: 600, marginTop: 2 }}>{k.label}</div>
-          </div>
-        ))}
+          { label: 'Total Vehicles', value: vehicles.length, color: '#2563eb', icon: <IconCar size={20} /> },
+          { label: 'Engine Active', value: vehicles.filter(v => !v.lastImmobilizer).length, color: '#16a34a', icon: <IconBolt size={20} /> },
+          { label: 'Engine Cut', value: vehicles.filter(v => v.lastImmobilizer).length, color: '#dc2626', icon: <IconBoltOff size={20} /> },
+        ].map(k => <MetricCard key={k.label} label={k.label} value={loading ? '—' : k.value} accent={k.color} icon={k.icon} />)}
       </div>
 
       {/* Search */}

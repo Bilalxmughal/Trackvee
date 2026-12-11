@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { IconCpu, IconRefresh, IconSearch, IconDownload } from '@tabler/icons-react';
+import { IconCpu, IconRefresh, IconSearch, IconDownload, IconWifi, IconClock, IconWifiOff, IconAlertTriangle } from '@tabler/icons-react';
 import TableCard from '../components/TableCard';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import MetricCard from '../components/MetricCard';
 import TablePagination, { useTablePagination } from '../components/TablePagination';
 import { useCityFilter } from '../contexts/CityFilterContext';
 
@@ -121,16 +122,13 @@ export default function DeviceHealthPage() {
         </button>
       } />
       <div style={{ padding: '0 24px 24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, marginBottom: 14 }}>
           {[
-            { label: 'Online', value: counts.online, color: '#16a34a' },
-            { label: 'Delayed', value: counts.delayed, color: '#d97706' },
-            { label: 'Offline', value: counts.offline, color: '#dc2626' },
-            { label: 'With issues', value: counts.issues, color: '#6b7280' },
-          ].map(item => <div key={item.label} style={card}>
-            <div style={{ fontSize: 23, fontWeight: 700, color: item.color, lineHeight: 1.1 }}>{loading ? '—' : item.value}</div>
-            <div style={{ ...muted, marginTop: 5 }}>{item.label}</div>
-          </div>)}
+            { label: 'Online', value: counts.online, color: '#16a34a', icon: <IconWifi size={20} /> },
+            { label: 'Delayed', value: counts.delayed, color: '#d97706', icon: <IconClock size={20} /> },
+            { label: 'Offline', value: counts.offline, color: '#dc2626', icon: <IconWifiOff size={20} /> },
+            { label: 'With issues', value: counts.issues, color: '#6b7280', icon: <IconAlertTriangle size={20} /> },
+          ].map(item => <MetricCard key={item.label} label={item.label} value={loading ? '—' : item.value} accent={item.color} icon={item.icon} />)}
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>

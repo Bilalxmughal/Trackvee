@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
-import { IconPlus, IconSearch, IconEdit, IconTrash, IconDownload, IconUpload, IconFileImport, IconArrowsExchange, IconMessage, IconCopy, IconCheck, IconX as IconXMark } from '@tabler/icons-react';
+import { IconPlus, IconSearch, IconEdit, IconTrash, IconDownload, IconUpload, IconFileImport, IconArrowsExchange, IconMessage, IconCopy, IconCheck, IconX as IconXMark, IconCpu, IconPackage } from '@tabler/icons-react';
 import CustomSelect from '../components/CustomSelect';
 import ExportButton from '../components/ExportButton';
 import TableCard from '../components/TableCard';
@@ -11,6 +11,7 @@ import { fmtDate } from '../utils/date';
 import SkeletonTable from '../components/SkeletonTable';
 import { useCityFilter } from '../contexts/CityFilterContext';
 import PageHeader from '../components/PageHeader';
+import MetricCard from '../components/MetricCard';
 import DateRangePicker from '../components/DateRangePicker';
 import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -308,10 +309,10 @@ export default function DevicesPage() {
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: `devices-${new Date().toISOString().slice(0, 10)}.csv` });
     a.click(); URL.revokeObjectURL(a.href);
   };
-  const summaryCards: { label: string; value: number; color: string }[] = [
-    { label: 'Total Devices', value: summary.total, color: '#111' },
-    { label: 'Assigned Devices', value: summary.assigned, color: '#16a34a' },
-    { label: 'In Stock', value: summary.inStock, color: '#dc2626' },
+  const summaryCards = [
+    { label: 'Total Devices', value: summary.total, color: '#2563eb', icon: <IconCpu size={20} /> },
+    { label: 'Assigned Devices', value: summary.assigned, color: '#16a34a', icon: <IconArrowsExchange size={20} /> },
+    { label: 'In Stock', value: summary.inStock, color: '#dc2626', icon: <IconPackage size={20} /> },
   ];
 
   return (
@@ -328,8 +329,8 @@ export default function DevicesPage() {
         </div>
       } />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(150px, 1fr))', gap: 12, padding: '14px 24px' }}>
-        {summaryCards.map(card => <div key={card.label} style={{ padding: '14px 16px', background: 'var(--bg2)', borderLeft: `3px solid ${card.color}` }}><div style={{ fontSize: 11, color: 'var(--muted)' }}>{card.label}</div><div style={{ marginTop: 5, fontSize: 22, fontWeight: 700, color: card.color }}>{card.value}</div></div>)}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, padding: '14px 24px' }}>
+        {summaryCards.map(card => <MetricCard key={card.label} label={card.label} value={loading ? '—' : card.value} accent={card.color} icon={card.icon} />)}
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 24px', flexWrap: 'wrap' }}>

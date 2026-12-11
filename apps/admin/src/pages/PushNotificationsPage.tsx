@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
-import { IconArrowLeft, IconBellRinging, IconCalendarEvent, IconChevronDown, IconDownload, IconEye, IconFilter, IconRefresh, IconSearch, IconSend, IconUsers, IconX } from '@tabler/icons-react';
+import { IconArrowLeft, IconBellRinging, IconCalendarEvent, IconChevronDown, IconDownload, IconEye, IconFilter, IconRefresh, IconSearch, IconSend, IconUsers, IconX, IconClick } from '@tabler/icons-react';
 import { endOfDay, isWithinInterval, startOfDay } from 'date-fns';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import MetricCard from '../components/MetricCard';
 import TableCard from '../components/TableCard';
 import TablePagination, { useTablePagination } from '../components/TablePagination';
 import DateRangePicker, { type DateRange } from '../components/DateRangePicker';
@@ -288,12 +289,12 @@ export default function PushNotificationsPage() {
       : <PageHeader title="Mobile Push Notifications" action={canCreate ? <button type="button" onClick={() => setComposeOpen(true)} style={actionButton}><IconBellRinging size={15} />Compose notification</button> : undefined} />}
     <div style={{ padding: '0 24px 28px', display: 'grid', gap: 16 }}>
       {!campaignId && <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 10 }}>
-        <Metric label="Total campaigns" value={filteredCampaigns.length} secondary={secondary} border={border} />
-        <Metric label="Sent / partial" value={sentCampaigns} secondary={secondary} border={border} />
-        <Metric label="Scheduled" value={scheduledCampaigns} secondary={secondary} border={border} />
-        <Metric label="Recipients" value={totalRecipients.toLocaleString()} secondary={secondary} border={border} />
-        <Metric label="Clicks · rate" value={`${totalClicks.toLocaleString()} · ${campaignClickRate}%`} secondary={secondary} border={border} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+        <MetricCard label="Total campaigns" value={filteredCampaigns.length} accent="#2563eb" icon={<IconBellRinging size={20} />} />
+        <MetricCard label="Sent / partial" value={sentCampaigns} accent="#16a34a" icon={<IconSend size={20} />} />
+        <MetricCard label="Scheduled" value={scheduledCampaigns} accent="#d97706" icon={<IconCalendarEvent size={20} />} />
+        <MetricCard label="Recipients" value={totalRecipients.toLocaleString()} accent="#7c3aed" icon={<IconUsers size={20} />} />
+        <MetricCard label="Clicks · rate" value={`${totalClicks.toLocaleString()} · ${campaignClickRate}%`} accent="#dc2626" icon={<IconClick size={20} />} />
       </div>
       {composeOpen && <div role="presentation" style={{ position: 'fixed', inset: 0, zIndex: 9998, padding: 18, display: 'grid', placeItems: 'center', background: 'rgba(0,0,0,.62)', animation: 'campaignBackdropIn .18s ease-out' }}>
       <div role="dialog" aria-modal="true" aria-labelledby="compose-campaign-title" style={{ width: 'min(780px, 97vw)', maxHeight: 'min(900px, 94vh)', overflow: 'hidden', display: 'flex', flexDirection: 'column', border: `1px solid ${border}`, borderRadius: 12, background: surface, boxShadow: '0 24px 80px rgba(0,0,0,.32)', animation: 'campaignComposeIn .22s cubic-bezier(.2,.75,.25,1)' }}>

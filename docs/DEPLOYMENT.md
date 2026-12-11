@@ -38,6 +38,8 @@ The login failure limiter is in process memory and matches the current single-fo
 
 The Admin Server page can manually dispatch the same `deploy.yml` workflow used by automatic pushes. Automatic `main` push deployments remain enabled. To enable the Admin button and deployment history, add `GITHUB_ACTIONS_DISPATCH_TOKEN` to `/root/yotrack/.env` using a fine-grained token restricted to this repository with **Actions: write** permission; do not grant Contents write and never put the token in Vite/Admin configuration. GitHub's workflow-dispatch endpoint requires Actions write. After saving the token on Hetzner, restart `trackvee-api` once so ConfigModule loads it. Admin dispatch targets only `main` and `deploy.yml`; the existing workflow still runs regression checks, migrations, build, restart, and health verification. Never accept arbitrary shell commands or workflow names from the Admin request.
 
+Migration `064_server_monitoring.sql` adds one-minute host/API/gateway/PostgreSQL/tracker metric history, threshold settings, and alert records. The API samples in the background; 24-hour/7-day history becomes available as samples accumulate and is retained for 30 days. Optional backup freshness monitoring reads `SERVER_BACKUP_DIR` from `/root/yotrack/.env` and expects non-empty files named `yotrack-db-*.sql.gz`. It does not create backups or validate/restore them; keep backup creation, off-site retention, integrity checks, and restore drills in a separate managed job. No historical data is backfilled, so charts start after deployment.
+
 Configure these repository Actions secrets once before enabling the workflow:
 
 | Secret | Value |
