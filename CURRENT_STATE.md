@@ -12,6 +12,14 @@ Mobile App Tracking API and migration 062 are deployed on Hetzner. The current l
 
 Mobile Share Links now wait for the `share-links.view` grant before appearing or loading data; unauthorized direct navigation shows a clear access state, and API load messages are surfaced. This fix is local and not pushed; see KI-066.
 
+Portal and Mobile dashboards now support combined City and Vehicle Group filters across fleet metrics and dashboard lists. Filter data remains limited to the signed-in user's vehicle scope; Portal build and Mobile typecheck pass locally. These changes are not pushed or deployed.
+
+Mobile Map now keeps separate notices for missing Location and Notifications OS permissions, retries permission prompts when possible, opens system Settings after denial, and rechecks when the app returns to foreground. OS permission is kept distinct from push-token registration. Local source change; not pushed or device-verified.
+
+Social links are configurable under Admin Website Settings > Get in Touch and are shared by the marketing footer and Mobile More. Both surfaces hide links unless Admin explicitly enables them. Mobile More uses the “STAY IN THE LOOP” section label, matching typography, rounded-square icons, and a flat icon row. Social taps use OS link handling to open an installed social app or external browser. TikTok stays visible before a profile URL is configured when enabled. Website/Mobile URLs are platform-domain checked and HTTPS-only. Local source change; physical-device/site runtime verification pending.
+
+Website default partner logos now use text fallbacks instead of Clearbit requests. Next development output is isolated in `.next-dev` from production `.next` output to prevent local chunk/manifest 404s when builds and dev server overlap. Restart the local web dev server to apply the new output directory; changes are not pushed.
+
 Share Link creation now derives the tenant from the selected vehicle for internal Admin accounts, while client create requests remain organization- and vehicle-scoped. This API fix is local and not deployed; see KI-067.
 
 ## Production architecture

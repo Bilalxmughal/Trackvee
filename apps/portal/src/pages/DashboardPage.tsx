@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CarIcon as IconCar, CpuIcon as IconCpu, BellIcon as IconBell, MoonStarsIcon as IconZzz, ParkIcon as IconParking, WifiHighIcon as IconWifi, WifiSlashIcon as IconWifiOff, KeyIcon as IconKey, KeyIcon as IconKeyOff, WrenchIcon as IconTool, ArrowClockwiseIcon as IconRefresh, CheckIcon as IconCheck, PulseIcon as IconActivity, WarningIcon as IconAlertTriangle, CheckCircleIcon as IconCircleCheck, GaugeIcon as IconGauge, MapPinIcon as IconMapPin, WarningCircleIcon as IconAlertCircle, ClockIcon as IconClock } from '@phosphor-icons/react';
+import { CarIcon as IconCar, CpuIcon as IconCpu, BellIcon as IconBell, MoonStarsIcon as IconZzz, ParkIcon as IconParking, WifiHighIcon as IconWifi, WifiSlashIcon as IconWifiOff, KeyIcon as IconKey, KeyIcon as IconKeyOff, WrenchIcon as IconTool, ArrowClockwiseIcon as IconRefresh, CheckIcon as IconCheck, PulseIcon as IconActivity, WarningIcon as IconAlertTriangle, CheckCircleIcon as IconCircleCheck, GaugeIcon as IconGauge, MapPinIcon as IconMapPin, WarningCircleIcon as IconAlertCircle, ClockIcon as IconClock, FunnelSimpleIcon as IconFilter, XIcon as IconClose } from '@phosphor-icons/react';
 import api from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { usePortalPerms } from '../contexts/PortalPermsContext';
@@ -8,23 +8,26 @@ import { fmtDate } from '../lib/date';
 interface LivePoint {
   imei: string; speedKmh: number; ignition?: boolean | null; timestamp: string; vehicleStatus?: 'moving' | 'idle' | 'parked' | 'offline';
 }
+interface FleetDevice { id: string; imei: string; cityId?: string | null; vehicle: { id: string; cityId?: string | null } | null; }
+interface VehicleGroup { id: string; name: string; vehicleIds: string[]; }
+interface City { id: string; name: string; }
 interface DeviceHealth {
   deviceId: string; connection: 'online' | 'delayed' | 'offline' | 'never_seen';
   lastPacketAt: string | null; gsmSignal: number | null; voltageLevel: string | null;
   issues: string[]; vehicle?: { licensePlate: string | null; name: string } | null;
 }
 interface AlertLog {
-  id: string; alertName: string; alertType: string; vehiclePlate: string | null;
+  id: string; imei?: string; alertName: string; alertType: string; vehiclePlate: string | null;
   triggeredAt: string;
 }
 interface MileageRow { imei: string; plate: string | null; kmToday: number; }
 interface MaintenanceItem {
-  id: string; vehicleLicensePlate: string | null; serviceType: string;
+  id: string; vehicleId?: string; vehicle?: { id: string } | null; vehicleLicensePlate: string | null; serviceType: string;
   isDue: boolean; dueDate: string | null; estimatedDueDateFromDistance: string | null;
 }
 interface ExpiringDevice {
   id: string; imei: string; expiresAt: string;
-  vehicle: { licensePlate: string | null; name: string } | null;
+  vehicle: { id?: string; licensePlate: string | null; name: string } | null;
 }
 
 function vehicleStatus(pt: LivePoint): 'moving' | 'idle' | 'parked' | 'offline' {
@@ -56,17 +59,27 @@ const LABEL: React.CSSProperties = {
   fontSize: 10, fontWeight: 700, color: '#999', textTransform: 'uppercase',
   letterSpacing: 0.8, marginBottom: 14,
 };
+const filterSelectStyle: React.CSSProperties = {
+  height: 32, minWidth: 132, padding: '0 10px', border: '1px solid #e5e7eb', borderRadius: 7,
+  background: '#fff', color: '#374151', fontSize: 11.5, outlineColor: '#dc2626',
+};
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { canDo } = usePortalPerms();
   const canViewDeviceHealth = canDo('device-health', 'view');
+  const canViewGroups = canDo('vehicle-groups', 'view');
   const [livePoints, setLivePoints] = useState<LivePoint[]>([]);
   const [devices, setDevices] = useState<DeviceHealth[]>([]);
   const [alertLogs, setAlertLogs] = useState<AlertLog[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
   const [expiring, setExpiring] = useState<ExpiringDevice[]>([]);
   const [mileage, setMileage] = useState<MileageRow[]>([]);
+  const [fleetDevices, setFleetDevices] = useState<FleetDevice[]>([]);
+  const [vehicleGroups, setVehicleGroups] = useState<VehicleGroup[]>([]);
+  const [cities, setCities] = useState<City[]>([]);
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState(Date.now());
@@ -101,6 +114,23 @@ export default function DashboardPage() {
 
   useEffect(() => { fetchAll(false); }, [fetchAll]);
   useEffect(() => {
+    let active = true;
+    const requests = [
+      api.get<FleetDevice[]>('/devices').catch(() => ({ data: [] as FleetDevice[] })),
+      api.get<City[]>('/cities').catch(() => ({ data: [] as City[] })),
+      canViewGroups
+        ? api.get<VehicleGroup[]>('/vehicle-groups').catch(() => ({ data: [] as VehicleGroup[] }))
+        : Promise.resolve({ data: [] as VehicleGroup[] }),
+    ] as const;
+    Promise.all(requests).then(([deviceResult, cityResult, groupResult]) => {
+      if (!active) return;
+      setFleetDevices(deviceResult.data);
+      setCities(cityResult.data);
+      setVehicleGroups(groupResult.data);
+    });
+    return () => { active = false; };
+  }, [canViewGroups]);
+  useEffect(() => {
     intervalRef.current = setInterval(() => fetchAll(true), 60000);
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [fetchAll]);
@@ -110,52 +140,96 @@ export default function DashboardPage() {
   }, []);
   void agoTick;
 
+  const hasDashboardFilter = !!selectedCityId || !!selectedGroupId;
+  const filteredFleetDevices = useMemo(() => {
+    if (!hasDashboardFilter) return fleetDevices;
+    const group = vehicleGroups.find(item => item.id === selectedGroupId);
+    const groupedIds = selectedGroupId === '__unassigned__'
+      ? new Set(fleetDevices.filter(device => device.vehicle?.id && !vehicleGroups.some(item => item.vehicleIds.includes(device.vehicle!.id))).map(device => device.vehicle!.id))
+      : group ? new Set(group.vehicleIds) : null;
+    return fleetDevices.filter(device => {
+      const vehicleId = device.vehicle?.id;
+      if (!vehicleId) return false;
+      const cityId = device.vehicle?.cityId ?? device.cityId ?? null;
+      if (selectedCityId === '__unassigned__' ? !!cityId : selectedCityId ? cityId !== selectedCityId : false) return false;
+      if (groupedIds && !groupedIds.has(vehicleId)) return false;
+      if (selectedGroupId && !groupedIds) return false;
+      return true;
+    });
+  }, [fleetDevices, hasDashboardFilter, selectedCityId, selectedGroupId, vehicleGroups]);
+  const filteredImeis = useMemo(() => new Set(filteredFleetDevices.map(device => device.imei)), [filteredFleetDevices]);
+  const filteredDeviceIds = useMemo(() => new Set(filteredFleetDevices.map(device => device.id)), [filteredFleetDevices]);
+  const filteredVehicleIds = useMemo(() => new Set(filteredFleetDevices.map(device => device.vehicle?.id).filter((id): id is string => !!id)), [filteredFleetDevices]);
+  const filteredLivePoints = useMemo(() => hasDashboardFilter ? livePoints.filter(point => filteredImeis.has(point.imei)) : livePoints, [filteredImeis, hasDashboardFilter, livePoints]);
+  const filteredHealthDevices = useMemo(() => hasDashboardFilter ? devices.filter(device => filteredDeviceIds.has(device.deviceId)) : devices, [devices, filteredDeviceIds, hasDashboardFilter]);
+  const filteredAlerts = useMemo(() => hasDashboardFilter ? alertLogs.filter(log => !!log.imei && filteredImeis.has(log.imei)) : alertLogs, [alertLogs, filteredImeis, hasDashboardFilter]);
+  const filteredMileage = useMemo(() => hasDashboardFilter ? mileage.filter(row => filteredImeis.has(row.imei)) : mileage, [filteredImeis, hasDashboardFilter, mileage]);
+  const filteredMaintenance = useMemo(() => hasDashboardFilter ? maintenance.filter(item => {
+    const vehicleId = item.vehicleId ?? item.vehicle?.id;
+    return !!vehicleId && filteredVehicleIds.has(vehicleId);
+  }) : maintenance, [filteredVehicleIds, hasDashboardFilter, maintenance]);
+  const filteredExpiring = useMemo(() => hasDashboardFilter ? expiring.filter(item => filteredImeis.has(item.imei) || (!!item.vehicle?.id && filteredVehicleIds.has(item.vehicle.id))) : expiring, [expiring, filteredImeis, filteredVehicleIds, hasDashboardFilter]);
+
+  const cityOptions = useMemo(() => {
+    const cityIds = new Set(fleetDevices.map(device => device.vehicle?.cityId ?? device.cityId ?? null));
+    const options = cities.filter(city => cityIds.has(city.id)).map(city => ({ id: city.id, name: city.name }));
+    if (cityIds.has(null)) options.push({ id: '__unassigned__', name: 'Unassigned' });
+    return options;
+  }, [cities, fleetDevices]);
+  const groupOptions = useMemo(() => {
+    const vehicleIds = new Set(fleetDevices.map(device => device.vehicle?.id).filter((id): id is string => !!id));
+    const options = vehicleGroups.filter(group => group.vehicleIds.some(id => vehicleIds.has(id)));
+    const assignedIds = new Set(options.flatMap(group => group.vehicleIds));
+    if ([...vehicleIds].some(id => !assignedIds.has(id))) options.push({ id: '__unassigned__', name: 'Unassigned', vehicleIds: [...vehicleIds].filter(id => !assignedIds.has(id)) });
+    return options;
+  }, [fleetDevices, vehicleGroups]);
+
   const statusCounts = useMemo(() => {
     const c = { moving: 0, idle: 0, parked: 0, offline: 0 };
-    livePoints.forEach(pt => c[vehicleStatus(pt)]++);
+    filteredLivePoints.forEach(pt => c[vehicleStatus(pt)]++);
     return c;
-  }, [livePoints]);
+  }, [filteredLivePoints]);
 
   const ignitionCounts = useMemo(() => {
     let on = 0, off = 0;
-    livePoints.forEach(pt => {
+    filteredLivePoints.forEach(pt => {
       const age = (Date.now() - new Date(pt.timestamp).getTime()) / 60000;
       if (age > 10) return;
       if (pt.ignition) on++; else off++;
     });
     return { on, off };
-  }, [livePoints]);
+  }, [filteredLivePoints]);
 
   const deviceHealth = useMemo(() => ({
-    online: devices.filter(d => d.connection === 'online').length,
-    delayed: devices.filter(d => d.connection === 'delayed').length,
-    offline: devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length,
-    issues: devices.filter(d => d.issues.length > 0).length,
-  }), [devices]);
+    online: filteredHealthDevices.filter(d => d.connection === 'online').length,
+    delayed: filteredHealthDevices.filter(d => d.connection === 'delayed').length,
+    offline: filteredHealthDevices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length,
+    issues: filteredHealthDevices.filter(d => d.issues.length > 0).length,
+  }), [filteredHealthDevices]);
 
-  const totalVehicles = livePoints.length;
+  const totalVehicles = filteredLivePoints.length;
   const orgName = user?.organizationName || '';
   const agoLabel = fmtAgo(Date.now() - lastRefreshed);
 
-  const dueMaintenance = maintenance.filter(m => m.isDue);
+  const dueMaintenance = filteredMaintenance.filter(m => m.isDue);
 
-  const expiryWarnings = useMemo(() => expiring.filter(d => {
+  const expiryWarnings = useMemo(() => filteredExpiring.filter(d => {
     const days = daysUntil(d.expiresAt);
     return days <= 30;
-  }), [expiring]);
+  }), [filteredExpiring]);
 
   const geofenceAlerts = useMemo(() =>
-    alertLogs.filter(l => l.alertType === 'geofence' || l.alertType === 'poi').slice(0, 8),
-  [alertLogs]);
+    filteredAlerts.filter(l => l.alertType === 'geofence' || l.alertType === 'poi').slice(0, 8),
+  [filteredAlerts]);
 
-  const offlineLong = useMemo(() => devices.filter(d => {
+  const offlineLong = useMemo(() => filteredHealthDevices.filter(d => {
     if (d.connection !== 'offline' && d.connection !== 'never_seen') return false;
     if (!d.lastPacketAt) return true;
     const age = (Date.now() - new Date(d.lastPacketAt).getTime()) / 3600000;
     return age >= 1;
-  }), [devices]);
+  }), [filteredHealthDevices]);
 
-  const totalMileageToday = useMemo(() => mileage.reduce((s, r) => s + r.kmToday, 0), [mileage]);
+  const totalMileageToday = useMemo(() => filteredMileage.reduce((s, r) => s + r.kmToday, 0), [filteredMileage]);
 
   return (
     <div style={{ padding: '24px 28px', overflowY: 'auto', height: '100%' }}>
@@ -183,6 +257,25 @@ export default function DashboardPage() {
         </div>
       </div>
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+
+      {(cityOptions.length > 0 || groupOptions.length > 0) && <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#6b7280', fontSize: 11, fontWeight: 700 }}><IconFilter size={14}/> Filter fleet</span>
+        {cityOptions.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 11 }}>
+          City
+          <select aria-label="Filter dashboard by city" value={selectedCityId} onChange={event => setSelectedCityId(event.target.value)} style={filterSelectStyle}>
+            <option value="">All cities</option>
+            {cityOptions.map(city => <option key={city.id} value={city.id}>{city.name}</option>)}
+          </select>
+        </label>}
+        {groupOptions.length > 0 && <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#6b7280', fontSize: 11 }}>
+          Vehicle group
+          <select aria-label="Filter dashboard by vehicle group" value={selectedGroupId} onChange={event => setSelectedGroupId(event.target.value)} style={filterSelectStyle}>
+            <option value="">All groups</option>
+            {groupOptions.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
+          </select>
+        </label>}
+        {hasDashboardFilter && <button type="button" onClick={() => { setSelectedCityId(''); setSelectedGroupId(''); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, height: 31, border: 0, background: 'transparent', color: '#dc2626', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}><IconClose size={13}/> Clear filters</button>}
+      </div>}
 
       {/* Fleet Status KPIs */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 10, marginBottom: 16 }}>
@@ -226,7 +319,7 @@ export default function DashboardPage() {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 10, fontSize: 11, color: '#aaa' }}>Total: {loading ? '—' : devices.length} devices</div>
+          <div style={{ marginTop: 10, fontSize: 11, color: '#aaa' }}>Total: {loading ? '—' : filteredHealthDevices.length} devices</div>
         </div>}
 
         {/* Recent Alerts */}
@@ -235,14 +328,14 @@ export default function DashboardPage() {
             <div style={LABEL}>Recent Alert Events</div>
             {loading ? (
               <div style={{ fontSize: 12, color: '#bbb' }}>Loading…</div>
-            ) : alertLogs.length === 0 ? (
+            ) : filteredAlerts.length === 0 ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 0', color: '#16a34a' }}>
                 <IconCircleCheck size={16}/>
                 <span style={{ fontSize: 13, fontWeight: 600 }}>No recent alerts</span>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {alertLogs.slice(0, 7).map(log => {
+                {filteredAlerts.slice(0, 7).map(log => {
                   const age = Math.round((Date.now() - new Date(log.triggeredAt).getTime()) / 60000);
                   const ageStr = age < 60 ? `${age}m ago` : `${Math.floor(age / 60)}h ago`;
                   return (
@@ -257,7 +350,7 @@ export default function DashboardPage() {
                     </div>
                   );
                 })}
-                {alertLogs.length > 7 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{alertLogs.length - 7} more</div>}
+                {filteredAlerts.length > 7 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{filteredAlerts.length - 7} more</div>}
               </div>
             )}
           </div>
@@ -284,11 +377,11 @@ export default function DashboardPage() {
                 {dueMaintenance.length > 5 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{dueMaintenance.length - 5} more</div>}
               </div>
             </>
-          ) : expiring.length > 0 ? (
+          ) : filteredExpiring.length > 0 ? (
             <>
               <div style={LABEL}>Expiring Devices</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                {expiring.slice(0, 5).map(d => {
+                {filteredExpiring.slice(0, 5).map(d => {
                   const days = daysUntil(d.expiresAt);
                   return (
                     <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0', borderBottom: '1px solid #f9fafb' }}>
@@ -320,8 +413,8 @@ export default function DashboardPage() {
                 </div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#555' }}>Active alerts</span>
-                  <span style={{ fontSize: 18, fontWeight: 800, color: alertLogs.length > 0 ? '#dc2626' : '#111' }}>
-                    {loading ? '—' : alertLogs.length}
+                  <span style={{ fontSize: 18, fontWeight: 800, color: filteredAlerts.length > 0 ? '#dc2626' : '#111' }}>
+                    {loading ? '—' : filteredAlerts.length}
                   </span>
                 </div>
               </div>
@@ -331,10 +424,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Offline Devices Table */}
-      {canViewDeviceHealth && !loading && devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length > 0 && (
+      {canViewDeviceHealth && !loading && filteredHealthDevices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length > 0 && (
         <div style={{ ...CARD, marginBottom: 14 }}>
           <div style={LABEL}>
-            Offline / Never Connected Devices ({devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length})
+            Offline / Never Connected Devices ({filteredHealthDevices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length})
           </div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
@@ -345,7 +438,7 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').slice(0, 8).map(d => {
+              {filteredHealthDevices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').slice(0, 8).map(d => {
                 const age = d.lastPacketAt ? Math.max(0, Math.floor((Date.now() - new Date(d.lastPacketAt).getTime()) / 60000)) : null;
                 const ageStr = age === null ? 'Never' : age < 60 ? `${age}m ago` : `${Math.floor(age / 60)}h ago`;
                 return (
@@ -394,7 +487,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Row: Daily Mileage + Geofence Notifications + Last Seen Summary ── */}
-      {!loading && (mileage.length > 0 || geofenceAlerts.length > 0 || (canViewDeviceHealth && offlineLong.length > 0)) && (
+      {!loading && (filteredMileage.length > 0 || geofenceAlerts.length > 0 || (canViewDeviceHealth && offlineLong.length > 0)) && (
         <div style={{ display: 'grid', gridTemplateColumns: canViewDeviceHealth ? '1fr 1fr 1fr' : '1fr 1fr', gap: 14, marginBottom: 14 }}>
 
           {/* Daily Mileage */}
@@ -406,17 +499,17 @@ export default function DashboardPage() {
                 {totalMileageToday.toLocaleString(undefined, { maximumFractionDigits: 0 })} km total
               </span>
             </div>
-            {mileage.length === 0 ? (
+            {filteredMileage.length === 0 ? (
               <div style={{ fontSize: 12, color: '#bbb' }}>No movement recorded today.</div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {mileage.slice(0, 7).map(r => (
+                {filteredMileage.slice(0, 7).map(r => (
                   <div key={r.imei} style={{ display: 'flex', alignItems: 'center', padding: '6px 0', borderBottom: '1px solid #f9fafb' }}>
                     <span style={{ flex: 1, fontSize: 12, color: '#333', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.plate ?? r.imei}</span>
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#2563eb', minWidth: 50, textAlign: 'right' }}>{r.kmToday.toLocaleString()} km</span>
                   </div>
                 ))}
-                {mileage.length > 7 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{mileage.length - 7} more vehicles</div>}
+                {filteredMileage.length > 7 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{filteredMileage.length - 7} more vehicles</div>}
               </div>
             )}
           </div>
@@ -492,9 +585,9 @@ export default function DashboardPage() {
       )}
 
       {/* Expiring Devices full table if maintenance not shown */}
-      {!loading && expiring.length > 0 && !canDo('maintenance', 'view') && (
+      {!loading && filteredExpiring.length > 0 && !canDo('maintenance', 'view') && (
         <div style={{ ...CARD, marginBottom: 14 }}>
-          <div style={LABEL}>Expiring Devices ({expiring.length})</div>
+          <div style={LABEL}>Expiring Devices ({filteredExpiring.length})</div>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
@@ -504,7 +597,7 @@ export default function DashboardPage() {
               </tr>
             </thead>
             <tbody>
-              {expiring.map(d => {
+              {filteredExpiring.map(d => {
                 const days = daysUntil(d.expiresAt);
                 return (
                   <tr key={d.id}>

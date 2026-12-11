@@ -1,5 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { IconBrandFacebook, IconBrandInstagram, IconBrandLinkedin, IconBrandTiktok } from '@tabler/icons-react';
+import { DEFAULT_SOCIAL_LINKS, safeSocialHref, type SocialLinks, type SocialPlatform } from '@/lib/settings';
 
 const steps = [
   { n: 1, title: 'Get a quote', desc: 'Tell us about your vehicles and requirements.' },
@@ -8,25 +10,19 @@ const steps = [
   { n: 4, title: 'Ongoing support', desc: 'Our team is here to help whenever you need us.' },
 ];
 
-const socials = [
-  {
-    label: 'LinkedIn',
-    href: 'https://www.linkedin.com/company/trackvee',
-    icon: <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>,
-  },
-  {
-    label: 'Facebook',
-    href: 'https://www.facebook.com/Trackvee',
-    icon: <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>,
-  },
-  {
-    label: 'Instagram',
-    href: 'https://www.instagram.com/Trackvee',
-    icon: <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>,
-  },
+const socialMeta: { id: SocialPlatform; label: string; color: string; Icon: typeof IconBrandLinkedin }[] = [
+  { id: 'linkedin', label: 'LinkedIn', color: '#0a66c2', Icon: IconBrandLinkedin },
+  { id: 'facebook', label: 'Facebook', color: '#1877f2', Icon: IconBrandFacebook },
+  { id: 'instagram', label: 'Instagram', color: '#c13584', Icon: IconBrandInstagram },
+  { id: 'tiktok', label: 'TikTok', color: '#111827', Icon: IconBrandTiktok },
 ];
 
-export default function CtaBanner() {
+export default function CtaBanner({ socials }: { socials?: SocialLinks }) {
+  const socialLinks = socialMeta.flatMap(({ id, ...meta }) => {
+    const setting = socials?.[id] ?? DEFAULT_SOCIAL_LINKS[id];
+    if (setting?.enabled !== true) return [];
+    return [{ ...meta, href: safeSocialHref(id, setting.url) }];
+  });
   return (
     <div className="min-h-screen flex flex-col">
 
@@ -73,12 +69,20 @@ export default function CtaBanner() {
                 <Image src="/logo.webp" alt="TrackVee" width={140} height={40} className="h-8 w-auto mb-2.5 mix-blend-multiply" />
               </Link>
               <p className="text-xs text-gray-500 max-w-xs mb-3">Reliable GPS vehicle tracking for individuals and businesses across Pakistan.</p>
-              <div className="flex gap-2">
-                {socials.map(s => (
-                  <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
-                    className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center text-gray-400 hover:text-brand hover:border-brand transition-colors">
-                    {s.icon}
-                  </a>
+              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">Follow us</div>
+              <div className="flex flex-wrap gap-2">
+                {socialLinks.map(s => (
+                  s.href ? (
+                    <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`Follow TrackVee on ${s.label}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-gray-500 transition-all hover:-translate-y-0.5 hover:border-transparent hover:bg-red-50 hover:text-brand">
+                      <s.Icon size={17} stroke={1.8} style={{ color: s.color }} />
+                    </a>
+                  ) : (
+                    <span key={s.label} aria-label={`${s.label} profile link not configured`} title={`${s.label} profile link not configured`}
+                      className="flex h-9 w-9 cursor-not-allowed items-center justify-center rounded-full border border-gray-200 bg-gray-50 opacity-50">
+                      <s.Icon size={17} stroke={1.8} style={{ color: s.color }} />
+                    </span>
+                  )
                 ))}
               </div>
             </div>

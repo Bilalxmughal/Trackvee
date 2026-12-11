@@ -29,7 +29,7 @@ export default async function Home() {
         <Packages packages={s.packages} />
         <FAQ />
         <Contact contactInfo={s.contact} />
-        <CtaBanner />
+        <CtaBanner socials={s.contact?.socials} />
       </main>
       <WhatsAppButton />
       <ScrollToTop />

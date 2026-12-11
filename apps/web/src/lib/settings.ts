@@ -60,6 +60,33 @@ export interface ContactSettings {
   address: string;
   hours: string;
   hoursSub: string;
+  socials?: SocialLinks;
+}
+
+export type SocialPlatform = 'linkedin' | 'facebook' | 'instagram' | 'tiktok';
+export interface SocialLinkSetting { url: string; enabled: boolean; }
+export type SocialLinks = Record<SocialPlatform, SocialLinkSetting>;
+
+export const DEFAULT_SOCIAL_LINKS: SocialLinks = {
+  linkedin: { url: 'https://www.linkedin.com/company/trackvee', enabled: true },
+  facebook: { url: 'https://www.facebook.com/Trackvee', enabled: true },
+  instagram: { url: 'https://www.instagram.com/Trackvee', enabled: true },
+  tiktok: { url: '', enabled: true },
+};
+
+export function safeSocialHref(platform: SocialPlatform, rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    const url = new URL(rawUrl.trim());
+    const domains: Record<SocialPlatform, string> = {
+      linkedin: 'linkedin.com', facebook: 'facebook.com', instagram: 'instagram.com', tiktok: 'tiktok.com',
+    };
+    const domain = domains[platform];
+    if (url.protocol !== 'https:' || url.username || url.password || ![domain, `www.${domain}`].includes(url.hostname)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 export interface SiteSettings {

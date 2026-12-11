@@ -2,9 +2,22 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-12
+
+### Added
+- [Admin/API/Marketing/Mobile] Manage LinkedIn, Facebook, Instagram, and TikTok links under Website Settings > Get in Touch and show enabled links in the website footer and Mobile More.
+
+### Fixed
+- [Mobile] Rename the More screen app label and installed app display name to Trackvee Live.
+- [Website/Mobile] Hide social icons unless the Admin setting is explicitly enabled; style Mobile More's “Stay in the loop” heading like the other section labels and match its icons to the rounded-square preference icons.
+- [Mobile] Open social profile links through the OS so an installed social app can handle them instead of opening an in-app browser.
+- [Marketing/Mobile] Show the four social icons without a social card or text labels; keep TikTok visible until a profile URL is configured.
+- [Website] Replace Clearbit default logos with local text fallbacks and separate Next.js development output from production builds to prevent stale local asset 404s.
+
 ## 2026-12-11
 
 ### Fixed
+- [Mobile] Keep Map permission notices visible until Location and Notifications OS permissions are granted; recheck after returning from Settings.
 - [API] Fix Share Link creation for internal Admin users by deriving the new link's organization from its selected vehicle; preserve authenticated client and vehicle scoping for Portal/Mobile users.
 - [Mobile] Gate Share Links with its own `share-links.view` grant and show the API's safe load error instead of an opaque generic alert.
 - [Mobile] Replace native pull-to-refresh spinners across mobile lists with the Trackvee animated location mark while preserving native pull gestures.

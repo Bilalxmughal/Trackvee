@@ -13,7 +13,10 @@ interface SolutionsSettings { heading: string; description: string; cards: Solut
 interface MobileFeature  { title: string; desc: string; }
 interface MobileAppSettings { heading: string; description: string; points: MobileFeature[]; playStoreUrl: string; appStoreUrl: string; imageUrl: string; }
 interface PackageItem { name: string; desc: string; features: string[]; featured: boolean; ctaLabel: string; ctaLink: string; }
-interface ContactSettings { whatsapp: string; phone: string; emailSales: string; emailSupport: string; address: string; hours: string; hoursSub: string; }
+type SocialPlatform = 'linkedin' | 'facebook' | 'instagram' | 'tiktok';
+interface SocialLink { url: string; enabled: boolean; }
+type SocialLinks = Record<SocialPlatform, SocialLink>;
+interface ContactSettings { whatsapp: string; phone: string; emailSales: string; emailSupport: string; address: string; hours: string; hoursSub: string; socials: SocialLinks; }
 interface CtaItem { label: string; href: string; visible: boolean; }
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
@@ -54,7 +57,20 @@ const mkContact = (): ContactSettings => ({
   whatsapp: '+92 300 0000000', phone: '+92 300 0000000',
   emailSales: 'sales@trackvee.com', emailSupport: 'support@trackvee.com',
   address: 'Lahore, Pakistan', hours: 'Mon – Sat: 9:00 AM – 6:00 PM', hoursSub: 'Sunday closed',
+  socials: {
+    linkedin: { url: 'https://www.linkedin.com/company/trackvee', enabled: true },
+    facebook: { url: 'https://www.facebook.com/Trackvee', enabled: true },
+    instagram: { url: 'https://www.instagram.com/Trackvee', enabled: true },
+    tiktok: { url: '', enabled: true },
+  },
 });
+
+const SOCIAL_PLATFORMS: { id: SocialPlatform; label: string; placeholder: string; color: string }[] = [
+  { id: 'linkedin', label: 'LinkedIn', placeholder: 'https://www.linkedin.com/company/trackvee', color: '#0a66c2' },
+  { id: 'facebook', label: 'Facebook', placeholder: 'https://www.facebook.com/Trackvee', color: '#1877f2' },
+  { id: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/Trackvee', color: '#c13584' },
+  { id: 'tiktok', label: 'TikTok', placeholder: 'https://www.tiktok.com/@youraccount', color: '#111827' },
+];
 const emptyPartner = (): PartnerItem => ({ name: '', logoUrl: '', abbr: '', enabled: true });
 const mkCtas = (): CtaItem[] => [
   { label: 'WebTrack',    href: 'https://portal.trackvee.com', visible: true },
@@ -160,9 +176,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </div>
   );
 }
-function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ value, onChange, ariaLabel }: { value: boolean; onChange: (v: boolean) => void; ariaLabel?: string }) {
   return (
-    <button type="button" onClick={() => onChange(!value)} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: value ? '#dc2626' : '#ccc', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0 }}>
+    <button type="button" aria-label={ariaLabel ?? (value ? 'Turn off' : 'Turn on')} aria-pressed={value} onClick={() => onChange(!value)} style={{ width: 40, height: 22, borderRadius: 11, border: 0, background: value ? '#dc2626' : '#ccc', position: 'relative', cursor: 'pointer', transition: 'background .2s', flexShrink: 0 }}>
       <span style={{ position: 'absolute', top: 3, left: value ? 21 : 3, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left .2s', boxShadow: '0 1px 3px rgba(0,0,0,.2)' }} />
     </button>
   );
@@ -312,7 +328,11 @@ export default function WebsiteSettingsPanel() {
       if (d.solutions) setSolutions(d.solutions as SolutionsSettings);
       if (d.mobileApp) setMobileApp(d.mobileApp as MobileAppSettings);
       if (d.packages)  setPackages(d.packages as PackageItem[]);
-      if (d.contact)   setContact(d.contact as ContactSettings);
+      if (d.contact) {
+        const defaults = mkContact();
+        const saved = d.contact as Partial<ContactSettings>;
+        setContact({ ...defaults, ...saved, socials: { ...defaults.socials, ...(saved.socials ?? {}) } });
+      }
       if (d.cta)       setCtas(d.cta as CtaItem[]);
     }).catch(() => {});
   }, []);
@@ -326,6 +346,28 @@ export default function WebsiteSettingsPanel() {
       setTimeout(() => setSaved(p => ({ ...p, [key]: false })), 2500);
     } catch { toast('Save failed', 'error'); }
     finally { setSaving(p => ({ ...p, [key]: false })); }
+  };
+
+  const saveContact = () => {
+    const domainByPlatform: Record<SocialPlatform, string> = {
+      linkedin: 'linkedin.com', facebook: 'facebook.com', instagram: 'instagram.com', tiktok: 'tiktok.com',
+    };
+    for (const platform of SOCIAL_PLATFORMS) {
+      const link = draftContact!.socials[platform.id];
+      if (!link.url.trim()) continue;
+      try {
+        const url = new URL(link.url.trim());
+        const domain = domainByPlatform[platform.id];
+        if (url.protocol !== 'https:' || url.username || url.password || ![domain, `www.${domain}`].includes(url.hostname)) throw new Error();
+      } catch {
+        toast(`Enter a valid HTTPS ${platform.label} link.`, 'error');
+        return;
+      }
+    }
+    const next = { ...draftContact!, socials: Object.fromEntries(SOCIAL_PLATFORMS.map(platform => [platform.id, { ...draftContact!.socials[platform.id], url: draftContact!.socials[platform.id].url.trim() }])) as SocialLinks };
+    setContact(next);
+    setEditingContact(false);
+    void saveKey('contact', next, 'Contact and social links saved!');
   };
 
   const inp: React.CSSProperties = { ...inputStyle, marginTop: 0 };
@@ -754,7 +796,7 @@ export default function WebsiteSettingsPanel() {
                   </button>
                 : <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={() => setEditingContact(false)} style={{ padding: '7px 14px', background: 'transparent', border: `1px solid ${dark ? '#333' : '#ddd'}`, borderRadius: 8, fontSize: 13, cursor: 'pointer', color: 'var(--text2)' }}>Cancel</button>
-                    <button onClick={() => { setContact(draftContact!); setEditingContact(false); saveKey('contact', draftContact!, 'Contact info saved!'); }}
+                    <button onClick={saveContact}
                       style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '7px 18px', background: '#dc2626', color: '#fff', border: 0, borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
                       <IconDeviceFloppy size={14} /> Save Changes
                     </button>
@@ -810,6 +852,32 @@ export default function WebsiteSettingsPanel() {
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>{contact.address}</div>
                   </div>
                 )}
+              </div>
+            </div>
+
+            <div style={{ marginTop: 24 }}>
+              <SectionTitle sub="Choose the profile links shown in the website footer and Mobile app">Social media</SectionTitle>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
+                {SOCIAL_PLATFORMS.map(platform => {
+                  const link = (editingContact ? draftContact : contact)!.socials[platform.id];
+                  return (
+                    <div key={platform.id} style={{ ...card(), display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+                          <span style={{ width: 30, height: 30, borderRadius: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: `${platform.color}12`, color: platform.color, fontSize: 14, fontWeight: 800 }} aria-hidden="true">{platform.label[0]}</span>
+                          <div>
+                            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{platform.label}</div>
+                            <div style={{ fontSize: 10, color: 'var(--muted)' }}>{!link.enabled ? 'Hidden' : link.url ? 'Visible on website and app' : 'Icon visible; add profile link'}</div>
+                          </div>
+                        </div>
+                        {editingContact && <Toggle ariaLabel={`${link.enabled ? 'Hide' : 'Show'} ${platform.label}`} value={link.enabled} onChange={enabled => setDraftContact(prev => ({ ...prev!, socials: { ...prev!.socials, [platform.id]: { ...prev!.socials[platform.id], enabled } } }))} />}
+                      </div>
+                      {editingContact
+                        ? <Field label="Profile URL"><input type="url" style={{ ...inp, fontSize: 12 }} value={link.url} onChange={event => setDraftContact(prev => ({ ...prev!, socials: { ...prev!.socials, [platform.id]: { ...prev!.socials[platform.id], url: event.target.value } } }))} placeholder={platform.placeholder} /></Field>
+                        : <div style={{ fontSize: 11, color: 'var(--muted)', overflowWrap: 'anywhere' }}>{link.url || 'No profile link added'}</div>}
+                    </div>
+                  );
+                })}
               </div>
             </div>
 

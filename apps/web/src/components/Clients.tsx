@@ -24,20 +24,28 @@ const industries = [
 ];
 
 const DEFAULT_PARTNERS: PartnerItem[] = [
-  { name: 'Jazz', logoUrl: 'https://logo.clearbit.com/jazz.com.pk', abbr: 'Jazz', enabled: true },
-  { name: 'Zong', logoUrl: 'https://logo.clearbit.com/zong.com.pk', abbr: 'Zong', enabled: true },
-  { name: 'Telenor', logoUrl: 'https://logo.clearbit.com/telenor.com.pk', abbr: 'Telenor', enabled: true },
-  { name: 'Teltonika', logoUrl: 'https://logo.clearbit.com/teltonika.com', abbr: 'Teltonika', enabled: true },
-  { name: 'Queclink', logoUrl: 'https://logo.clearbit.com/queclink.com', abbr: 'Queclink', enabled: true },
-  { name: 'Auto Telematics', logoUrl: 'https://logo.clearbit.com/autotelematics.com', abbr: 'ATS-GO', enabled: true },
+  { name: 'Jazz', logoUrl: '', abbr: 'Jazz', enabled: true },
+  { name: 'Zong', logoUrl: '', abbr: 'Zong', enabled: true },
+  { name: 'Telenor', logoUrl: '', abbr: 'Telenor', enabled: true },
+  { name: 'Teltonika', logoUrl: '', abbr: 'Teltonika', enabled: true },
+  { name: 'Queclink', logoUrl: '', abbr: 'Queclink', enabled: true },
+  { name: 'Auto Telematics', logoUrl: '', abbr: 'ATS-GO', enabled: true },
 ];
 
 function LogoImg({ name, logo, abbr }: { name: string; logo: string; abbr: string }) {
+  const safeLogo = logo.startsWith('/') ? logo : (() => {
+    try {
+      const url = new URL(logo);
+      return url.protocol === 'https:' && url.hostname !== 'logo.clearbit.com' ? logo : '';
+    } catch {
+      return '';
+    }
+  })();
   return (
     <div className="flex items-center justify-center shrink-0 px-8">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={logo}
+      {safeLogo && <img
+        src={safeLogo}
         alt={name}
         className="h-10 max-w-[130px] object-contain grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all"
         onError={(e) => {
@@ -45,8 +53,8 @@ function LogoImg({ name, logo, abbr }: { name: string; logo: string; abbr: strin
           t.style.display = 'none';
           if (t.nextSibling) (t.nextSibling as HTMLElement).style.display = 'block';
         }}
-      />
-      <span className="hidden text-sm font-bold text-gray-400">{abbr || name}</span>
+      />}
+      <span className={`${safeLogo ? 'hidden' : ''} text-sm font-bold text-gray-400`}>{abbr || name}</span>
     </div>
   );
 }

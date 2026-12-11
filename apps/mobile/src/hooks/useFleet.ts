@@ -25,7 +25,8 @@ export interface FleetDevice {
   imei: string;
   displayId: number;
   status: string;
-  vehicle: { id: string; displayId: number; name: string; licensePlate: string | null; make: string | null; model: string | null } | null;
+  cityId?: string | null;
+  vehicle: { id: string; displayId: number; name: string; licensePlate: string | null; make: string | null; model: string | null; cityId?: string | null } | null;
 }
 export interface FleetVehicle {
   id: string;
@@ -34,6 +35,7 @@ export interface FleetVehicle {
   licensePlate: string | null;
   make: string | null;
   model: string | null;
+  cityId?: string | null;
   odometerKm?: number;
 }
 export interface FleetItem { vehicle: FleetVehicle | null; device: FleetDevice; point: LivePoint | null; }

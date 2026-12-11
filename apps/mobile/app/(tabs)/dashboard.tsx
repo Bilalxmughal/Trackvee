@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TrackveeIndicator as ActivityIndicator, TrackveeRefreshOverlay } from '../../src/components/TrackveeLoader';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -9,10 +9,13 @@ import api from '../../src/lib/api';
 import { useFleet, getFleetStatus, displayVehicleName } from '../../src/hooks/useFleet';
 import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
+import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 
 interface MileageRow { imei: string; plate: string | null; kmToday: number; }
-interface AlertLog { id: string; alertName: string; alertType: string; vehiclePlate: string | null; timestamp: string; }
-interface Vehicle { id: string; licensePlate: string | null; subscriptionExpiresAt?: string | null; }
+interface AlertLog { id: string; imei?: string; alertName: string; alertType: string; vehiclePlate: string | null; timestamp: string; }
+interface Vehicle { id: string; cityId?: string | null; licensePlate: string | null; subscriptionExpiresAt?: string | null; }
+interface VehicleGroup { id: string; name: string; vehicleIds: string[]; }
+interface City { id: string; name: string; }
 interface MaintenanceItem {
   id: string; serviceType: string; status: string;
   vehicle: { id: string; licensePlate: string | null; name: string | null } | null;
@@ -100,12 +103,35 @@ function Card({ children, t, style }: { children: React.ReactNode; t: ReturnType
 export default function DashboardScreen() {
   const t = useTheme();
   const { items, loading: fleetLoading } = useFleet();
+  const { canDo } = usePortalPermissions();
+  const canViewGroups = canDo('vehicle-groups', 'view');
   const [mileage, setMileage] = useState<MileageRow[]>([]);
   const [alertLogs, setAlertLogs] = useState<AlertLog[]>([]);
   const [expiryWarnings, setExpiryWarnings] = useState<Vehicle[]>([]);
   const [maintenance, setMaintenance] = useState<MaintenanceItem[]>([]);
+  const [vehicleGroups, setVehicleGroups] = useState<VehicleGroup[]>([]);
+  const [cities, setCities] = useState<City[]>([]);
+  const [selectedCityId, setSelectedCityId] = useState('');
+  const [selectedGroupId, setSelectedGroupId] = useState('');
+  const [filterModal, setFilterModal] = useState<'city' | 'group' | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const seq = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const requests = [
+      api.get<City[]>('/cities').catch(() => ({ data: [] as City[] })),
+      canViewGroups
+        ? api.get<VehicleGroup[]>('/vehicle-groups').catch(() => ({ data: [] as VehicleGroup[] }))
+        : Promise.resolve({ data: [] as VehicleGroup[] }),
+    ] as const;
+    Promise.all(requests).then(([cityResult, groupResult]) => {
+      if (!active) return;
+      setCities(cityResult.data);
+      setVehicleGroups(groupResult.data);
+    });
+    return () => { active = false; };
+  }, [canViewGroups]);
 
   const fetchExtras = useCallback(async () => {
     const id = ++seq.current;
@@ -136,34 +162,75 @@ export default function DashboardScreen() {
 
   const onRefresh = async () => { setRefreshing(true); await fetchExtras(); setRefreshing(false); };
 
+  const hasDashboardFilter = !!selectedCityId || !!selectedGroupId;
+  const groupMembers = useMemo(() => {
+    if (!selectedGroupId) return null;
+    if (selectedGroupId === '__unassigned__') {
+      const assigned = new Set(vehicleGroups.flatMap(group => group.vehicleIds));
+      return new Set(items.map(item => item.vehicle?.id).filter((id): id is string => !!id && !assigned.has(id)));
+    }
+    return new Set(vehicleGroups.find(group => group.id === selectedGroupId)?.vehicleIds ?? []);
+  }, [items, selectedGroupId, vehicleGroups]);
+  const filteredItems = useMemo(() => {
+    if (!hasDashboardFilter) return items;
+    return items.filter(item => {
+      const cityId = item.vehicle?.cityId ?? item.device.cityId ?? null;
+      if (selectedCityId === '__unassigned__' ? !!cityId : selectedCityId ? cityId !== selectedCityId : false) return false;
+      if (groupMembers && (!item.vehicle?.id || !groupMembers.has(item.vehicle.id))) return false;
+      if (selectedGroupId && !groupMembers) return false;
+      return true;
+    });
+  }, [groupMembers, hasDashboardFilter, items, selectedCityId, selectedGroupId]);
+  const filteredImeis = useMemo(() => new Set(filteredItems.map(item => item.device.imei)), [filteredItems]);
+  const filteredVehicleIds = useMemo(() => new Set(filteredItems.map(item => item.vehicle?.id).filter((id): id is string => !!id)), [filteredItems]);
+  const filteredMileage = useMemo(() => hasDashboardFilter ? mileage.filter(row => filteredImeis.has(row.imei)) : mileage, [filteredImeis, hasDashboardFilter, mileage]);
+  const filteredAlerts = useMemo(() => hasDashboardFilter ? alertLogs.filter(log => !!log.imei && filteredImeis.has(log.imei)) : alertLogs, [alertLogs, filteredImeis, hasDashboardFilter]);
+  const filteredExpiryWarnings = useMemo(() => hasDashboardFilter ? expiryWarnings.filter(vehicle => filteredVehicleIds.has(vehicle.id)) : expiryWarnings, [expiryWarnings, filteredVehicleIds, hasDashboardFilter]);
+  const filteredMaintenance = useMemo(() => hasDashboardFilter ? maintenance.filter(item => !!item.vehicle?.id && filteredVehicleIds.has(item.vehicle.id)) : maintenance, [filteredVehicleIds, hasDashboardFilter, maintenance]);
+
+  const cityOptions = useMemo(() => {
+    const cityIds = new Set(items.map(item => item.vehicle?.cityId ?? item.device.cityId ?? null));
+    const options = cities.filter(city => cityIds.has(city.id)).map(city => ({ id: city.id, name: city.name }));
+    if (cityIds.has(null)) options.push({ id: '__unassigned__', name: 'Unassigned' });
+    return options;
+  }, [cities, items]);
+  const groupOptions = useMemo(() => {
+    const availableIds = new Set(items.map(item => item.vehicle?.id).filter((id): id is string => !!id));
+    const options = vehicleGroups.filter(group => group.vehicleIds.some(id => availableIds.has(id)));
+    const assignedIds = new Set(options.flatMap(group => group.vehicleIds));
+    const unassignedIds = [...availableIds].filter(id => !assignedIds.has(id));
+    if (unassignedIds.length) options.push({ id: '__unassigned__', name: 'Unassigned', vehicleIds: unassignedIds });
+    return options;
+  }, [items, vehicleGroups]);
+
   // Fleet counts
-  const moving  = items.filter(i => getFleetStatus(i.point) === 'moving').length;
-  const idle    = items.filter(i => getFleetStatus(i.point) === 'idle').length;
-  const parked  = items.filter(i => getFleetStatus(i.point) === 'parked').length;
-  const offline = items.filter(i => getFleetStatus(i.point) === 'offline').length;
-  const total   = items.length;
+  const moving  = filteredItems.filter(i => getFleetStatus(i.point) === 'moving').length;
+  const idle    = filteredItems.filter(i => getFleetStatus(i.point) === 'idle').length;
+  const parked  = filteredItems.filter(i => getFleetStatus(i.point) === 'parked').length;
+  const offline = filteredItems.filter(i => getFleetStatus(i.point) === 'offline').length;
+  const total   = filteredItems.length;
 
   // Speeding — vehicles currently >80 km/h, sorted desc
-  const speeding = items
+  const speeding = filteredItems
     .filter(i => i.point && getFleetStatus(i.point) === 'moving' && (i.point.speedKmh ?? 0) > 80)
     .sort((a, b) => (b.point?.speedKmh ?? 0) - (a.point?.speedKmh ?? 0));
 
   // Daily mileage
-  const totalKm = mileage.reduce((s, r) => s + r.kmToday, 0);
-  const maxKm   = mileage[0]?.kmToday ?? 1;
+  const totalKm = filteredMileage.reduce((s, r) => s + r.kmToday, 0);
+  const maxKm   = filteredMileage[0]?.kmToday ?? 1;
 
   // Alerts breakdown
-  const geofenceAlerts = alertLogs.filter(l => l.alertType === 'geofence' || l.alertType === 'poi');
-  const speedAlerts    = alertLogs.filter(l => l.alertType === 'speed');
-  const otherAlerts    = alertLogs.filter(l => l.alertType !== 'geofence' && l.alertType !== 'poi' && l.alertType !== 'speed');
+  const geofenceAlerts = filteredAlerts.filter(l => l.alertType === 'geofence' || l.alertType === 'poi');
+  const speedAlerts    = filteredAlerts.filter(l => l.alertType === 'speed');
+  const otherAlerts    = filteredAlerts.filter(l => l.alertType !== 'geofence' && l.alertType !== 'poi' && l.alertType !== 'speed');
 
   // Offline vehicles (>1h)
-  const offlineLong = items.filter(i => !i.point || Date.now() - new Date(i.point.timestamp).getTime() > 60 * 60_000);
+  const offlineLong = filteredItems.filter(i => !i.point || Date.now() - new Date(i.point.timestamp).getTime() > 60 * 60_000);
 
   // 24h heatmap — count alert logs per hour today
   const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
   const hourlyCounts = Array.from({ length: 24 }, (_, h) =>
-    alertLogs.filter(l => {
+    filteredAlerts.filter(l => {
       const d = new Date(l.timestamp);
       return d >= todayStart && d.getHours() === h;
     }).length
@@ -199,11 +266,26 @@ export default function DashboardScreen() {
       >
         <Text style={[s.title, { color: t.ink }]}>Dashboard</Text>
 
+        {(cityOptions.length > 0 || groupOptions.length > 0) && <View style={s.filtersRow}>
+          <PhosphorIcon name="funnel" size={15} color={t.secondary} />
+          {cityOptions.length > 0 && <Pressable onPress={() => setFilterModal('city')} style={[s.filterButton, { backgroundColor: t.card, borderColor: selectedCityId ? t.red : t.border }]} accessibilityRole="button" accessibilityLabel="Filter dashboard by city">
+            <PhosphorIcon name="map-pin" size={14} color={selectedCityId ? t.red : t.secondary} />
+            <Text style={[s.filterButtonText, { color: selectedCityId ? t.red : t.ink }]} numberOfLines={1}>{cityOptions.find(city => city.id === selectedCityId)?.name ?? 'All cities'}</Text>
+            <PhosphorIcon name="down" size={12} color={t.secondary} />
+          </Pressable>}
+          {groupOptions.length > 0 && <Pressable onPress={() => setFilterModal('group')} style={[s.filterButton, { backgroundColor: t.card, borderColor: selectedGroupId ? t.red : t.border }]} accessibilityRole="button" accessibilityLabel="Filter dashboard by vehicle group">
+            <PhosphorIcon name="folder-open" size={14} color={selectedGroupId ? t.red : t.secondary} />
+            <Text style={[s.filterButtonText, { color: selectedGroupId ? t.red : t.ink }]} numberOfLines={1}>{groupOptions.find(group => group.id === selectedGroupId)?.name ?? 'All groups'}</Text>
+            <PhosphorIcon name="down" size={12} color={t.secondary} />
+          </Pressable>}
+          {hasDashboardFilter && <Pressable onPress={() => { setSelectedCityId(''); setSelectedGroupId(''); }} accessibilityRole="button" accessibilityLabel="Clear dashboard filters" style={s.clearFilters}><Text style={{ color: t.red, fontSize: 11, fontWeight: '600' }}>Clear</Text></Pressable>}
+        </View>}
+
         {/* Expiry banner */}
-        {expiryWarnings.length > 0 && (
+        {filteredExpiryWarnings.length > 0 && (
           <View style={[s.banner, { backgroundColor: '#fef3c7' }]}>
             <PhosphorIcon name="alert-triangle" size={15} color="#d97706" />
-            <Text style={s.bannerText}>{expiryWarnings.length} vehicle{expiryWarnings.length > 1 ? 's' : ''} subscription expiring soon</Text>
+            <Text style={s.bannerText}>{filteredExpiryWarnings.length} vehicle{filteredExpiryWarnings.length > 1 ? 's' : ''} subscription expiring soon</Text>
           </View>
         )}
 
@@ -238,7 +320,7 @@ export default function DashboardScreen() {
             { label: 'Geofence', count: geofenceAlerts.length, color: '#7c3aed', icon: 'geofence' },
             { label: 'Speed',    count: speedAlerts.length,    color: '#dc2626', icon: 'gauge' },
             { label: 'Other',    count: otherAlerts.length,    color: '#0369a1', icon: 'bell' },
-            { label: 'Total',    count: alertLogs.length,      color: '#374151', icon: 'activity' },
+            { label: 'Total',    count: filteredAlerts.length, color: '#374151', icon: 'activity' },
           ].map(item => (
             <Pressable key={item.label} style={[s.alertTile, s.cardShadow, { backgroundColor: t.card }]} onPress={() => router.push('/alerts')}>
               <View style={[s.alertIconWrap, { backgroundColor: item.color + '15' }]}>
@@ -257,7 +339,7 @@ export default function DashboardScreen() {
         <Card t={t} style={{ marginBottom: 14 }}>
           <View style={{ paddingTop: 14, paddingBottom: 10 }}>
             <View style={s.heatHeader}>
-              <Text style={[s.heatTotal, { color: t.ink }]}>{alertLogs.length} <Text style={[s.heatUnit, { color: t.secondary }]}>events</Text></Text>
+              <Text style={[s.heatTotal, { color: t.ink }]}>{filteredAlerts.length} <Text style={[s.heatUnit, { color: t.secondary }]}>events</Text></Text>
               <Text style={[s.heatSub, { color: t.muted }]}>Hourly alert activity</Text>
             </View>
             <HeatmapChart counts={hourlyCounts} t={t} />
@@ -276,17 +358,17 @@ export default function DashboardScreen() {
             </View>
             <Text style={[s.bigNum, { color: t.red }]}>{totalKm.toFixed(0)} <Text style={[s.bigUnit, { color: t.secondary }]}>km</Text></Text>
           </View>
-          {mileage.length === 0
+          {filteredMileage.length === 0
             ? <Text style={[s.empty, { color: t.muted }]}>No trips recorded today</Text>
             : <>
-              {mileage.slice(0, 5).map(r => (
+              {filteredMileage.slice(0, 5).map(r => (
                 <View key={r.imei} style={[s.listRow, { borderTopColor: t.border }]}>
                   <Text style={[s.listPrimary, { color: t.ink }]} numberOfLines={1}>{r.plate ?? r.imei}</Text>
                   <View style={s.barCell}><MiniBar value={r.kmToday} max={maxKm} color={t.red} /></View>
                   <Text style={[s.listKm, { color: t.red }]}>{r.kmToday.toFixed(1)}</Text>
                 </View>
               ))}
-              {mileage.length > 5 && <ViewAllBtn label={`View All (${mileage.length})`} color={t.red} onPress={() => router.push('/reports')} t={t} />}
+              {filteredMileage.length > 5 && <ViewAllBtn label={`View All (${filteredMileage.length})`} color={t.red} onPress={() => router.push('/reports')} t={t} />}
             </>
           }
         </Card>
@@ -324,7 +406,7 @@ export default function DashboardScreen() {
         )}
 
         {/* ── Maintenance Due ── */}
-        {maintenance.length > 0 && (
+        {filteredMaintenance.length > 0 && (
           <>
             <SectionLabel label="Maintenance Due" t={t} />
             <Card t={t} style={{ marginBottom: 14 }}>
@@ -335,9 +417,9 @@ export default function DashboardScreen() {
                   </View>
                   <Text style={[s.cardTitle, { color: t.ink }]}>Service Alerts</Text>
                 </View>
-                <Text style={[s.bigNum, { color: '#d97706' }]}>{maintenance.length}</Text>
+                <Text style={[s.bigNum, { color: '#d97706' }]}>{filteredMaintenance.length}</Text>
               </View>
-              {maintenance.slice(0, 5).map(m => (
+              {filteredMaintenance.slice(0, 5).map(m => (
                 <View key={m.id} style={[s.listRow, { borderTopColor: t.border }]}>
                   <View style={[s.dot7, { backgroundColor: m.status === 'overdue' ? '#dc2626' : '#f59e0b' }]} />
                   <View style={{ flex: 1 }}>
@@ -353,7 +435,7 @@ export default function DashboardScreen() {
                   </View>
                 </View>
               ))}
-              {maintenance.length > 5 && <ViewAllBtn label={`View All (${maintenance.length})`} color="#d97706" onPress={() => router.push('/maintenance')} t={t} />}
+              {filteredMaintenance.length > 5 && <ViewAllBtn label={`View All (${filteredMaintenance.length})`} color="#d97706" onPress={() => router.push('/maintenance')} t={t} />}
             </Card>
           </>
         )}
@@ -403,6 +485,35 @@ export default function DashboardScreen() {
           </>
         )}
       </ScrollView>
+      <Modal visible={filterModal !== null} transparent animationType="slide" onRequestClose={() => setFilterModal(null)}>
+        <Pressable style={s.filterBackdrop} onPress={() => setFilterModal(null)}>
+          <Pressable style={{ backgroundColor: t.card, borderTopLeftRadius: 20, borderTopRightRadius: 20 }} onPress={() => {}}>
+            <SafeAreaView edges={['bottom']} style={[s.filterSheet, { backgroundColor: t.card }]}>
+            <View style={[s.filterSheetHandle, { backgroundColor: t.border }]} />
+            <View style={s.filterSheetHeader}>
+              <View>
+                <Text style={[s.filterSheetTitle, { color: t.ink }]}>{filterModal === 'city' ? 'Choose a city' : 'Choose a vehicle group'}</Text>
+                <Text style={[s.filterSheetSubtitle, { color: t.secondary }]}>Dashboard data updates to match your selection.</Text>
+              </View>
+              <Pressable onPress={() => setFilterModal(null)} accessibilityRole="button" accessibilityLabel="Close filters"><PhosphorIcon name="close" size={20} color={t.secondary} /></Pressable>
+            </View>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {(filterModal === 'city' ? [{ id: '', name: 'All cities' }, ...cityOptions] : [{ id: '', name: 'All groups' }, ...groupOptions]).map(option => {
+                const active = filterModal === 'city' ? selectedCityId === option.id : selectedGroupId === option.id;
+                return <Pressable key={option.id || 'all'} onPress={() => {
+                  if (filterModal === 'city') setSelectedCityId(option.id);
+                  else setSelectedGroupId(option.id);
+                  setFilterModal(null);
+                }} style={[s.filterOption, { borderBottomColor: t.border }]}>
+                  <Text style={[s.filterOptionText, { color: active ? t.red : t.ink }]}>{option.name}</Text>
+                  {active && <PhosphorIcon name="check" size={18} color={t.red} />}
+                </Pressable>;
+              })}
+            </ScrollView>
+            </SafeAreaView>
+          </Pressable>
+        </Pressable>
+      </Modal>
       <TrackveeRefreshOverlay visible={refreshing} />
       </View>
     </SafeAreaView>
@@ -435,6 +546,18 @@ const s = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 36 },
   title: { fontSize: 25, fontWeight: '700', marginBottom: 12 },
+  filtersRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginBottom: 14 },
+  filterButton: { minHeight: 34, maxWidth: '46%', flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 9, paddingHorizontal: 9 },
+  filterButtonText: { flexShrink: 1, fontSize: 11, fontWeight: '600' },
+  clearFilters: { paddingHorizontal: 5, paddingVertical: 8 },
+  filterBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15,23,42,0.38)' },
+  filterSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, paddingHorizontal: 18, paddingBottom: 28 },
+  filterSheetHandle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, marginBottom: 15 },
+  filterSheetHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 10 },
+  filterSheetTitle: { fontSize: 17, fontWeight: '700' },
+  filterSheetSubtitle: { fontSize: 11, marginTop: 4 },
+  filterOption: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: StyleSheet.hairlineWidth },
+  filterOptionText: { fontSize: 14, fontWeight: '500' },
   sectionLabel: { fontSize: 10, letterSpacing: 0.6, fontWeight: '700', marginBottom: 8, marginTop: 4 },
 
   banner: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, padding: 11, marginBottom: 12 },

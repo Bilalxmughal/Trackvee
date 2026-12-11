@@ -1,6 +1,6 @@
-import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useRef, useState } from 'react';
-import { router } from 'expo-router';
+import { Alert, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +9,22 @@ import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import { useThemeContext, type ThemeMode } from '../../src/contexts/ThemeContext';
+import api from '../../src/lib/api';
+
+type SocialPlatform = 'linkedin' | 'facebook' | 'instagram' | 'tiktok';
+type SocialLinks = Record<SocialPlatform, { url: string; enabled: boolean }>;
+const DEFAULT_SOCIAL_LINKS: SocialLinks = {
+  linkedin: { url: 'https://www.linkedin.com/company/trackvee', enabled: true },
+  facebook: { url: 'https://www.facebook.com/Trackvee', enabled: true },
+  instagram: { url: 'https://www.instagram.com/Trackvee', enabled: true },
+  tiktok: { url: '', enabled: true },
+};
+const SOCIAL_PLATFORMS: { id: SocialPlatform; label: string; icon: string; color: string; tint: string }[] = [
+  { id: 'linkedin', label: 'LinkedIn', icon: 'linkedin-logo', color: '#0A66C2', tint: '#0A66C210' },
+  { id: 'facebook', label: 'Facebook', icon: 'facebook-logo', color: '#1877F2', tint: '#1877F210' },
+  { id: 'instagram', label: 'Instagram', icon: 'instagram-logo', color: '#C13584', tint: '#C1358410' },
+  { id: 'tiktok', label: 'TikTok', icon: 'tiktok-logo', color: '#111827', tint: '#11182710' },
+];
 
 export default function MoreScreen() {
   const t = useTheme();
@@ -20,6 +36,11 @@ export default function MoreScreen() {
   const roleLabel = user?.role.replace('client_', '').replaceAll('_', ' ') || '';
   const appVersion = Constants.expoConfig?.version || '1.0.0';
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>(DEFAULT_SOCIAL_LINKS);
+  const visibleSocialPlatforms = SOCIAL_PLATFORMS.filter(platform => {
+    const link = socialLinks[platform.id];
+    return link.enabled === true && (!link.url || isSafeSocialUrl(platform.id, link.url));
+  });
   const slideAnim = useRef(new Animated.Value(80)).current;
 
   const openSignOut = () => {
@@ -40,6 +61,30 @@ export default function MoreScreen() {
       dismissButtonStyle: 'close',
       enableBarCollapsing: true,
     }).catch(() => Alert.alert('Unable to open page', 'Check your internet connection and try again.'));
+  };
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    api.get<{ socials?: Partial<SocialLinks> } | null>('/site-settings/contact')
+      .then(response => {
+        if (!active) return;
+        setSocialLinks({ ...DEFAULT_SOCIAL_LINKS, ...(response.data?.socials ?? {}) });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []));
+
+  const openSocial = (platform: SocialPlatform, rawUrl: string) => {
+    try {
+      const url = new URL(rawUrl.trim());
+      const domains: Record<SocialPlatform, string> = { linkedin: 'linkedin.com', facebook: 'facebook.com', instagram: 'instagram.com', tiktok: 'tiktok.com' };
+      const domain = domains[platform];
+      if (url.protocol !== 'https:' || url.username || url.password || ![domain, `www.${domain}`].includes(url.hostname)) return;
+      void Linking.openURL(url.toString())
+        .catch(() => Alert.alert('Unable to open link', 'Check your internet connection and try again.'));
+    } catch {
+      Alert.alert('Social link unavailable', 'This social link has not been configured yet.');
+    }
   };
 
   const hasRouteHistory = canDo('map') || canDo('vehicles');
@@ -124,6 +169,28 @@ export default function MoreScreen() {
           <Row icon="headset" iconBg="#3B82F60f" iconColor="#3B82F6" title="Support" sub="WhatsApp, phone or email" t={t} onPress={() => router.push('/support')} last />
         </View>
 
+        {/* Social links */}
+        {visibleSocialPlatforms.length > 0 && (
+          <View style={styles.socialSection}>
+            <SectionLabel label="STAY IN THE LOOP" t={t} />
+            <View style={styles.socialGrid}>
+              {visibleSocialPlatforms.map(platform => (
+                <Pressable
+                  key={platform.id}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Follow Trackvee on ${platform.label}`}
+                  onPress={() => openSocial(platform.id, socialLinks[platform.id].url)}
+                  style={({ pressed }) => [styles.socialButton, { opacity: pressed ? 0.65 : 1 }]}
+                >
+                  <View style={[styles.iconWrap, { backgroundColor: platform.tint }]}>
+                    <PhosphorIcon name={platform.icon} size={22} color={platform.color} />
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Legal and privacy */}
         <SectionLabel label="LEGAL & PRIVACY" t={t} />
         <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
@@ -156,7 +223,7 @@ export default function MoreScreen() {
           </Pressable>
         </View>
 
-        <Text style={[styles.version, { color: t.muted }]}>Trackvee Mobile · Version {appVersion}</Text>
+        <Text style={[styles.version, { color: t.muted }]}>Trackvee Live · Version {appVersion}</Text>
       </ScrollView>
 
       {/* Sign out bottom confirmation */}
@@ -262,6 +329,14 @@ function AppearanceRow({ themeMode, setThemeMode, t }: { themeMode: ThemeMode; s
   );
 }
 
+function isSafeSocialUrl(platform: SocialPlatform, rawUrl: string): boolean {
+  try {
+    const url = new URL(rawUrl.trim());
+    const domain: Record<SocialPlatform, string> = { linkedin: 'linkedin.com', facebook: 'facebook.com', instagram: 'instagram.com', tiktok: 'tiktok.com' };
+    return url.protocol === 'https:' && !url.username && !url.password && [domain[platform], `www.${domain[platform]}`].includes(url.hostname);
+  } catch { return false; }
+}
+
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
@@ -305,6 +380,10 @@ const styles = StyleSheet.create({
   segText: { fontSize: 10.5 },
 
   version: { textAlign: 'center', marginTop: 24, fontSize: 11 },
+  socialSection: { paddingHorizontal: 0 },
+  socialSubtitle: { fontSize: 12, marginTop: -3 },
+  socialGrid: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
+  socialButton: { flex: 1, minWidth: 0, height: 46, alignItems: 'center', justifyContent: 'center' },
 
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'flex-end' },
   signOutSheet: { borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 24, paddingBottom: 36, paddingTop: 12, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 20, shadowOffset: { width: 0, height: -4 }, elevation: 16 },

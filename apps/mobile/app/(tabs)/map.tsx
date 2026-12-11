@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Dimensions, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Animated, Dimensions, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import MapView, { AnimatedRegion, Circle, Marker, Polygon, UrlTile, type LatLng, type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import * as FileSystem from 'expo-file-system/legacy';
 import { useFleet, displayVehicleName, getFleetStatus, type FleetItem, type LivePoint } from '../../src/hooks/useFleet';
@@ -12,6 +14,7 @@ import { useTheme } from '../../src/hooks/useTheme';
 import { useIsOffline } from '../../src/hooks/useIsOffline';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
+import { syncPushRegistration } from '../../src/lib/pushNotifications';
 import logo from '../../assets/trackvee-logo.png';
 import carIcon from '../../assets/car-icon.png';
 
@@ -26,6 +29,7 @@ interface Poi { id: string; name: string; latitude: number; longitude: number; d
 const DEFAULT_REGION: Region = { latitude: 24.8607, longitude: 67.0011, latitudeDelta: 0.14, longitudeDelta: 0.14 };
 type StatusType = 'moving' | 'idle' | 'parked' | 'offline';
 type StatusFilter = 'all' | StatusType;
+type PermissionSnapshot = { granted: boolean; canAskAgain: boolean };
 
 function speedHeatColor(speed: number) {
   if (speed > 80) return 'rgba(220,38,38,0.22)';
@@ -132,6 +136,8 @@ export default function LiveMapScreen() {
   const [odoInput, setOdoInput] = useState('');
   const [odoSaving, setOdoSaving] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [permissionSnapshot, setPermissionSnapshot] = useState<{ location: PermissionSnapshot; notifications: PermissionSnapshot } | null>(null);
+  const [requestingPermission, setRequestingPermission] = useState<'location' | 'notifications' | null>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -142,6 +148,51 @@ export default function LiveMapScreen() {
     const timer = setInterval(() => { void loadUnread(); }, 30_000);
     return () => { active = false; clearInterval(timer); };
   }, []));
+
+  const refreshPermissions = useCallback(async () => {
+    try {
+      const [location, notifications] = await Promise.all([
+        Location.getForegroundPermissionsAsync(),
+        Notifications.getPermissionsAsync(),
+      ]);
+      setPermissionSnapshot({
+        location: { granted: location.granted, canAskAgain: location.canAskAgain },
+        notifications: { granted: notifications.granted, canAskAgain: notifications.canAskAgain },
+      });
+    } catch {
+      // Keep the last known state; permission APIs can be temporarily unavailable during app startup.
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    void refreshPermissions();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void refreshPermissions();
+    });
+    return () => subscription.remove();
+  }, [refreshPermissions]));
+
+  const requestMapPermission = useCallback(async (kind: 'location' | 'notifications') => {
+    const permission = permissionSnapshot?.[kind];
+    if (!permission) return;
+    setRequestingPermission(kind);
+    try {
+      if (!permission.canAskAgain) {
+        await Linking.openSettings();
+        return;
+      }
+      if (kind === 'location') await Location.requestForegroundPermissionsAsync();
+      else {
+        const result = await Notifications.requestPermissionsAsync();
+        if (result.granted && canDo('alerts')) void syncPushRegistration(false).catch(() => {});
+      }
+      await refreshPermissions();
+    } catch {
+      // Rechecking on foreground will update the notice after the user returns from system Settings.
+    } finally {
+      setRequestingPermission(null);
+    }
+  }, [canDo, permissionSnapshot, refreshPermissions]);
 
   // Advanced map feature states
   const [showGeofences, setShowGeofences] = useState(true);
@@ -283,7 +334,9 @@ export default function LiveMapScreen() {
     setStatusFilter(prev => prev === status ? 'all' : status);
   };
 
-  const actionsTop = Math.max(insets.top, 10) + (searchOpen ? (groups.length > 0 ? 180 : 120) : 112);
+  const missingPermissions = permissionSnapshot ? (['location', 'notifications'] as const).filter(kind => !permissionSnapshot[kind].granted) : [];
+  const permissionBannerOffset = missingPermissions.length ? 8 + missingPermissions.length * 42 : 0;
+  const actionsTop = Math.max(insets.top, 10) + (searchOpen ? (groups.length > 0 ? 180 : 120) : 112) + permissionBannerOffset;
 
   return (
     <View style={styles.fill}>
@@ -347,8 +400,8 @@ export default function LiveMapScreen() {
       </MapView>
 
       {/* Top overlay */}
-      {!fullscreen && <View pointerEvents="box-none" style={[styles.topOverlay, { paddingTop: insets.top + 8 }]}>
-        <View style={styles.topRow}>
+      {(!fullscreen || missingPermissions.length > 0) && <View pointerEvents="box-none" style={[styles.topOverlay, { paddingTop: insets.top + 8 }]}>
+        {!fullscreen && <View style={styles.topRow}>
           <Image source={logo} resizeMode="contain" style={styles.logo} accessibilityLabel="Trackvee" />
           <View style={styles.topActions}>
             <Pressable
@@ -365,7 +418,35 @@ export default function LiveMapScreen() {
               {unreadNotifications > 0 && <View style={styles.notificationBadge}><Text style={styles.notificationBadgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
             </Pressable>
           </View>
-        </View>
+        </View>}
+
+        {missingPermissions.length > 0 && <View style={styles.permissionBanner}>
+          {missingPermissions.map(kind => {
+            const isLocation = kind === 'location';
+            const label = isLocation ? 'Location' : 'Notifications';
+            const title = isLocation ? 'Location permission is off' : 'Notification permission is off';
+            const detail = isLocation ? 'Allow location for location-based app features.' : 'Allow notifications to receive mobile alerts.';
+            const permission = permissionSnapshot![kind];
+            return (
+              <View key={kind} style={styles.permissionBannerRow}>
+                <PhosphorIcon name={isLocation ? 'map-pin' : 'bell'} size={18} color={t.red} />
+                <View style={styles.permissionBannerCopy}>
+                  <Text style={[styles.permissionBannerTitle, { color: t.ink }]}>{title}</Text>
+                  <Text style={[styles.permissionBannerDetail, { color: t.secondary }]}>{detail}</Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${permission.canAskAgain ? 'Allow' : 'Open settings for'} ${label.toLowerCase()}`}
+                  disabled={requestingPermission !== null}
+                  onPress={() => void requestMapPermission(kind)}
+                  style={[styles.permissionBannerAction, requestingPermission === kind && styles.permissionBannerActionDisabled]}
+                >
+                  <Text style={styles.permissionBannerActionText}>{requestingPermission === kind ? 'Please wait' : permission.canAskAgain ? 'Allow' : 'Settings'}</Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>}
 
         {searchOpen && <View style={styles.searchPanel}>
           <View style={styles.searchInputRow}>
@@ -678,6 +759,14 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   fill: { flex: 1, backgroundColor: t.canvas },
   topOverlay: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 12, zIndex: 10 },
   topRow: { height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  permissionBanner: { marginTop: 5, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 13, backgroundColor: t.card, borderWidth: 1, borderColor: t.border, shadowColor: '#000', shadowOpacity: 0.09, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
+  permissionBannerRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  permissionBannerCopy: { flex: 1, minWidth: 0, gap: 2 },
+  permissionBannerTitle: { fontSize: 12, fontWeight: '700' },
+  permissionBannerDetail: { fontSize: 10, lineHeight: 13 },
+  permissionBannerAction: { minWidth: 54, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, backgroundColor: `${t.red}12` },
+  permissionBannerActionDisabled: { opacity: 0.6 },
+  permissionBannerActionText: { fontSize: 11, fontWeight: '700', color: t.red },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   logo: { height: 32, width: 128 },
   iconButton: { width: 40, height: 40, borderRadius: 10, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },

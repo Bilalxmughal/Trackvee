@@ -41,6 +41,10 @@ import { GpsIcon } from 'phosphor-react-native/src/icons/Gps';
 import { HeadsetIcon } from 'phosphor-react-native/src/icons/Headset';
 import { LightningIcon } from 'phosphor-react-native/src/icons/Lightning';
 import { LightningSlashIcon } from 'phosphor-react-native/src/icons/LightningSlash';
+import { LinkedinLogoIcon } from 'phosphor-react-native/src/icons/LinkedinLogo';
+import { FacebookLogoIcon } from 'phosphor-react-native/src/icons/FacebookLogo';
+import { InstagramLogoIcon } from 'phosphor-react-native/src/icons/InstagramLogo';
+import { TiktokLogoIcon } from 'phosphor-react-native/src/icons/TiktokLogo';
 import { ListBulletsIcon } from 'phosphor-react-native/src/icons/ListBullets';
 import { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin';
@@ -166,6 +170,10 @@ const ICONS: Record<string, Icon> = {
   'nfc': ContactlessPaymentIcon,
   'scan': ScanIcon,
   'traffic-lights': TrafficSignalIcon,
+  'linkedin-logo': LinkedinLogoIcon,
+  'facebook-logo': FacebookLogoIcon,
+  'instagram-logo': InstagramLogoIcon,
+  'tiktok-logo': TiktokLogoIcon,
   'vehicles': CarIcon,
   'alerts': BellIcon,
   'reports': ChartBarIcon,

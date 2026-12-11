@@ -716,3 +716,43 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Share Link creation always used the authenticated user's `organizationId`. Internal Admin accounts have no client organization, so the API threw a generic error on create.
 
 **Rule:** For internal staff, derive the link organization from the selected IMEI's assigned vehicle and reject unassigned or tenantless vehicles. For client roles, continue requiring the selected device to be in the authenticated organization and within the caller's vehicle scope. Never accept a client-supplied organization ID.
+
+## KI-068 — Keep missing mobile OS permissions recoverable from Map
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Mobile / Map / OS permissions
+
+**Cause:** First-run permission prompts happen once, so a user who denies or skips Location or Notifications had no persistent reminder on the app's home map.
+
+**Rule:** Show an independent Map notice for each missing OS permission, let the user retry while `canAskAgain` is true and open system Settings otherwise. Recheck when the app returns to foreground and hide each notice only after that OS permission is granted. Do not equate notification permission with a registered Expo token or enabled push delivery.
+
+## KI-069 — Validate shared public social profile links
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Admin Website Settings / marketing website / Mobile
+
+**Cause:** Social profile links are externally opened from public pages and must not accept script or unrelated-site URLs from settings.
+
+**Rule:** Store LinkedIn, Facebook, Instagram, and TikTok links with the existing contact settings. Require HTTPS and the matching platform hostname on writes and validate again before rendering/opening. Render an icon only when `enabled === true` on both the marketing footer and Mobile More; treat string values such as `"false"` as disabled. Mobile taps use `Linking.openURL` for OS app handoff, not Expo's in-app browser.
+
+## KI-070 — Keep one marketing homepage footer
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Marketing website / homepage
+
+**Cause:** The homepage already renders its footer inside `CtaBanner`; adding a second footer component after `<main>` duplicated the whole footer.
+
+**Rule:** Keep the existing `CtaBanner` footer as the only homepage footer. Pass its social-link settings into that footer; do not add another footer at the page level.
+
+## KI-071 — Keep local website assets isolated from production builds
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Marketing website / Next.js development
+
+**Cause:** Next development and production builds shared `.next`, allowing a build to replace the active dev server's manifests and chunks. Default partner logos also depended on Clearbit hosts that were not resolving.
+
+**Rule:** Keep Next development output in `.next-dev` and production output in `.next`; ignore both generated directories. Do not use Clearbit URLs as default partner assets. When changing the development output directory, restart the local Next dev server so it reloads the configuration.
