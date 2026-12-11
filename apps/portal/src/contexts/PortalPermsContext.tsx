@@ -50,7 +50,7 @@ export function PortalPermsProvider({ children }: { children: ReactNode }) {
       setResolvedUserId(user.id);
     }).finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, user?.organizationType]);
 
   function canDo(feature: string, action: string): boolean {
     return resolvedUserId === user?.id && !!(perms[feature]?.includes(action));

@@ -65,6 +65,7 @@ const LABEL: React.CSSProperties = {
 export default function DashboardPage() {
   const { user } = useAuth();
   const { canDo } = usePortalPerms();
+  const canViewDeviceHealth = canDo('device-health', 'view');
   const [livePoints, setLivePoints] = useState<LivePoint[]>([]);
   const [devices, setDevices] = useState<DeviceHealth[]>([]);
   const [alertLogs, setAlertLogs] = useState<AlertLog[]>([]);
@@ -81,7 +82,9 @@ export default function DashboardPage() {
     if (!silent) setLoading(true); else setRefreshing(true);
     const requests: Promise<unknown>[] = [
       api.get<LivePoint[]>('/telemetry/live').catch(() => ({ data: [] })),
-      api.get<DeviceHealth[]>('/telemetry/device-health').catch(() => ({ data: [] })),
+      canViewDeviceHealth
+        ? api.get<DeviceHealth[]>('/telemetry/device-health').catch(() => ({ data: [] as DeviceHealth[] }))
+        : Promise.resolve({ data: [] as DeviceHealth[] }),
       api.get<ExpiringDevice[]>('/devices/expiring').catch(() => ({ data: [] })),
       api.get<MileageRow[]>('/telemetry/fleet-mileage').catch(() => ({ data: [] })),
     ];
@@ -99,7 +102,7 @@ export default function DashboardPage() {
       if (maint) setMaintenance(Array.isArray((maint as { data: MaintenanceItem[] }).data) ? (maint as { data: MaintenanceItem[] }).data : []);
       setLastRefreshed(Date.now());
     }).catch(() => {}).finally(() => { setLoading(false); setRefreshing(false); });
-  }, [canDo]);
+  }, [canDo, canViewDeviceHealth]);
 
   useEffect(() => { fetchAll(false); }, [fetchAll]);
   useEffect(() => {
@@ -209,10 +212,10 @@ export default function DashboardPage() {
       </div>
 
       {/* Row 2: Device Health + Recent Alerts + Maintenance */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 1fr', gap: 14, marginBottom: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: canViewDeviceHealth ? '1fr 1.2fr 1fr' : '1.2fr 1fr', gap: 14, marginBottom: 14 }}>
 
         {/* Device Health */}
-        <div style={CARD}>
+        {canViewDeviceHealth && <div style={CARD}>
           <div style={LABEL}>Device Health</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {[
@@ -229,7 +232,7 @@ export default function DashboardPage() {
             ))}
           </div>
           <div style={{ marginTop: 10, fontSize: 11, color: '#aaa' }}>Total: {loading ? '—' : devices.length} devices</div>
-        </div>
+        </div>}
 
         {/* Recent Alerts */}
         {canDo('alerts', 'view') && (
@@ -316,10 +319,10 @@ export default function DashboardPage() {
                   <span style={{ fontSize: 12, color: '#555' }}>Total vehicles tracked</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: '#111' }}>{loading ? '—' : totalVehicles}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                {canViewDeviceHealth && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#555' }}>Online devices</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{loading ? '—' : deviceHealth.online}</span>
-                </div>
+                </div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: 12, color: '#555' }}>Active alerts</span>
                   <span style={{ fontSize: 18, fontWeight: 800, color: alertLogs.length > 0 ? '#dc2626' : '#111' }}>
@@ -333,7 +336,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Offline Devices Table */}
-      {!loading && devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length > 0 && (
+      {canViewDeviceHealth && !loading && devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length > 0 && (
         <div style={{ ...CARD, marginBottom: 14 }}>
           <div style={LABEL}>
             Offline / Never Connected Devices ({devices.filter(d => d.connection === 'offline' || d.connection === 'never_seen').length})
@@ -396,8 +399,8 @@ export default function DashboardPage() {
       )}
 
       {/* ── Row: Daily Mileage + Geofence Notifications + Last Seen Summary ── */}
-      {!loading && (mileage.length > 0 || geofenceAlerts.length > 0 || offlineLong.length > 0) && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 14 }}>
+      {!loading && (mileage.length > 0 || geofenceAlerts.length > 0 || (canViewDeviceHealth && offlineLong.length > 0)) && (
+        <div style={{ display: 'grid', gridTemplateColumns: canViewDeviceHealth ? '1fr 1fr 1fr' : '1fr 1fr', gap: 14, marginBottom: 14 }}>
 
           {/* Daily Mileage */}
           <div style={CARD}>
@@ -458,7 +461,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Last Seen Summary */}
-          <div style={CARD}>
+          {canViewDeviceHealth && <div style={CARD}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 14 }}>
               <IconClock size={14} color="#dc2626" />
               <span style={{ ...LABEL, marginBottom: 0 }}>Long Offline Vehicles</span>
@@ -489,7 +492,7 @@ export default function DashboardPage() {
                 {offlineLong.length > 7 && <div style={{ fontSize: 10, color: '#aaa', marginTop: 4 }}>+{offlineLong.length - 7} more</div>}
               </div>
             )}
-          </div>
+          </div>}
         </div>
       )}
 

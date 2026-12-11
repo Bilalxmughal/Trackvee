@@ -65,7 +65,7 @@ export default function MoreScreen() {
     }).catch(() => Alert.alert('Unable to open page', 'Check your internet connection and try again.'));
   };
 
-  const hasFleet = canDo('vehicles') || canDo('geofences') || canDo('pois') || canDo('driver-behavior') || canDo('maintenance') || canDo('alerts') || canDo('engine_cut');
+  const hasFleet = canDo('vehicles') || canDo('device-health') || canDo('geofences') || canDo('pois') || canDo('driver-behavior') || canDo('maintenance') || canDo('alerts') || canDo('engine_cut');
   const hasAdmin = canDo('users');
 
   return (
@@ -103,7 +103,7 @@ export default function MoreScreen() {
             <SectionLabel label="FLEET TOOLS" t={t} />
             <View style={[styles.card, { backgroundColor: t.card, shadowColor: '#000' }]}>
               {canDo('alerts') && <Row icon="bell" iconBg="#EF44440f" iconColor="#EF4444" title="Alerts" sub="History and notifications" t={t} onPress={() => router.push('/alerts')} />}
-              {canDo('vehicles') && <Row icon="cpu" iconBg="#3B82F60f" iconColor="#3B82F6" title="Device Health" sub="Connection, GPS and power status" t={t} onPress={() => router.push('/device-health')} />}
+              {canDo('device-health', 'view') && <Row icon="cpu" iconBg="#3B82F60f" iconColor="#3B82F6" title="Device Health" sub="Connection, GPS and power status" t={t} onPress={() => router.push('/device-health')} />}
               {canDo('maintenance') && <Row icon="tool" iconBg="#F59E0B0f" iconColor="#F59E0B" title="Maintenance" sub="Service history and reminders" t={t} onPress={() => router.push('/maintenance')} />}
               {canDo('driver-behavior') && <Row icon="activity" iconBg="#10B9810f" iconColor="#10B981" title="Driver Behavior" sub="Safety scores and events" t={t} onPress={() => router.push('/behavior')} />}
               {canDo('geofences') && <Row icon="geofence" iconBg="#8B5CF60f" iconColor="#8B5CF6" title="Geofences" sub="Circle and polygon zones" t={t} onPress={() => router.push('/geofences')} />}

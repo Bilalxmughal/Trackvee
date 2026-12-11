@@ -5,6 +5,9 @@
 ## 2026-12-11
 
 ### Fixed
+- [API/Admin] Create B2C Individual organizations with one `client_user` primary login so the configurable B2C role grants apply; retain fixed `client_owner` for B2B and migrate existing B2C logins with session revocation.
+- [Portal/Mobile] Gate Device Health menus, summaries, and data loading with the dedicated `device-health.view` role permission so B2C users cannot see it when that grant is disabled.
+- [Admin/Portal] Preserve catalog-supported client role actions when loading Role Access profiles, including B2C Reports:export, and refresh portal permissions when the authenticated organization type changes.
 - [Website/Mobile] Align the Privacy Policy with the mobile app and Hetzner services, gate optional website analytics on consent, add a public account-deletion request page, and open Privacy/Terms/Deletion pages from Mobile More in the in-app browser.
 - [Admin/Portal/API] Repair Super Admin Client Users support login by opening an isolated Client Portal session, validating active client targets, and adding a flat support-session banner with Exit view. The support token stays in the Portal tab and does not overwrite the Admin login.
 - [Admin/API/Mobile] Keep launch-image URLs origin-safe, serve local Admin previews through the API proxy, resolve legacy localhost upload URLs to the API on mobile, and restrict image uploads to internal staff permissions.

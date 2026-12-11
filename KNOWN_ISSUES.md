@@ -527,7 +527,7 @@ Internal user CRUD and force sign-out follow the saved `users` grants; the API s
 
 **Problem:** Admin UI permission keys can differ from the global API route mapping, portal profile and permission saves can partially succeed when split across requests, and mobile must select B2C defaults from the authenticated organization type.
 
-**Rule:** Route internal-staff `/users` actions by the target user's role (`client-users` for client accounts, `users` for staff); map org-permissions GET to `client-users.permissions.view` and writes to `.edit`. Hide permission editors unless the caller has the corresponding grant. For client-managed user create/update, include permission changes in the same user payload so the API validates the grant against `add`/`edit`. Keep mobile `client_user_b2c` role-map selection and fallback tied to `organizationType`. Preserve API tenant, role-hierarchy, action-grant, and vehicle-scope checks.
+**Rule:** Route internal-staff `/users` actions by the target user's role (`client-users` for client accounts, `users` for staff); map org-permissions GET to `client-users.permissions.view` and writes to `.edit`. Hide permission editors unless the caller has the corresponding grant. For client-managed user create/update, include permission changes in the same user payload so the API validates the grant against `add`/`edit`. Keep mobile `client_user_b2c` role-map selection and fallback tied to `organizationType`, and include `organizationType` in portal permission-resolution effect dependencies. When hydrating the Admin role matrix, retain every action supported by the feature catalog; do not hard-code a reduced action list that drops B2C grants such as Reports:export. Preserve API tenant, role-hierarchy, action-grant, and vehicle-scope checks.
 
 ## KI-045 — Rate-limit public credential entry points
 
@@ -659,10 +659,30 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-062 — Mobile app analytics must remain consented and screen-only
 
-**Status:** Implemented locally; migration 062, a native app release, and physical-device verification are pending
+**Status:** API and migration deployed on 2026-12-11; Admin Vercel rollout, a native app release, and physical-device verification remain pending
 
 **Area:** Mobile / Admin app tracking / Privacy
 
 **Problem:** Support needs a current app-install inventory and page usage detail. Android Play Store apps cannot read IMEI on ordinary consumer installs, and app tracking must not turn into background location or content recording.
 
 **Rule:** Ask before collection, allow withdrawal from More > Preferences, and delete that install's tracking records when consent is withdrawn. Capture only a resettable account-scoped install ID, manufacturer/model, OS/app versions, safe screen categories, and foreground duration. Do not collect IMEI, SIM phone number, phone GPS, raw route parameters, screenshots, or keystrokes. Derive user/organization from JWT and reject events for installs outside that account/tenant. Sponsor placement event types are a future extension point only; do not render or target ads until the separate sponsor campaign, consent, and reporting flows exist.
+
+## KI-063 — Mobile Device Health must use its own role grant
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Mobile / Client Portal permissions
+
+**Cause:** The Mobile More menu and Device Health screen checked `vehicles.view`, while the API and Client Portal Roles use the separate `device-health.view` grant. The client dashboard also rendered health summaries when the grant was disabled.
+
+**Rule:** Gate the Mobile menu entry, Mobile Device Health data loading, and client Portal health summaries/data requests with `device-health.view`. Keep the API authorization and organization/per-user vehicle scoping in place; never use `vehicles.view` as a substitute for this feature grant.
+
+## KI-064 — B2C Individual primary login must use the B2C profile
+
+**Status:** Fixed locally; migration 063 and frontend/API deployment pending
+
+**Area:** Organizations / Client roles / Authentication
+
+**Cause:** Organization creation assigned `client_owner` to every primary login, but only `client_user` in a B2C organization resolves `client_user_b2c`. The B2C role profile was therefore saved but unused for the individual account.
+
+**Rule:** Create B2B primary accounts as fixed `client_owner` and B2C Individual primary accounts as `client_user`. Keep one login user row with the organization's email; B2C has no extra client-managed users. Apply migration `063_b2c_individual_single_login.sql` to existing B2C owner accounts and increment `token_version` so sessions reload under the restricted B2C profile. Organization password changes must target the primary role selected by organization type.

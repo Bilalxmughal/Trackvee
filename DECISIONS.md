@@ -149,13 +149,13 @@ Import shared types via `@yotrack/types`. Do not reference the types dist folder
 **Status:** Accepted
 
 **Decision:**
-Client portal page/feature access is controlled via the `role_portal_permissions` table, not hardcoded. Each org role (`client_owner`, `client_super_admin`, `client_admin`, `client_user`) has rows per page/feature, defaulting to sensible values in the migration.
+Client portal page/feature access is controlled via the `role_portal_permissions` table, not hardcoded. B2B organizations retain a fixed full-access `client_owner` primary login. A B2C Individual organization has one primary login stored as `client_user`, which uses the separate configurable `client_user_b2c` profile; additional client-managed users are disabled for B2C.
 
 **Reason:**
-Allows orgs to customize what their users can see. `client_owner` can modify their org's role permissions.
+Allows administrators to configure client role profiles without changing B2B owner access. B2C Individual grants apply directly to the organization's single login account.
 
 **Rule:**
-Every new feature/page added to the platform must also add rows to the migration default inserts for all four client roles.
+Every new feature/page added to the platform must also add rows to the migration defaults for all client roles and the separate B2C profile.
 
 ---
 

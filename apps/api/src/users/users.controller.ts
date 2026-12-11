@@ -114,10 +114,22 @@ export class UsersController {
       data = this.pickUserFields(body, 'internal');
       if (data.role === 'super_admin') throw new ForbiddenException('Super Admin accounts cannot be created here');
       if (data.role === 'admin' && !['super_admin', 'admin'].includes(caller.role)) throw new ForbiddenException('Only Admin staff may assign the Admin role');
+      const organizationId = typeof data.organizationId === 'string' ? data.organizationId : null;
+      if (organizationId && await this.orgPermissions.organizationType(organizationId) === 'b2c') {
+        if (!['client_owner', 'client_super_admin', 'client_admin', 'client_user'].includes(String(data.role))) {
+          throw new BadRequestException('B2C Individual organizations can only have one client login');
+        }
+        const existing = await this.usersService.findOrgUsers(organizationId);
+        if (existing.length) throw new BadRequestException('B2C Individual organizations have one primary login and cannot add client users');
+        data.role = 'client_user';
+      }
     } else {
       await assertClientFeatureAccess(caller, 'users', 'add', this.orgPermissions, this.rolePermissions);
       if (!caller.organizationId) throw new ForbiddenException('Organization access required');
       if (body.organizationId && body.organizationId !== caller.organizationId) throw new ForbiddenException();
+      if (await this.orgPermissions.organizationType(caller.organizationId) === 'b2c') {
+        throw new ForbiddenException('B2C Individual organizations have one primary login and cannot add client users');
+      }
       const role = typeof body.role === 'string' ? body.role : 'client_user';
       this.assertAssignableRole(caller, role);
       data = this.pickUserFields({ ...body, role, organizationId: caller.organizationId }, 'client-managed');
@@ -152,6 +164,14 @@ export class UsersController {
       data = this.pickUserFields(body, 'internal');
       if (data.role === 'super_admin') throw new ForbiddenException('Super Admin role assignment is not allowed');
       if (data.role === 'admin' && !['super_admin', 'admin'].includes(caller.role)) throw new ForbiddenException('Only Admin staff may assign the Admin role');
+      if (target.organizationId && await this.orgPermissions.organizationType(target.organizationId) === 'b2c') {
+        if (data.role !== undefined && data.role !== 'client_user') {
+          throw new BadRequestException('A B2C Individual primary login must keep the Client User (B2C) role');
+        }
+        if (data.organizationId !== undefined && data.organizationId !== target.organizationId) {
+          throw new BadRequestException('A B2C Individual primary login cannot be moved to another organization');
+        }
+      }
     } else {
       if (!caller.organizationId || caller.organizationId !== target.organizationId) throw new NotFoundException('User not found');
       if (body.organizationId && body.organizationId !== caller.organizationId) throw new ForbiddenException();

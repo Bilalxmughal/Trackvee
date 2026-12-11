@@ -1,6 +1,6 @@
 # Current State
 
-Last verified: 2026-12-03 (GitHub Actions deploy run `47073430169` succeeded for commit `ca277ab`; migration 060 applied, all 58 API tests passed, PM2 restarted `trackvee-api`, and the local API health check returned the expected unauthenticated 401. Physical-device push QA remains pending.)
+Last verified: 2026-12-11 (GitHub Actions deploy run `48781061508` succeeded for commit `aa2dece`; migration 062 applied, 73 API tests passed, PM2 restarted `trackvee-api`, and the local API health check returned the expected unauthenticated 401. Vercel Admin deployment and physical-device app tracking QA remain unverified.)
 
 ## Status
 
@@ -8,7 +8,7 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 
 Security audit follow-up on 2026-12-11: local changes remove the committed private-key file from the Git index, harden high-risk request DTOs and tenant scopes, and remediate selected dependency chains. API/Gateway/Admin/Portal builds, Mobile typecheck, bcrypt runtime smoke check, and all 73 API regression tests pass locally. The old key still needs revocation anywhere it was authorized; the fresh full dependency audit did not return; several inline request bodies still need runtime DTO validation; GT06 registered-IMEI spoofing remains an open protocol limitation. Changes are not pushed or deployed. See KI-053–KI-057 in `KNOWN_ISSUES.md`.
 
-Mobile App Tracking is implemented locally in source: consent-gated, account-scoped installation metadata and foreground screen usage, an internal permission-guarded Admin dashboard, and opt-out deletion. Migration 062 and Expo native dependencies require the automated API deploy and a new mobile binary; neither has been deployed or built. Sponsor impression/click event fields are reserved for a future sponsor campaign feature; no ads are served. See KI-062.
+Mobile App Tracking API and migration 062 are deployed on Hetzner; consent-gated installation metadata and foreground screen usage, the internal permission-guarded Admin dashboard, and opt-out deletion are in source. Admin Vercel deployment is not confirmed, and Expo native dependencies require a new mobile binary before tracking starts on devices. Sponsor impression/click event fields are reserved for a future sponsor campaign feature; no ads are served. See KI-062.
 
 ## Production architecture
 
@@ -36,7 +36,7 @@ Mobile App Tracking is implemented locally in source: consent-gated, account-sco
 - Scheduled Report Delivery in API/admin/portal source: reusable report templates with saved filters/vehicles, custom PKT report windows or rolling periods, delivery time, up to 10 extra recipients, and Active/Pause/Edit/Delete management. Production migration/configuration and delivery were verified on 2026-10-09: one active schedule, one successful send, zero recorded errors. Pause/resume UI behavior has not been independently tested in production.
 - Audit logs for internal operations.
 - Client portal topbar permission gating through DB-backed role portal permissions.
-- The repository contains SQL migrations through `060_reconcile_055_schema.sql`; production migration 060 was applied by the successful 2026-12-03 API deploy. The automatic runner reconciles the two historical 055 schema tables. Push campaigns use globally sequenced numeric IDs with recipient snapshots and accepted/failed/click/read reporting; mobile includes a notification inbox and unread badge. Physical-device push QA remains pending.
+- The repository contains SQL migrations through `063_b2c_individual_single_login.sql`; production migration 060 was applied by the successful 2026-12-03 API deploy. The automatic runner reconciles the two historical 055 schema tables and applies pending migrations during API deployment. Push campaigns use globally sequenced numeric IDs with recipient snapshots and accepted/failed/click/read reporting; mobile includes a notification inbox and unread badge. Physical-device push QA remains pending.
 
 ## Active constraints
 
@@ -46,6 +46,7 @@ Mobile App Tracking is implemented locally in source: consent-gated, account-sco
 - API changes on `main` deploy through GitHub Actions to Hetzner; the initial deployment succeeded. Gateway changes still use the separate gateway deployment procedure.
 - API auto-deploy targets Hetzner `/root/yotrack` and PM2 `trackvee-api`. GitHub Actions secrets are configured: `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS`.
 - Every new client-facing page/feature must be configured for both B2B and B2C role profiles, role-management controls, and UI/API guards as applicable; B2B grants do not imply B2C access.
+- B2C Individual account flow is fixed in source: one `client_user` primary login uses the configurable `client_user_b2c` profile, extra client logins are blocked, and organization email changes sync to that login. Migration 063 converts existing B2C `client_owner` sessions. API/Admin/Portal builds and Mobile typecheck pass locally; production rollout remains pending.
 - Synthetic live-tracking test fleet `LOADTEST sep30a` is retained in production after 10/50/100/300-device stages passed at 30-second intervals (1,840 ACKed packets, zero session failures). Do not clean it up until the user says load testing is complete; reuse the staged runbook in `docs/LOAD_TESTING.md` for further tests.
 - Preserve react-leaflet v4 and custom marker pointer-event behavior.
 - Use raw SQL for PostgreSQL `DISTINCT ON` queries.

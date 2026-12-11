@@ -157,12 +157,12 @@ yotrack/
 
 | Role | Access |
 |---|---|
-| `client_owner` | Full org access, can manage permissions |
+| `client_owner` | B2B primary login with fixed full-org access |
 | `client_super_admin` | Full org access |
 | `client_admin` | Most org features |
-| `client_user` | Assigned features only (controlled via DB role_portal_permissions) |
+| `client_user` | Assigned features only (controlled via DB role_portal_permissions); B2C Individual organizations use this for their single primary login |
 
-**Rule:** Client portal page access is controlled by the `role_portal_permissions` DB table. Every new feature must add default rows for all four client roles in the migration.
+**Rule:** Client portal page access is controlled by the `role_portal_permissions` DB table. Every new feature must add default rows for all client roles and the separate `client_user_b2c` profile in the migration. Organization type is fixed at creation because it determines the primary login and permission profile.
 
 ## 9. Infrastructure (Production)
 

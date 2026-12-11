@@ -57,7 +57,7 @@ export default function DeviceHealthScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const { canDo, loading: permissionsLoading } = usePortalPermissions();
-  const canView = !permissionsLoading && canDo('vehicles', 'view');
+  const canView = !permissionsLoading && canDo('device-health', 'view');
   const [rows, setRows] = useState<DeviceHealth[]>([]);
   const [expiring, setExpiring] = useState<ExpiringDevice[]>([]);
   const [loading, setLoading] = useState(true);

@@ -78,9 +78,8 @@ export default function RoleAccessPage() {
       for (const [role, features] of Object.entries(loadedOrgPerms)) {
         const normalized: PermMap = {};
         for (const [feature, actions] of Object.entries(features)) {
-          normalized[feature] = actions.filter((action): action is PageAction =>
-            action === 'view' || action === 'add' || action === 'edit' || action === 'delete' || action === 'execute',
-          );
+          const supported = new Set(ORG_PAGES.find(page => page.key === feature)?.actions ?? []);
+          normalized[feature] = actions.filter((action): action is PageAction => supported.has(action as PageAction));
         }
         merged[role] = { ...(defaults[role] ?? {}), ...normalized };
       }
@@ -331,7 +330,7 @@ export default function RoleAccessPage() {
                   {activeOrgRole === 'client_user_b2c' ? 'Client User (B2C)' : ORG_ROLE_LABEL[activeOrgRole]}
                 </div>
                 <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
-                  {canEditOrg ? 'Click cells to toggle portal permissions. Save when done.' : 'Only Admin and Super Admin can edit client portal permissions.'}
+                  {activeOrgRole === 'client_user_b2c' ? 'These permissions apply to the single primary login for each B2C Individual organization. Additional B2C users cannot be added.' : canEditOrg ? 'Click cells to toggle portal permissions. Save when done.' : 'Only Admin and Super Admin can edit client portal permissions.'}
                 </div>
               </div>
 
