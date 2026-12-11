@@ -2,7 +2,7 @@ import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Req 
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { GeofencesService } from './geofences.service.js';
-import { Geofence } from './entities/geofence.entity.js';
+import { CreateGeofenceDto, UpdateGeofenceDto } from './dto/geofence-request.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
@@ -21,16 +21,16 @@ export class GeofencesController {
   findAll(@CurrentUser() user: User, @Query('orgId') orgId?: string) { return this.svc.findAll(user, orgId); }
 
   @Post()
-  async create(@CurrentUser() user: User, @Query('orgId') orgId: string | undefined, @Body() dto: Partial<Geofence>, @Req() req: Request) {
+  async create(@CurrentUser() user: User, @Query('orgId') orgId: string | undefined, @Body() dto: CreateGeofenceDto, @Req() req: Request) {
     const result = await this.svc.create(user, dto, orgId);
     this.audit.log({ user, ip: getIp(req) }, { action: 'create', entityType: 'geofence', entityId: result.id, entityName: result.name }).catch(() => {});
     return result;
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Body() dto: Partial<Geofence>, @CurrentUser() user: User, @Req() req: Request) {
+  async update(@Param('id') id: string, @Body() dto: UpdateGeofenceDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.svc.update(id, dto, user);
-    this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'geofence', entityId: id, entityName: (dto as any).name ?? result.name }).catch(() => {});
+    this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'geofence', entityId: id, entityName: dto.name ?? result.name }).catch(() => {});
     return result;
   }
 

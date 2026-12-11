@@ -5,6 +5,13 @@
 ## 2026-12-11
 
 ### Fixed
+- [Mobile] Show the user-facing app version in More instead of the Expo SDK version; it reads `expo.version` from the app config.
+- [Mobile] Remove recursive push-token listener resync that flooded API registration requests and left app screens loading; mobile TypeScript check passes. Source fix is not built or deployed yet.
+- [Security/API] Add runtime DTO validation for organization, city, vehicle, device, telemetry, airline/crew, alert, geofence, POI, speed-zone, push-campaign, share-link, and vehicle-group requests; prevent organization-wide routes from client access and scope airline crew, airport, and speed-zone mutations to tenant ownership.
+- [Security/Dependencies] Upgrade API bcrypt to v6 and pin patched Expo transitive `shell-quote` and `node-forge`; bcrypt no longer pulls the vulnerable `node-pre-gyp`/`tar` chain. Full advisory scan could not be completed because `pnpm audit` did not return.
+- [Verification] API, gateway, Admin, Portal builds and Mobile typecheck pass locally; API regression suite passes (73 tests), including speed-zone tenant-scope regressions.
+- [Security/API/Gateway] Remove the fixed Super Admin seed password, fail closed for share-link signing and gateway command auth, validate refresh-token request bodies, make API docs opt-in, and reject unregistered tracker IMEIs before accepting login or telemetry.
+- [Security/Repository] Stop tracking the committed SSH private-key file locally and ignore `*.key`; the exposed key still needs revocation from authorized servers and replacement because it remains in Git history.
 - [Mobile] Request location and notification permissions once on first launch, register a granted push token after sign-in, and only report push as enabled after API registration succeeds.
 - [Mobile/Android] Reserve navigation-bar safe area across routed screens so bottom actions and the custom tab bar stay above system controls.
 - [Verification] EAS `preview-production` has no FCM V1 service-account key assigned; Android handset push and sound still require credential setup and physical-device QA. No Android build was created.

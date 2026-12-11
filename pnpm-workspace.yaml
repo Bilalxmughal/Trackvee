@@ -6,3 +6,6 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   unrs-resolver: true
+overrides:
+  shell-quote: 1.11.0
+  node-forge: 1.4.4

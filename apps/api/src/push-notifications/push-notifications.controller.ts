@@ -7,6 +7,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { User } from '../users/entities/user.entity.js';
 import { PushNotificationsService } from './push-notifications.service.js';
+import { CreatePushCampaignDto, PreviewPushAudienceDto } from './dto/push-campaign-request.dto.js';
 
 @ApiTags('push-notifications')
 @ApiBearerAuth()
@@ -29,7 +30,7 @@ export class PushNotificationsController {
   }
 
   @Post('audience/preview')
-  previewAudience(@Body() body: { target?: unknown }) {
+  previewAudience(@Body() body: PreviewPushAudienceDto) {
     return this.service.previewAudience(body?.target);
   }
 
@@ -44,7 +45,7 @@ export class PushNotificationsController {
   }
 
   @Post()
-  createCampaign(@CurrentUser() user: User, @Body() body: { subject?: unknown; body?: unknown; target?: unknown; scheduledAt?: unknown; sendNow?: unknown }) {
+  createCampaign(@CurrentUser() user: User, @Body() body: CreatePushCampaignDto) {
     return this.service.createCampaign(user, body ?? {});
   }
 

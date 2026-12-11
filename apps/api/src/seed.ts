@@ -20,6 +20,15 @@ async function seed() {
     process.exit(1);
   }
 
+  const adminEmail = process.env['SEED_SUPER_ADMIN_EMAIL']?.trim().toLowerCase();
+  const adminPassword = process.env['SEED_SUPER_ADMIN_PASSWORD'];
+  const adminFirstName = process.env['SEED_SUPER_ADMIN_FIRST_NAME']?.trim();
+  const adminLastName = process.env['SEED_SUPER_ADMIN_LAST_NAME']?.trim();
+  if (!adminEmail || !adminPassword || adminPassword.length < 12 || !adminFirstName || !adminLastName) {
+    console.error('Set SEED_SUPER_ADMIN_EMAIL, SEED_SUPER_ADMIN_PASSWORD (12+ characters), SEED_SUPER_ADMIN_FIRST_NAME, and SEED_SUPER_ADMIN_LAST_NAME');
+    process.exit(1);
+  }
+
   const ds = new DataSource({
     type: 'postgres',
     url: dbUrl,
@@ -34,19 +43,19 @@ async function seed() {
 
   const userRepo = ds.getRepository(User);
 
-  const existing = await userRepo.findOne({ where: { email: 'bilalxmughal@gmail.com' } });
+  const existing = await userRepo.findOne({ where: { email: adminEmail } });
   if (existing) {
     console.log(`Super admin already exists — displayId: ${existing.displayId}`);
     await ds.destroy();
     return;
   }
 
-  const password = await bcrypt.hash('Yutrack@361', 12);
+  const password = await bcrypt.hash(adminPassword, 12);
   const user = userRepo.create({
-    email: 'bilalxmughal@gmail.com',
+    email: adminEmail,
     password,
-    firstName: 'Bilal',
-    lastName: 'Mughal',
+    firstName: adminFirstName,
+    lastName: adminLastName,
     role: 'super_admin',
     isActive: true,
   });

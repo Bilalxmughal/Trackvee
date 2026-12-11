@@ -25,7 +25,7 @@
     "@nestjs/websockets": "^10.4.0",
     "@yotrack/types": "workspace:*",
     "@yotrack/utils": "workspace:*",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "ioredis": "^6.0.0",

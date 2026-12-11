@@ -10,6 +10,7 @@ import { Vehicle } from '../vehicles/entities/vehicle.entity.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
 import { assertClientFeatureAccess, effectiveClientActions, INTERNAL_ROLES } from '../org-permissions/client-feature-access.js';
+import { VehicleGroupRequestDto } from './dto/vehicle-group-request.dto.js';
 
 
 @ApiTags('vehicle-groups')
@@ -41,7 +42,7 @@ export class VehicleGroupsController {
   async create(
     @CurrentUser() user: User,
     @Query('orgId') orgId: string | undefined,
-    @Body() body: { name: string; vehicleIds: string[] },
+    @Body() body: VehicleGroupRequestDto,
   ) {
     const resolvedOrgId = this.resolveOrgId(user, orgId);
     if (!resolvedOrgId) return null;
@@ -57,7 +58,7 @@ export class VehicleGroupsController {
     @CurrentUser() user: User,
     @Param('id') id: string,
     @Query('orgId') orgId: string | undefined,
-    @Body() body: { name: string; vehicleIds: string[] },
+    @Body() body: VehicleGroupRequestDto,
   ) {
     const resolvedOrgId = this.resolveOrgId(user, orgId);
     if (!resolvedOrgId) return null;

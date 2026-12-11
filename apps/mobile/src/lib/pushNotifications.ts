@@ -131,13 +131,3 @@ export async function unregisterPushToken(requireServerConfirmation = false): Pr
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'false');
 }
-
-export function getPushTokenListener() {
-  return Notifications.addPushTokenListener(async () => {
-    try {
-      await syncPushRegistration(false);
-    } catch {
-      // The next Alerts screen visit retries registration.
-    }
-  });
-}

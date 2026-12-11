@@ -10,6 +10,7 @@ import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
 import { effectiveClientActions, INTERNAL_ROLES } from '../org-permissions/client-feature-access.js';
+import { CreateDeviceDto, DeviceBulkImportDto, DeviceCheckinDto, DeviceCommandDto, UpdateDeviceDto } from './dto/device-request.dto.js';
 
 function getIp(req: Request): string { return (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || ''; }
 
@@ -26,14 +27,11 @@ export class DevicesController {
   @Post('checkin')
   async checkin(
     @Headers('x-internal-key') key: string,
-    @Body() body: {
-      imei: string;
-      ignition?: boolean; externalPower?: boolean; immobilizer?: boolean;
-      voltageLevel?: number; gsmSignal?: number;
-    },
+    @Body() body: DeviceCheckinDto,
   ) {
     const expected = process.env.INTERNAL_API_KEY;
     if (!expected || key !== expected) throw new UnauthorizedException('Invalid internal key');
+    if (!await this.devicesService.findByImei(body.imei)) throw new UnauthorizedException('Unknown device');
     if (body.ignition !== undefined) {
       await this.devicesService.saveHeartbeat(body.imei, {
         ignition: body.ignition,
@@ -58,7 +56,7 @@ export class DevicesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post('bulk-import')
-  bulkImport(@CurrentUser() user: User, @Body() body: { items: { imei: string; name?: string; simNumber?: string }[] }) {
+  bulkImport(@CurrentUser() user: User, @Body() body: DeviceBulkImportDto) {
     return this.devicesService.bulkImport(user, body.items);
   }
 
@@ -131,7 +129,7 @@ export class DevicesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post()
-  async create(@Body() body: Partial<any>, @CurrentUser() user: User, @Req() req: Request) {
+  async create(@Body() body: CreateDeviceDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.devicesService.create(user, body);
     this.audit.log({ user, ip: getIp(req) }, { action: 'create', entityType: 'device', entityId: result.id, entityName: (result as any).imei ?? (result as any).name }).catch(() => {});
     return result;
@@ -140,7 +138,7 @@ export class DevicesController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
-  async update(@Param('id') id: string, @Body() body: Partial<any>, @CurrentUser() user: User, @Req() req: Request) {
+  async update(@Param('id') id: string, @Body() body: UpdateDeviceDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.devicesService.update(user, id, body);
     this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'device', entityId: id, entityName: (body as any).imei }).catch(() => {});
     return result;
@@ -160,7 +158,7 @@ export class DevicesController {
   @HttpCode(200)
   async sendCommand(
     @Param('imei') imei: string,
-    @Body() body: { action: 'immobilize' | 'activate' },
+    @Body() body: DeviceCommandDto,
     @CurrentUser() user: User,
     @Req() req: Request,
   ) {

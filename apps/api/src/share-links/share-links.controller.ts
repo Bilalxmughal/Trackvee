@@ -7,6 +7,7 @@ import { User } from '../users/entities/user.entity.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
 import { assertClientFeatureAccess, INTERNAL_ROLES } from '../org-permissions/client-feature-access.js';
+import { CreateShareLinkDto, UpdateShareLinkDto } from './dto/share-link-request.dto.js';
 
 @ApiTags('share-links')
 @Controller('share-links')
@@ -33,7 +34,7 @@ export class ShareLinksController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Post()
-  async create(@CurrentUser() user: User, @Body() body: { name: string; imei: string; expiresAt?: string | null; schedules?: Array<{ start: string; end: string }> | null; scheduleStart?: string | null; scheduleEnd?: string | null }) {
+  async create(@CurrentUser() user: User, @Body() body: CreateShareLinkDto) {
     await this.assertAccess(user, 'add');
     return this.service.create(user, body);
   }
@@ -41,7 +42,7 @@ export class ShareLinksController {
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @Patch(':id')
-  async update(@Param('id') id: string, @CurrentUser() user: User, @Body() body: { name?: string; expiresAt?: string | null; isActive?: boolean; schedules?: Array<{ start: string; end: string }> | null; scheduleStart?: string | null; scheduleEnd?: string | null }) {
+  async update(@Param('id') id: string, @CurrentUser() user: User, @Body() body: UpdateShareLinkDto) {
     await this.assertAccess(user, 'edit');
     return this.service.update(id, user, body);
   }

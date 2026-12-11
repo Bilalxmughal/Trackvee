@@ -19,7 +19,7 @@ createTcpServer(PORT, HOST);
 // Internal HTTP command server — only for API/admin to call
 const httpServer = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
   const auth = req.headers['x-internal-key'];
-  if (INTERNAL_KEY && auth !== INTERNAL_KEY) {
+  if (!INTERNAL_KEY || auth !== INTERNAL_KEY) {
     res.writeHead(401).end(JSON.stringify({ error: 'unauthorized' }));
     return;
   }

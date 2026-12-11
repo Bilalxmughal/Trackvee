@@ -1,14 +1,14 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, Req, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, Req, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { VehiclesService } from './vehicles.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
-import { Vehicle } from './entities/vehicle.entity.js';
 import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
 import { DevicesService } from '../devices/devices.service.js';
+import { CreateVehicleDto, SetVehicleOdometerDto, UpdateVehicleDto, VehicleBulkImportDto, VehicleCommandDto, VehicleDeviceAssignmentDto, VehicleLifecycleDto } from './dto/vehicle-request.dto.js';
 
 function getIp(req: Request): string { return (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || ''; }
 
@@ -31,19 +31,19 @@ export class VehiclesController {
 
   @Post('bulk-import')
   @HttpCode(200)
-  async bulkImport(@Body() body: { items: { licensePlate: string; make?: string; model?: string; year?: string | number }[] }, @CurrentUser() user: User) {
+  async bulkImport(@Body() body: VehicleBulkImportDto, @CurrentUser() user: User) {
     return this.vehiclesService.bulkImport(user, body.items);
   }
 
   @Post()
-  async create(@Body() body: Partial<Vehicle>, @CurrentUser() user: User, @Req() req: Request) {
+  async create(@Body() body: CreateVehicleDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.vehiclesService.create(body, user);
     this.audit.log({ user, ip: getIp(req) }, { action: 'create', entityType: 'vehicle', entityId: result.id, entityName: (result as any).plateNumber ?? (result as any).name }).catch(() => {});
     return result;
   }
 
   @Patch(':id')
-  async update(@Param('id') id: string, @Body() body: Partial<Vehicle>, @CurrentUser() user: User, @Req() req: Request) {
+  async update(@Param('id') id: string, @Body() body: UpdateVehicleDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.vehiclesService.update(id, body, user);
     this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'vehicle', entityId: id, entityName: (body as any).plateNumber ?? (body as any).name }).catch(() => {});
     return result;
@@ -52,7 +52,7 @@ export class VehiclesController {
   @Patch(':id/lifecycle')
   async updateLifecycle(
     @Param('id') id: string,
-    @Body() body: { lifecycleStatus: 'active' | 'expired' | 'archived'; expiresAt?: string | null },
+    @Body() body: VehicleLifecycleDto,
     @CurrentUser() user: User,
     @Req() req: Request,
   ) {
@@ -64,7 +64,7 @@ export class VehiclesController {
   @Post(':id/device-assignment')
   async updateDeviceAssignment(
     @Param('id') id: string,
-    @Body() body: { deviceId: string | null; reason?: string; odometerKm?: number | null; notes?: string },
+    @Body() body: VehicleDeviceAssignmentDto,
     @CurrentUser() user: User,
     @Req() req: Request,
   ) {
@@ -76,7 +76,7 @@ export class VehiclesController {
   @Patch(':id/odometer')
   async setOdometer(
     @Param('id') id: string,
-    @Body() body: { odometerKm: number },
+    @Body() body: SetVehicleOdometerDto,
     @CurrentUser() user: User,
     @Req() req: Request,
   ) {
@@ -96,7 +96,8 @@ export class VehiclesController {
   @HttpCode(200)
   async createLiveShare(@Param('id') id: string, @CurrentUser() user: User) {
     const vehicle = await this.vehiclesService.findOne(id, user);
-    const secret = process.env['SHARE_SECRET'] ?? process.env['JWT_SECRET'] ?? 'change-me';
+    const secret = process.env['SHARE_SECRET'] || process.env['JWT_SECRET'];
+    if (!secret) throw new InternalServerErrorException('Share links are not configured');
     const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
     const payload = Buffer.from(JSON.stringify({ vehicleId: vehicle.id, expiresAt })).toString('base64url');
     const sig = createHmac('sha256', secret).update(payload).digest('hex');
@@ -109,7 +110,7 @@ export class VehiclesController {
   @HttpCode(200)
   async sendCommand(
     @Param('id') id: string,
-    @Body() body: { action: 'immobilize' | 'activate' },
+    @Body() body: VehicleCommandDto,
     @CurrentUser() user: User,
     @Req() req: Request,
   ) {

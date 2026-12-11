@@ -5,7 +5,9 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AllowVehicleSession, JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
-import { AirlinesService, type AirlineVehicleSession, type ScannerLocation } from './airlines.service.js';
+import { AirlinesService, type AirlineVehicleSession } from './airlines.service.js';
+import { CrewCheckinDto, CrewCheckoutDto } from './dto/trip-scan.dto.js';
+import { CreateAirlineCrewDto, CreateAirlineDto, CreateAirportDto, SetVehiclePinDto, UpdateAirlineCrewDto, UpdateAirlineDto, UpdateAirportDto } from './dto/airline-request.dto.js';
 
 @ApiTags('airlines')
 @ApiBearerAuth()
@@ -22,12 +24,12 @@ export class AirlinesController {
   }
 
   @Post()
-  create(@CurrentUser() user: User, @Body() body: any) {
+  create(@CurrentUser() user: User, @Body() body: CreateAirlineDto) {
     return this.svc.createAirline(user, body);
   }
 
   @Put(':id')
-  update(@CurrentUser() user: User, @Param('id') id: string, @Body() body: any) {
+  update(@CurrentUser() user: User, @Param('id') id: string, @Body() body: UpdateAirlineDto) {
     return this.svc.updateAirline(user, id, body);
   }
 
@@ -44,7 +46,7 @@ export class AirlinesController {
   }
 
   @Post(':airlineId/crews')
-  createCrew(@CurrentUser() user: User, @Param('airlineId') airlineId: string, @Body() body: any) {
+  createCrew(@CurrentUser() user: User, @Param('airlineId') airlineId: string, @Body() body: CreateAirlineCrewDto) {
     return this.svc.createCrew(user, airlineId, body);
   }
 
@@ -53,7 +55,7 @@ export class AirlinesController {
     @CurrentUser() user: User,
     @Param('airlineId') airlineId: string,
     @Param('crewId') crewId: string,
-    @Body() body: any,
+    @Body() body: UpdateAirlineCrewDto,
   ) {
     return this.svc.updateCrew(user, airlineId, crewId, body);
   }
@@ -102,9 +104,9 @@ export class AirlinesController {
     @CurrentUser() user: User,
     @Param('airlineId') airlineId: string,
     @Param('vehicleId') vehicleId: string,
-    @Body('pin') pin: string,
+    @Body() body: SetVehiclePinDto,
   ) {
-    return this.svc.setVehiclePin(user, airlineId, vehicleId, pin);
+    return this.svc.setVehiclePin(user, airlineId, vehicleId, body.pin);
   }
 
   @Post(':airlineId/vehicles/:vehicleId/logout')
@@ -132,14 +134,20 @@ export class AirlinesController {
 
   @AllowVehicleSession(true)
   @Post('trips/checkin')
-  checkin(@CurrentUser() session: AirlineVehicleSession, @Body() body: { nfcUid: string; vehicleId: string; flightNumber?: string; flightDate?: string; passengerCount?: number; notes?: string; location?: ScannerLocation }) {
-    return this.svc.checkin(session, body);
+  checkin(@CurrentUser() session: AirlineVehicleSession, @Body() body: CrewCheckinDto) {
+    return this.svc.checkin(session, {
+      ...body,
+      location: body.location ? { ...body.location, accuracy: body.location.accuracy ?? null } : undefined,
+    });
   }
 
   @AllowVehicleSession(true)
   @Post('trips/checkout')
-  checkout(@CurrentUser() session: AirlineVehicleSession, @Body() body: { nfcUid: string; location?: ScannerLocation }) {
-    return this.svc.checkout(session, body);
+  checkout(@CurrentUser() session: AirlineVehicleSession, @Body() body: CrewCheckoutDto) {
+    return this.svc.checkout(session, {
+      ...body,
+      location: body.location ? { ...body.location, accuracy: body.location.accuracy ?? null } : undefined,
+    });
   }
 
   @Get('trips/grouped')
@@ -221,12 +229,12 @@ export class AirlinesController {
   listAirports(@CurrentUser() user: User) { return this.svc.listAirports(user); }
 
   @Post('settings/airports')
-  createAirport(@CurrentUser() user: User, @Body() body: { name: string; iataCode?: string; cityId?: string; lat: number; lng: number }) {
+  createAirport(@CurrentUser() user: User, @Body() body: CreateAirportDto) {
     return this.svc.createAirport(user, body);
   }
 
   @Put('settings/airports/:id')
-  updateAirport(@CurrentUser() user: User, @Param('id') id: string, @Body() body: { name?: string; iataCode?: string; cityId?: string; lat?: number; lng?: number }) {
+  updateAirport(@CurrentUser() user: User, @Param('id') id: string, @Body() body: UpdateAirportDto) {
     return this.svc.updateAirport(user, id, body);
   }
 

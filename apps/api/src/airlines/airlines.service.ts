@@ -143,7 +143,9 @@ export class AirlinesService {
 
   async updateAirline(user: User, id: string, body: Partial<Airline>) {
     const a = await this.getAirline(user, id);
-    Object.assign(a, body);
+    const updates = { ...body };
+    if (!this.isInternal(user)) updates.organizationId = a.organizationId;
+    Object.assign(a, updates);
     return this.airlineRepo.save(a);
   }
 
@@ -184,19 +186,22 @@ export class AirlinesService {
   async updateCrew(user: User, airlineId: string, crewId: string, body: Partial<AirlineCrew>) {
     await this.getAirline(user, airlineId);
     const crew = await this.getCrew(crewId);
+    if (crew.airlineId !== airlineId) throw new NotFoundException('Crew not found');
 
     if (body.nfcCardUid && body.nfcCardUid !== crew.nfcCardUid) {
       const existing = await this.crewRepo.findOne({ where: { nfcCardUid: body.nfcCardUid } });
       if (existing && existing.id !== crewId) throw new BadRequestException('NFC card already assigned to another crew member');
     }
 
-    Object.assign(crew, body);
+    const { name, cityId, designation, stopName, stopLat, stopLng, nfcCardUid, phone, status } = body;
+    Object.assign(crew, { name, cityId, designation, stopName, stopLat, stopLng, nfcCardUid, phone, status });
     return this.crewRepo.save(crew);
   }
 
   async deleteCrew(user: User, airlineId: string, crewId: string) {
     await this.getAirline(user, airlineId);
     const crew = await this.getCrew(crewId);
+    if (crew.airlineId !== airlineId) throw new NotFoundException('Crew not found');
     await this.crewRepo.remove(crew);
     return { success: true };
   }
@@ -751,21 +756,26 @@ export class AirlinesService {
     return this.airportRepo.find({ where, order: { displayId: 'ASC' } });
   }
 
-  async createAirport(user: User, body: { name: string; iataCode?: string; cityId?: string; lat: number; lng: number }) {
+  async createAirport(user: User, body: { name: string; iataCode?: string | null; cityId?: string | null; lat: number; lng: number }) {
     const orgId = this.isInternal(user) ? null : user.organizationId;
     const airport = this.airportRepo.create({ name: body.name, lat: body.lat, lng: body.lng, iataCode: body.iataCode ?? null, cityId: body.cityId ?? null, organizationId: orgId } as any);
     return this.airportRepo.save(airport);
   }
 
-  async updateAirport(user: User, id: string, body: { name?: string; iataCode?: string; cityId?: string; lat?: number; lng?: number }) {
-    const airport = await this.airportRepo.findOneBy({ id });
+  async updateAirport(user: User, id: string, body: { name?: string; iataCode?: string | null; cityId?: string | null; lat?: number; lng?: number }) {
+    const organizationId = this.orgId(user);
+    if (!this.isInternal(user) && !organizationId) throw new ForbiddenException('Organization access required');
+    const airport = await this.airportRepo.findOne({ where: this.isInternal(user) ? { id } : { id, organizationId: organizationId! } });
     if (!airport) throw new NotFoundException('Airport not found');
     Object.assign(airport, body);
     return this.airportRepo.save(airport);
   }
 
   async deleteAirport(user: User, id: string) {
-    await this.airportRepo.delete(id);
+    const organizationId = this.orgId(user);
+    if (!this.isInternal(user) && !organizationId) throw new ForbiddenException('Organization access required');
+    const result = await this.airportRepo.delete(this.isInternal(user) ? { id } : { id, organizationId: organizationId! });
+    if (!result.affected) throw new NotFoundException('Airport not found');
     return { success: true };
   }
 }

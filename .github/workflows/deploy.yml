@@ -1,4 +1,4 @@
-name: Deploy API to Oracle
+name: Deploy API to Hetzner
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" 'printf "SSH connection ready\\n"'
 
-      - name: Deploy on Oracle
+      - name: Deploy on Hetzner
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}

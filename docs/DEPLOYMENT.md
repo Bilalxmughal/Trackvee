@@ -3,7 +3,7 @@
 ## Source and branch
 
 - Git branch: `main`
-- Oracle repository: `/root/yotrack` (`~/yotrack` as root)
+- Hetzner repository: `/root/yotrack` (`~/yotrack` as root)
 - Do not use `/var/www/yutrack` or `/home/ubuntu/YuTrack`.
 
 ## Frontends
@@ -28,7 +28,9 @@ Mobile push campaign/inbox API changes require migration `057_mobile_push_campai
 
 Migration `061_device_ignition_off_timestamp.sql` adds the device ignition-off transition timestamp for the live map's 2-minute Parked-to-Offline rule. The API deployment runner applies it before restarting the API; do not apply it manually as well. Mobile page-transition and back-icon updates are JavaScript-only and do not require a native configuration migration.
 
-## Automatic API deployment on Oracle
+## Automatic API deployment on Hetzner
+
+API Swagger docs are disabled unless `API_DOCS_ENABLED=true` is explicitly set in the API environment. Keep it unset on production unless temporary API schema access is needed. The manual seed command requires `SEED_SUPER_ADMIN_EMAIL`, `SEED_SUPER_ADMIN_PASSWORD` (12+ characters), `SEED_SUPER_ADMIN_FIRST_NAME`, and `SEED_SUPER_ADMIN_LAST_NAME`; there is no default seed password.
 
 Pushes to `main` that change the API, shared API packages, lockfiles, or deployment workflow run `.github/workflows/deploy.yml`. The workflow deploys to `/root/yotrack`, conditionally restores legacy tracked `apps/web/.next` artifacts before pulling, builds `@yotrack/types` and `@yotrack/api`, runs the API regression suite before applying pending database migrations, checks a compiled runtime import, restarts PM2 process `trackvee-api`, and checks the local API response. Admin and portal remain on Vercel's own auto-deploy pipeline; the gateway is not restarted for API-only changes.
 
@@ -38,7 +40,7 @@ Configure these repository Actions secrets once before enabling the workflow:
 
 | Secret | Value |
 |---|---|
-| `DEPLOY_HOST` | Oracle VM address, currently `2.31.172.140` |
+| `DEPLOY_HOST` | Hetzner VM address, currently `2.31.172.140` |
 | `DEPLOY_USER` | `root` for the current server setup |
 | `DEPLOY_SSH_PRIVATE_KEY_B64` | Base64-encoded private half of a dedicated Ed25519 deploy key; never commit or paste it into chat |
 | `DEPLOY_KNOWN_HOSTS` | Verified SSH host-key line for the server |
@@ -65,7 +67,7 @@ On the first run, migration `059_schema_migration_ledger.sql` creates the ledger
 
 One-time setup is required to install the SSH deploy key and configure GitHub secrets. Once the workflow reports a successful deployment, subsequent API changes on `main` deploy without manually SSHing to the VM.
 
-Deployment was verified on 2026-12-01 by Actions run `46715901627` for commit `7b8855c` (`Use base64 SSH key in API deployment`). The SSH configuration and Oracle deploy steps both succeeded, including the migration runner, API build, PM2 restart, and local HTTP health check. If SSH reports `Load key ... error in libcrypto`, check that `DEPLOY_SSH_PRIVATE_KEY_B64` contains the Base64 output from the exact private-key file; do not paste the raw key into chat. The prior raw multiline secret format failed in Actions, while Base64 worked.
+Deployment was verified on 2026-12-01 by Actions run `46715901627` for commit `7b8855c` (`Use base64 SSH key in API deployment`). The SSH configuration and Hetzner deploy steps both succeeded, including the migration runner, API build, PM2 restart, and local HTTP health check. If SSH reports `Load key ... error in libcrypto`, check that `DEPLOY_SSH_PRIVATE_KEY_B64` contains the Base64 output from the exact private-key file; do not paste the raw key into chat. The prior raw multiline secret format failed in Actions, while Base64 worked.
 
 Manual API recovery, if GitHub Actions itself is unavailable:
 
@@ -115,7 +117,7 @@ pnpm --filter api build
 pm2 restart trackvee-api
 ```
 
-## Gateway deployment on Oracle
+## Gateway deployment on Hetzner
 
 ```bash
 cd ~/yotrack
@@ -130,7 +132,7 @@ For a controlled synthetic live-tracking capacity check, follow [`LOAD_TESTING.m
 
 Schema changes require a numbered SQL migration in `apps/api/migrations/`. Never enable TypeORM synchronization. Automatic API deployments apply pending migrations through `pnpm --filter @yotrack/api db:migrate`; the manual snippets below are for recovery or historical one-time operations.
 
-The shared notification sound catalogue requires migration `026_notification_sound_library.sql`; migration 025 must already be applied because it adds the base push-sound capability fields. Apply 026 on Oracle before deploying the API:
+The shared notification sound catalogue requires migration `026_notification_sound_library.sql`; migration 025 must already be applied because it adds the base push-sound capability fields. Apply 026 on Hetzner before deploying the API:
 
 ```bash
 cd ~/yotrack
@@ -143,7 +145,7 @@ pnpm --filter api build
 pm2 restart trackvee-api
 ```
 
-Maintenance service history and role grants require migration `029_maintenance_records.sql`. Apply it on Oracle before deploying the maintenance API:
+Maintenance service history and role grants require migration `029_maintenance_records.sql`. Apply it on Hetzner before deploying the maintenance API:
 
 ```bash
 cd ~/yotrack

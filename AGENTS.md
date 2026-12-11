@@ -50,8 +50,8 @@ Update only documents affected by the task. Do not add session narratives to `CU
 ## Git and deployment
 
 - Primary branch: `main`.
-- Repository on Oracle: `~/yotrack`.
-- PM2 processes: `yotrack-api`, `yotrack-gateway`.
+- Repository on Hetzner: `/root/yotrack` (`~/yotrack` as root).
+- PM2 processes: `trackvee-api`, `trackvee-gateway`, `trackvee-portal`.
 - Use `docs/DEPLOYMENT.md` for exact deployment steps.
 
 ## Core principle

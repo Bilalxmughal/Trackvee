@@ -82,19 +82,19 @@ Use `repo.query()` for any query with `DISTINCT ON`. Document the raw SQL inline
 
 ---
 
-## DEC-007 — Vercel (frontend) + Oracle Cloud VM (API/DB/Gateway)
+## DEC-007 — Vercel (frontend) + Hetzner Cloud VM (API/DB/Gateway)
 
 **Status:** Accepted
 
 **Decision:**
 - Admin portal deployed to Vercel, auto-deploys from `main` branch (admin.trackvee.com)
-- API runs on Oracle Cloud VM via PM2, port 3000
-- PostgreSQL and Redis on Oracle Cloud VM
-- Gateway (TCP port 5023) on Oracle Cloud VM
+- API runs on Hetzner Cloud VM via PM2, port 3000
+- PostgreSQL and Redis on Hetzner Cloud VM
+- Gateway (TCP port 5023) on Hetzner Cloud VM
 - API proxied through nginx on the VM
 
 **Reason:**
-Vercel gives zero-config CDN and CI deploys for the React frontend. Oracle Cloud Free Tier provides a persistent VM for the long-running API, gateway, and database.
+Vercel gives zero-config CDN and CI deploys for the React frontend. Hetzner Cloud provides the persistent VM for the long-running API, gateway, and database.
 
 **Rule:**
 Frontend changes auto-deploy through Vercel from `main`. API changes deploy through GitHub Actions over a dedicated SSH key to `/root/yotrack`; the workflow applies pending tracked SQL migrations, builds shared types and API, verifies runtime loading and local HTTP response, then restarts PM2 process `trackvee-api`. Keep `.env` on the VM and never place database credentials in GitHub Actions. A manual SSH procedure remains documented for CI recovery.

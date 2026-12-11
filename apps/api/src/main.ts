@@ -26,21 +26,23 @@ async function bootstrap(): Promise<void> {
     credentials: true,
   });
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('YoTrack API')
-    .setDescription('YoTrack Vehicle Tracking Platform API')
-    .setVersion('1.0')
-    .addBearerAuth()
-    .build();
+  if (process.env['API_DOCS_ENABLED'] === 'true') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('YoTrack API')
+      .setDescription('YoTrack Vehicle Tracking Platform API')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
 
-  const document = SwaggerModule.createDocument(app, swaggerConfig);
-  SwaggerModule.setup('api/docs', app, document);
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
 
   const port = parseInt(process.env['API_PORT'] ?? '3000', 10);
   await app.listen(port);
 
   console.log(`YoTrack API running on port ${port}`);
-  console.log(`API Docs: http://localhost:${port}/api/docs`);
+  if (process.env['API_DOCS_ENABLED'] === 'true') console.log(`API Docs: http://localhost:${port}/api/docs`);
 }
 
 bootstrap().catch(console.error);

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { PortalPermissionsProvider } from '../src/auth/PortalPermissionsProvider';
 import { ThemeProvider, useThemeContext } from '../src/contexts/ThemeContext';
-import { getAlertSoundEnabled, getPushTokenListener, syncPushRegistration } from '../src/lib/pushNotifications';
+import { getAlertSoundEnabled, syncPushRegistration } from '../src/lib/pushNotifications';
 import { requestFirstRunPermissions } from '../src/lib/firstRunPermissions';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import api from '../src/lib/api';
@@ -113,12 +113,6 @@ function NavigationRoot() {
     if (lastResponse) navigateToNotification(lastResponse);
     return () => subscription.remove();
   }, [user, router]);
-
-  useEffect(() => {
-    if (!user) return;
-    const subscription = getPushTokenListener();
-    return () => subscription.remove();
-  }, [user?.id]);
 
   useEffect(() => {
     if (!user || !pendingNotificationPath.current) return;

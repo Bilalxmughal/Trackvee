@@ -1,6 +1,7 @@
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
+import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../src/auth/AuthProvider';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
@@ -16,6 +17,7 @@ export default function MoreScreen() {
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'Account';
   const initial = name[0]?.toUpperCase() ?? 'U';
   const roleLabel = user?.role.replace('client_', '').replaceAll('_', ' ') || '';
+  const appVersion = Constants.expoConfig?.version || '1.0.0';
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const slideAnim = useRef(new Animated.Value(80)).current;
 
@@ -130,7 +132,7 @@ export default function MoreScreen() {
           </Pressable>
         </View>
 
-        <Text style={[styles.version, { color: t.muted }]}>Trackvee Mobile · Expo SDK 57</Text>
+        <Text style={[styles.version, { color: t.muted }]}>Trackvee Mobile · Version {appVersion}</Text>
       </ScrollView>
 
       {/* Sign out bottom confirmation */}

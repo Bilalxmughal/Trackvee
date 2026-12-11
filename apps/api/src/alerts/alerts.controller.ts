@@ -4,11 +4,11 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Request, Response } from 'express';
 import { AlertsService } from './alerts.service.js';
 import { NotificationSoundsService } from './notification-sounds.service.js';
-import { Alert } from './entities/alert.entity.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AuditLogsService } from '../audit-logs/audit-logs.service.js';
+import { AlertRequestDto } from './dto/alert-request.dto.js';
 
 function getIp(req: Request): string { return (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip || ''; }
 
@@ -89,19 +89,19 @@ export class AlertsController {
   }
 
   @Post()
-  async create(@CurrentUser() user: User, @Query('orgId') orgId: string | undefined, @Body() dto: Partial<Alert>, @Req() req: Request) {
+  async create(@CurrentUser() user: User, @Query('orgId') orgId: string | undefined, @Body() dto: AlertRequestDto, @Req() req: Request) {
     const result = await this.svc.create(user, dto, orgId);
     this.audit.log({ user, ip: getIp(req) }, { action: 'create', entityType: 'alert', entityId: result.id, entityName: result.name }).catch(() => {});
     return result;
   }
 
   @Post('vehicle/:imei')
-  createForVehicle(@CurrentUser() user: User, @Param('imei') imei: string, @Body() dto: Partial<Alert>) {
+  createForVehicle(@CurrentUser() user: User, @Param('imei') imei: string, @Body() dto: AlertRequestDto) {
     return this.svc.createForVehicle(user, imei, dto);
   }
 
   @Put(':id/vehicle/:imei')
-  updateForVehicle(@CurrentUser() user: User, @Param('id') id: string, @Param('imei') imei: string, @Body() dto: Partial<Alert>) {
+  updateForVehicle(@CurrentUser() user: User, @Param('id') id: string, @Param('imei') imei: string, @Body() dto: AlertRequestDto) {
     return this.svc.updateForVehicle(user, id, imei, dto);
   }
 
@@ -111,9 +111,9 @@ export class AlertsController {
   }
 
   @Put(':id')
-  async update(@Param('id') id: string, @Body() dto: Partial<Alert>, @CurrentUser() user: User, @Req() req: Request) {
+  async update(@Param('id') id: string, @Body() dto: AlertRequestDto, @CurrentUser() user: User, @Req() req: Request) {
     const result = await this.svc.update(id, dto, user);
-    this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'alert', entityId: id, entityName: (dto as any).name ?? result.name }).catch(() => {});
+    this.audit.log({ user, ip: getIp(req) }, { action: 'update', entityType: 'alert', entityId: id, entityName: dto.name ?? result.name }).catch(() => {});
     return result;
   }
 

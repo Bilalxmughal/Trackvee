@@ -19,12 +19,18 @@ interface HeartbeatStatus {
 }
 const heartbeatCache = new Map<string, HeartbeatStatus>();
 
-async function checkin(imei: string, heartbeat?: HeartbeatStatus): Promise<void> {
-  await fetch(`${API_URL}/devices/checkin`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-internal-key': INTERNAL_KEY },
-    body: JSON.stringify(heartbeat ? { imei, ...heartbeat } : { imei }),
-  }).catch(() => {});
+async function checkin(imei: string, heartbeat?: HeartbeatStatus): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_URL}/devices/checkin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-internal-key': INTERNAL_KEY },
+      body: JSON.stringify(heartbeat ? { imei, ...heartbeat } : { imei }),
+    });
+    await response.body?.cancel().catch(() => {});
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function saveTelemetry(imei: string, packet: {
@@ -120,13 +126,17 @@ async function handleBuffer(socket: Socket, remote: string, buf: Buffer, imeiRef
     const packetLen = result.raw.length;
 
     if (packet.type === 'login') {
+      if (!await checkin(packet.imei)) {
+        logger.warn(`[${packet.imei}] LOGIN rejected — device is not registered or API check-in failed`);
+        socket.destroy();
+        return Buffer.alloc(0);
+      }
       imeiRef.value = packet.imei;
       connectionManager.register(packet.imei, socket);
       connectionManager.heartbeat(packet.imei);
       const resp = buildGt06Response(PROTO_LOGIN, packet.serial);
       socket.write(resp);
       logger.info(`[${packet.imei}] LOGIN — responded with ACK`);
-      checkin(packet.imei);
 
     } else if (packet.type === 'gps') {
       const imei = imeiRef.value ?? 'unknown';

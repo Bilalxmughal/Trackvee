@@ -6,13 +6,15 @@ Last verified: 2026-12-03 (GitHub Actions deploy run `47073430169` succeeded for
 
 YoTrack is production-active. Core API, gateway, admin portal, and client portal are operational. Current work is feature expansion on a stable multi-tenant base.
 
+Security audit follow-up on 2026-12-11: local changes remove the committed private-key file from the Git index, harden high-risk request DTOs and tenant scopes, and remediate selected dependency chains. API/Gateway/Admin/Portal builds, Mobile typecheck, bcrypt runtime smoke check, and all 73 API regression tests pass locally. The old key still needs revocation anywhere it was authorized; the fresh full dependency audit did not return; several inline request bodies still need runtime DTO validation; GT06 registered-IMEI spoofing remains an open protocol limitation. Changes are not pushed or deployed. See KI-053–KI-057 in `KNOWN_ISSUES.md`.
+
 ## Production architecture
 
-- API: Oracle Cloud VM, PM2 process `trackvee-api`, port 3000.
-- Gateway: Oracle Cloud VM, PM2 process `trackvee-gateway`, TCP port 5023.
+- API: Hetzner Cloud VM, PM2 process `trackvee-api`, port 3000.
+- Gateway: Hetzner Cloud VM, PM2 process `trackvee-gateway`, TCP port 5023.
 - Database: PostgreSQL, TypeORM `synchronize: false`.
 - Frontends: Vite admin and portal projects deployed from `main` through Vercel.
-- Repository on Oracle: `~/yotrack`.
+- Repository on Hetzner: `/root/yotrack` (`~/yotrack` as root).
 
 ## Completed product areas
 
@@ -24,7 +26,7 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Shared live status and confirmed stop-duration handling across API, admin, portal, and mobile; mobile map clustering, animated vehicle positions, and map-first vehicle detail. Mobile online street views use native map tiles to avoid blocked public OSM raster tiles; offline tile downloads still need a licensed provider.
 - Vehicle map status now uses the tracker ignition-off heartbeat: Parked during a 2-minute grace period, then Offline, with shared status across API/admin/portal/mobile. Device Health continues to report packet connectivity separately. Migration 061 is pending deployment.
 - History and Replay across API, admin, portal, and mobile retrieve dense date ranges in deterministic offset pages, filter unusable GPS fixes, and avoid counting long location jumps as parked time; START is green, END red, and parked `P` black.
-- Device Health Center is implemented across API, admin, client portal, and mobile source. Oracle API build/restart and portal build completed on 2026-09-29; production tenant/vehicle-scope behavior and physical-device mobile QA remain pending.
+- Device Health Center is implemented across API, admin, client portal, and mobile source. Hetzner API build/restart and portal build completed on 2026-09-29; production tenant/vehicle-scope behavior and physical-device mobile QA remain pending.
 - Device inventory separates stock state from tracker connectivity, records time-bounded assignment/replacement history, and attributes reports by tracker time. Assignment, replacement, removal, and history are managed from Vehicle details; Devices is inventory-only with total/assigned/in-stock counts. Removing a tracker expires the vehicle; portal map markers/live counts exclude it while the left panel shows an `Expired` row. Admin Vehicles includes lifecycle counts, searchable client/device controls, tracking-expiry filters, and named actions. Apply migrations 031–033 before API deployment; legacy installation dates are approximate. Per-user permissions cover all 10 portal areas, with a separate configurable B2C role profile.
 - GT06 CRC-ITU/X-25 verified against 109 captured production frames; valid GPS ACK follows confirmed API persistence with bounded retry. The production gateway restart and post-restart GPS persistence were verified on 2026-10-14.
 - Vehicles, devices, telemetry, alerts, geofences, POIs, speed zones, driver behavior scoring, and vehicle service history with due-date and estimated-distance reminders.
@@ -39,24 +41,24 @@ YoTrack is production-active. Core API, gateway, admin portal, and client portal
 - Every schema change requires a migration.
 - Workspace typechecks and builds pass locally, but `pnpm -r lint` is not currently reproducible; see KI-048 before treating lint as a quality gate.
 - Internal role permissions and multi-city staff access are covered by migration 055 and the idempotent migration 060 reconciliation; migration 060 and the updated API were deployed successfully on 2026-12-03.
-- API changes on `main` deploy through GitHub Actions to Oracle; the initial deployment succeeded. Gateway changes still use the separate gateway deployment procedure.
-- API auto-deploy targets Oracle `/root/yotrack` and PM2 `trackvee-api`. GitHub Actions secrets are configured: `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS`.
+- API changes on `main` deploy through GitHub Actions to Hetzner; the initial deployment succeeded. Gateway changes still use the separate gateway deployment procedure.
+- API auto-deploy targets Hetzner `/root/yotrack` and PM2 `trackvee-api`. GitHub Actions secrets are configured: `DEPLOY_HOST`, `DEPLOY_USER`, Base64-encoded `DEPLOY_SSH_PRIVATE_KEY_B64`, and verified `DEPLOY_KNOWN_HOSTS`.
 - Every new client-facing page/feature must be configured for both B2B and B2C role profiles, role-management controls, and UI/API guards as applicable; B2B grants do not imply B2C access.
 - Synthetic live-tracking test fleet `LOADTEST sep30a` is retained in production after 10/50/100/300-device stages passed at 30-second intervals (1,840 ACKed packets, zero session failures). Do not clean it up until the user says load testing is complete; reuse the staged runbook in `docs/LOAD_TESTING.md` for further tests.
 - Preserve react-leaflet v4 and custom marker pointer-event behavior.
 - Use raw SQL for PostgreSQL `DISTINCT ON` queries.
-- Pending discussion: review Oracle VM shape and monthly cost with the user; do not resize or change the production instance before that discussion.
+- Pending discussion: review Hetzner VM shape and monthly cost with the user; do not resize or change the production instance before that discussion.
 - Admin live-map performance optimizations are pushed to `main`; production browser verification with a 300-vehicle fleet remains pending.
 
 ## Next product priorities
 
 1. Complete Trackvee mobile release readiness and physical-device QA; see `docs/FEATURE_MATRIX.md` for exact gaps.
 2. Fuel monitoring and cost analytics.
-3. Production delivery check for scheduled reports after Oracle configuration.
+3. Production delivery check for scheduled reports after Hetzner configuration.
 
 ## Blockers
 
-- Mobile Android startup: fresh physical-device logs confirmed the installed binary crashed without its Android Maps key. Source now requires the EAS `GOOGLE_MAPS_ANDROID_API_KEY`; the Firebase config is stored in EAS as the `GOOGLE_SERVICES_JSON` production secret file. The `preview-production` profile creates an internal APK with these production build variables. EAS Android Credentials were rechecked on 2026-12-11 and still have no FCM V1 service-account key, blocking Android push delivery and physical sound QA. First-run permission/token sync and system-navigation safe-area updates are source changes only and have not been device-verified. Web browser notifications require the web app to remain open; closed-browser Web Push and custom browser sound remain unimplemented. See `apps/mobile/BUILD_CHECKLIST.md` and `KNOWN_ISSUES.md`.
+- Mobile Android startup: fresh physical-device logs confirmed the installed binary crashed without its Android Maps key. Source now requires the EAS `GOOGLE_MAPS_ANDROID_API_KEY`; the Firebase config is stored in EAS as the `GOOGLE_SERVICES_JSON` production secret file. The `preview-production` profile creates an internal APK with these production build variables. EAS Android Credentials were rechecked on 2026-12-11 and still have no FCM V1 service-account key, blocking Android push delivery and physical sound QA. First-run permission/token sync and system-navigation safe-area updates are source changes only and have not been device-verified. A recursive push-token registration loop was confirmed from server access logs and fixed locally; the mobile typecheck passes, but a new build and device verification are still pending. Web browser notifications require the web app to remain open; closed-browser Web Push and custom browser sound remain unimplemented. See `apps/mobile/BUILD_CHECKLIST.md` and `KNOWN_ISSUES.md`.
 
 Mobile foundation is in progress. Android export is verified; native-device interaction, remaining mobile parity, signed EAS builds, and store distribution setup remain. Production maintenance also requires migration 029 before the API restart.
 

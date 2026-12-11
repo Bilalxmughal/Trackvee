@@ -200,6 +200,8 @@ Alert-rule list responses must also be organization- and vehicle-scoped: remove 
 
 **Rule:** Apply migrations `024_mobile_push_tokens.sql` and `057_mobile_push_campaigns.sql` before deploying the API. Bind token registration/removal and inbox reads to the authenticated user and organization. Token registration is available to signed-in client users for service announcements; tracker-alert pushes still require effective `alerts.view` and access to the triggering vehicle, and event details must recheck both. Register a permitted device after sign-in and only report it enabled after the API accepts the token. Treat an accepted Expo push ticket as accepted for sending, not proof it reached a device. Count an inbox open as a click only after the authenticated user opens their own notification. Never rely on push payload data as authorization. Native delivery also requires the configured EAS project and APNs/FCM credentials.
 
+**Regression rule:** Do not call `getExpoPushTokenAsync()` from an `addPushTokenListener` callback. Expo token retrieval can emit the same device-token event and recurse. Register the app's Expo push token from the foreground startup/settings flow; do not attach a listener that re-fetches it.
+
 ---
 
 ## KI-016 — Android notification sound resources cannot contain hyphens
@@ -568,3 +570,53 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** The root stack used a fade transition while several routes overrode it with the platform default, producing different page-open and back motion.
 
 **Rule:** Use the shared native-stack `slide_from_right` animation for pushed pages, with the matching reverse pop and interactive back gestures. Do not apply page-stack motion to tab switching or modal transitions.
+
+## KI-053 — A private SSH key was committed to repository history
+
+**Status:** Tracked copy removed locally; exposed key must be revoked and replaced
+
+**Area:** Security / Repository credentials
+
+**Problem:** `ssh-key-2026-09-17.key` is a valid 2048-bit private key and appears in commit `47aa937`. Removing the current tracked copy cannot remove it from Git history or remote clones.
+
+**Rule:** Treat the key as compromised. Remove its matching public key from every server/account where it is authorized, issue a replacement, and keep private keys outside the repository. Ignore `*.key`; never commit private keys, even in a private repository.
+
+## KI-054 — API DTO validation requires runtime DTO classes
+
+**Status:** Active hardening follow-up
+
+**Area:** API / Input validation
+
+**Problem:** Nest's global `ValidationPipe` only validates class DTOs carrying class-validator metadata. Runtime DTOs are now used for auth refresh, telemetry, tracker check-in/import/commands, vehicle CRUD/import/lifecycle, airline and crew operations, push campaigns, organizations, cities, alerts, geofences, POIs, speed zones, share links, and vehicle groups. Remaining routes include user, report, role-permission, billing, site-settings, driver-behavior, and notification-token bodies; inline types there still need explicit review, and generic nested objects need domain-level shape checks.
+
+**Rule:** Use DTO classes with validators for request bodies, especially authentication, device commands, tenant/role changes, and bulk operations. Preserve service-level authorization and tenant scoping; DTO validation does not replace either.
+
+## KI-055 — Production dependency graph has outstanding advisories
+
+**Status:** Partially remediated; full audit scan still required
+
+**Area:** Security / Dependencies
+
+**Problem:** A prior `pnpm audit --prod` reported 145 findings across the workspace. Compatible fixes now remove the `bcrypt@5` → `node-pre-gyp` → `tar` chain, and pin Expo's `shell-quote` and `node-forge` to patched versions. A fresh full audit did not return during this run, so remaining advisories and reachability are not verified.
+
+**Rule:** Review advisories by affected workspace, dependency path, runtime reachability, and patched version. Upgrade in small compatible batches and rebuild the affected apps; do not run broad forced upgrades without checking Expo/React Native compatibility.
+
+## KI-057 — Scope speed-zone reads and mutations to the caller
+
+**Status:** Resolved locally; regression tests added
+
+**Area:** API / Tenant isolation
+
+**Cause:** Speed-zone update/delete loaded records by ID only, and a client without an organization could receive the unfiltered zone list.
+
+**Rule:** Client speed-zone list/update/delete operations must derive organization scope from the authenticated user. Never accept a tenant ID from the request body to transfer ownership; keep a regression test for missing-organization and cross-tenant access.
+
+## KI-056 — GT06 device identity is not cryptographically authenticated
+
+**Status:** Active high-risk protocol limitation; unknown IMEIs are now rejected
+
+**Area:** Gateway / Device protocol
+
+**Problem:** The public GT06 login parser extracts only an IMEI; it does not verify a per-device secret or cryptographic identity. A remote party able to reach the TCP gateway may spoof a registered IMEI and submit false telemetry. Rejecting unregistered IMEIs prevents arbitrary IDs from being persisted but does not authenticate a real tracker.
+
+**Rule:** Do not treat IMEI as a credential. Before claiming spoofing is prevented, add a tracker-supported per-device authentication mechanism or a compatible authenticated protocol and validate it before registering sockets or accepting GPS. Coordinate protocol changes with the installed tracker models.

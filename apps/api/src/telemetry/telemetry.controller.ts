@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { Controller, Get, Post, Param, Query, Body, UseGuards, Headers, UnauthorizedException, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Param, Query, Body, UseGuards, Headers, UnauthorizedException, NotFoundException, BadRequestException, ForbiddenException, InternalServerErrorException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { TelemetryService } from './telemetry.service.js';
 import { DevicesService } from '../devices/devices.service.js';
@@ -9,6 +9,7 @@ import { User } from '../users/entities/user.entity.js';
 import { OrgPermissionsService } from '../org-permissions/org-permissions.service.js';
 import { RolePortalPermissionsService } from '../role-portal-permissions/role-portal-permissions.service.js';
 import { assertClientFeatureAccess } from '../org-permissions/client-feature-access.js';
+import { IngestTelemetryDto } from './dto/ingest-telemetry.dto.js';
 
 const ADMIN_ROLES = ['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer'];
 
@@ -26,28 +27,13 @@ export class TelemetryController {
   @Post('ingest')
   async ingest(
     @Headers('x-internal-key') key: string,
-    @Body() body: {
-      imei: string;
-      timestamp: string;
-      latitude: number;
-      longitude: number;
-      speedKmh: number;
-      heading: number;
-      gpsValid: boolean;
-      satellites: number;
-      altitude?: number | null;
-      ignition?: boolean | null;
-      externalPower?: boolean | null;
-      immobilizer?: boolean | null;
-      voltageLevel?: number | null;
-      gsmSignal?: number | null;
-      raw?: object;
-    },
+    @Body() body: IngestTelemetryDto,
   ) {
     const expected = process.env.INTERNAL_API_KEY;
     if (!expected || key !== expected) throw new UnauthorizedException('Invalid internal key');
 
     const device = await this.devicesService.findByImei(body.imei);
+    if (!device) throw new UnauthorizedException('Unknown device');
     await this.devicesService.updateLastSeen(body.imei).catch(() => {});
 
     // If gateway didn't send heartbeat fields, fall back to device's last known heartbeat
@@ -70,7 +56,7 @@ export class TelemetryController {
 
     return this.telemetryService.save({
       imei: body.imei,
-      deviceId: device?.id ?? null,
+      deviceId: device.id,
       timestamp: new Date(body.timestamp),
       latitude: body.latitude,
       longitude: body.longitude,
@@ -150,7 +136,8 @@ export class TelemetryController {
   async getLivePublic(@Param('token') token: string) {
     const [payload, sig] = token.split('.');
     if (!payload || !sig) throw new BadRequestException('Invalid token');
-    const secret = process.env['SHARE_SECRET'] ?? process.env['JWT_SECRET'] ?? 'change-me';
+    const secret = process.env['SHARE_SECRET'] || process.env['JWT_SECRET'];
+    if (!secret) throw new InternalServerErrorException('Share links are not configured');
     const expectedSig = createHmac('sha256', secret).update(payload).digest('hex');
     const sigBuf = Buffer.from(sig, 'hex');
     const expectedBuf = Buffer.from(expectedSig, 'hex');
