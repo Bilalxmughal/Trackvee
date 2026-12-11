@@ -338,8 +338,13 @@ export default function ClientUsersPage() {
   };
 
   const handleLoginAs = async (u: OrgUser) => {
-    try { await loginAs(u.id); }
-    catch { toast('Failed to impersonate user', 'error'); }
+    const portalWindow = window.open('about:blank', '_blank');
+    if (!portalWindow) {
+      toast('Allow pop-ups to open the Client Portal support session', 'error');
+      return;
+    }
+    try { await loginAs(u.id, portalWindow); }
+    catch { portalWindow.close(); toast('Could not open the Client Portal support session', 'error'); }
   };
 
   const filtered = users.filter(u => {
@@ -455,7 +460,7 @@ export default function ClientUsersPage() {
                         {editableUser(u) && <button onClick={() => void openPermissions(u)} title="Manage page permissions" aria-label="Manage page permissions" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280', padding: 4, display: 'inline-flex', alignItems: 'center', gap: 3 }}><IconShieldCheck size={14} /><span style={{ fontSize: 10, whiteSpace: 'nowrap' }}>{permissionCount(u)}/10</span></button>}
                         {cuCanEdit && <button onClick={() => openEdit(u)} title="Edit" className="tbl-action"><IconEdit size={14} /></button>}
                         {me?.role === 'super_admin' && !isOrgScoped && (
-                          <button onClick={() => handleLoginAs(u)} title="Login as this user" className="tbl-action"><IconUserScan size={14} /></button>
+                          <button onClick={() => void handleLoginAs(u)} title="Open Client Portal support session as this user" aria-label={`Open Client Portal support session as ${u.email}`} className="tbl-action"><IconUserScan size={14} /></button>
                         )}
                         {cuCanRevoke && <button onClick={() => setRevokeTarget(u)} title="Revoke access (force logout)" className="tbl-action"><IconBan size={14} /></button>}
                         {cuCanDelete && u.id !== me?.id && (

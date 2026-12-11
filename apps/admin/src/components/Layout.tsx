@@ -157,7 +157,7 @@ function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed:
 // ── LayoutInner ───────────────────────────────────────────────────────────────
 
 function LayoutInner() {
-  const { user, logout, isImpersonating, originalUser, exitImpersonation } = useAuth();
+  const { user, logout } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
   const { can: canInternalDo, loading: internalPermsLoading } = useInternalRolePerms();
   const { dark, toggle: toggleTheme } = useTheme();
@@ -650,20 +650,6 @@ function LayoutInner() {
             )}
           </div>
         </header>
-
-        {/* Impersonation banner */}
-        {isImpersonating && (
-          <div style={{ background: '#f59e0b', color: '#1a1a1a', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 16px', fontSize: 12.5, fontWeight: 600, flexShrink: 0, zIndex: 100 }}>
-            <span>
-              <IconUserScan size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
-              Viewing as <strong>{user?.email}</strong> ({ROLE_LABEL[user?.role ?? ''] ?? user?.role})
-              {originalUser && <span style={{ fontWeight: 400 }}> — logged in as {originalUser.email}</span>}
-            </span>
-            <button onClick={exitImpersonation} style={{ border: '1px solid rgba(0,0,0,0.2)', background: 'rgba(0,0,0,0.1)', borderRadius: 5, padding: '3px 10px', cursor: 'pointer', fontWeight: 700, fontSize: 12, color: '#1a1a1a' }}>
-              Exit View
-            </button>
-          </div>
-        )}
 
         {/* Page content */}
         <main style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: dark ? '#111' : '#fff' }}>

@@ -7,6 +7,14 @@
 - Wrong-role login and normal authentication failure both show `Invalid email or password`.
 - A stored token for the wrong surface is cleared silently.
 
+## Super Admin Client Portal support session
+
+- “Login as this user” is a support view, not remote-control software: it opens a separate Client Portal tab and cannot view the user's screen, video, or device activity.
+- Only Super Admin can request the short-lived (2-hour) impersonation token; API rejects inactive targets and non-client roles. The token subject and all portal/API permission checks remain the target user, with normal organization scoping.
+- Keep the Admin tab's token untouched. Transfer the token only through `postMessage` after checking exact configured origins and the expected popup/opener window; never put it in a URL or persistent browser storage.
+- The Portal stores the support token in the popup's `sessionStorage`, prioritizes it over any regular portal token, and disables refresh-token fallback. Exit view clears that temporary token and closes the support tab; it must not clear or replace Admin's session.
+- Keep a clear, flat support-session banner visible in the Portal with the target user/client and an Exit view action. Do not imply that this grants TeamViewer-like screen control.
+
 ## Portal user form
 
 Tabs: Profile, Vehicles, Permissions.

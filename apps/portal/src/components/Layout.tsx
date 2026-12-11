@@ -80,7 +80,7 @@ function NavButton({ label, icon: Icon, to, active }: { label: string; icon: Rea
 }
 
 export default function Layout() {
-  const { user, logout } = useAuth();
+  const { user, logout, isImpersonating, exitImpersonation } = useAuth();
   const { canDo } = usePortalPerms();
   const { openPanel, activePanel } = usePortalPanel();
   const activePanelRef = useRef(activePanel);
@@ -150,6 +150,25 @@ export default function Layout() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+      {isImpersonating && (
+        <div role="status" style={{
+          minHeight: 38, boxSizing: 'border-box', padding: '7px 16px',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+          background: '#fff5f5', borderBottom: '1px solid #fecaca', color: '#7f1d1d',
+          fontSize: 12.5, flexShrink: 0,
+        }}>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            Support session <span style={{ color: '#b91c1c' }}>·</span> Viewing as {displayName}{orgName ? ` · ${orgName}` : ''}
+          </span>
+          <button
+            type="button"
+            onClick={exitImpersonation}
+            style={{ padding: '4px 10px', border: '1px solid #dc2626', borderRadius: 0, background: 'transparent', color: '#b91c1c', fontSize: 12, fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}
+          >
+            Exit view
+          </button>
+        </div>
+      )}
       {/* Topbar */}
       <header style={{
         height: 46, background: '#fff', borderBottom: '1px solid #e8e8e8',

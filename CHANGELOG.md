@@ -5,6 +5,7 @@
 ## 2026-12-11
 
 ### Fixed
+- [Admin/Portal/API] Repair Super Admin Client Users support login by opening an isolated Client Portal session, validating active client targets, and adding a flat support-session banner with Exit view. The support token stays in the Portal tab and does not overwrite the Admin login.
 - [Mobile] Show the user-facing app version in More instead of the Expo SDK version; it reads `expo.version` from the app config.
 - [Mobile] Remove recursive push-token listener resync that flooded API registration requests and left app screens loading; mobile TypeScript check passes. Source fix is not built or deployed yet.
 - [Security/API] Add runtime DTO validation for organization, city, vehicle, device, telemetry, airline/crew, alert, geofence, POI, speed-zone, push-campaign, share-link, and vehicle-group requests; prevent organization-wide routes from client access and scope airline crew, airport, and speed-zone mutations to tenant ownership.

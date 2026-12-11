@@ -620,3 +620,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Problem:** The public GT06 login parser extracts only an IMEI; it does not verify a per-device secret or cryptographic identity. A remote party able to reach the TCP gateway may spoof a registered IMEI and submit false telemetry. Rejecting unregistered IMEIs prevents arbitrary IDs from being persisted but does not authenticate a real tracker.
 
 **Rule:** Do not treat IMEI as a credential. Before claiming spoofing is prevented, add a tracker-supported per-device authentication mechanism or a compatible authenticated protocol and validate it before registering sockets or accepting GPS. Coordinate protocol changes with the installed tracker models.
+
+## KI-060 — Keep Client Portal support sessions isolated from Admin authentication
+
+**Status:** Resolved locally; cross-origin production verification remains
+
+**Area:** Admin / Portal authentication
+
+**Cause:** The Admin “Login as this user” action replaced the Admin browser token and did not hand off authentication to the Client Portal, so the flow could lose the Admin session or fail on the client-only portal.
+
+**Rule:** Open the Portal in a separate popup, transfer its short-lived target-user token through exact-origin and expected-window-checked `postMessage`, and keep it only in that tab's `sessionStorage`. Portal API requests must prefer that token without refresh fallback. Exit view clears only the support token and closes the popup. Never present support impersonation as screen/video remote control.

@@ -60,8 +60,12 @@ export class AuthService {
     if (requestingUser.role !== 'super_admin') throw new ForbiddenException('Only super_admin can impersonate');
     const target = await this.usersService.findById(targetUserId);
     if (!target) throw new NotFoundException('User not found');
+    if (!target.isActive) throw new ForbiddenException('Inactive users cannot be impersonated');
+    if (!target.role.startsWith('client_')) throw new ForbiddenException('Only client portal users can be impersonated');
     const payload = { sub: target.id, email: target.email, role: target.role, tv: target.tokenVersion, imp: true };
     const accessToken = this.jwtService.sign(payload, { expiresIn: '2h' });
-    return { accessToken, user: target };
+    const user = await this.usersService.findByIdWithOrg(target.id);
+    if (!user) throw new NotFoundException('User not found');
+    return { accessToken, user };
   }
 }

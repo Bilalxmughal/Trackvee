@@ -5,12 +5,20 @@ const BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
 const api = axios.create({ baseURL: BASE, timeout: 20000 });
 
 function getToken() {
+  if (sessionStorage.getItem('yt_impersonating') === 'true') {
+    return sessionStorage.getItem('yt_impersonation_token');
+  }
   return localStorage.getItem('yt_token') || sessionStorage.getItem('yt_token');
 }
 function getRefresh() {
+  if (sessionStorage.getItem('yt_impersonating') === 'true') return null;
   return localStorage.getItem('yt_refresh') || sessionStorage.getItem('yt_refresh');
 }
 function clearAuth() {
+  if (sessionStorage.getItem('yt_impersonating') === 'true') {
+    sessionStorage.removeItem('yt_impersonation_token');
+    return;
+  }
   localStorage.removeItem('yt_token');
   localStorage.removeItem('yt_refresh');
   sessionStorage.removeItem('yt_token');
