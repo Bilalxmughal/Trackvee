@@ -1,6 +1,6 @@
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TablerIcon } from '../../src/components/TablerIcon';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
@@ -57,7 +57,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
   return (
     <View
-      style={[styles.bar, { backgroundColor: t.bg, borderTopColor: t.border, paddingBottom: Math.max(insets.bottom, 5) }]}
+      style={[styles.bar, { backgroundColor: t.bg, borderTopColor: t.border, paddingBottom: Platform.OS === 'android' ? 5 : Math.max(insets.bottom, 5) }]}
       onLayout={e => {
         barWidth.current = e.nativeEvent.layout.width;
         const tabW = barWidth.current / tabCount;

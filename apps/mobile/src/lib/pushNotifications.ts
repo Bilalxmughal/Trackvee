@@ -60,7 +60,11 @@ export async function isPushNotificationsEnabled(): Promise<boolean> {
   return preference === null ? hasCachedPushRegistration() : preference === 'true';
 }
 
-export async function syncPushRegistration(requestPermission: boolean, preferredSoundEnabled?: boolean): Promise<'enabled' | 'disabled' | 'denied' | 'unconfigured' | 'unsupported'> {
+export async function setPushNotificationsEnabledPreference(enabled: boolean): Promise<void> {
+  await SecureStore.setItemAsync(PUSH_ENABLED_KEY, String(enabled));
+}
+
+export async function syncPushRegistration(requestPermission: boolean, preferredSoundEnabled?: boolean): Promise<'enabled' | 'disabled' | 'denied' | 'unconfigured' | 'unsupported' | 'registration_failed'> {
   if (Platform.OS !== 'ios' && Platform.OS !== 'android') return 'unsupported';
   if (!requestPermission && !(await isPushNotificationsEnabled())) return 'disabled';
   if (Platform.OS === 'android') {
@@ -109,7 +113,8 @@ export async function syncPushRegistration(requestPermission: boolean, preferred
   const soundEnabled = preferredSoundEnabled ?? await getAlertSoundEnabled();
   const previous = await SecureStore.getItemAsync(TOKEN_KEY);
   if (previous && previous !== token) await pushFetch('DELETE', '/alerts/push-token', { token: previous });
-  await pushFetch('POST', '/alerts/push-token', { token, platform: Platform.OS, supportsCustomSounds: true, supportsDynamicSounds, dynamicSoundIds, soundEnabled });
+  const registration = await pushFetch('POST', '/alerts/push-token', { token, platform: Platform.OS, supportsCustomSounds: true, supportsDynamicSounds, dynamicSoundIds, soundEnabled });
+  if (!registration?.ok) return 'registration_failed';
   await SecureStore.setItemAsync(TOKEN_KEY, token);
   await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'true');
   return 'enabled';

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthProvider';
 import { PortalPermissionsProvider } from '../src/auth/PortalPermissionsProvider';
 import { ThemeProvider, useThemeContext } from '../src/contexts/ThemeContext';
-import { getAlertSoundEnabled, getPushTokenListener } from '../src/lib/pushNotifications';
+import { getAlertSoundEnabled, getPushTokenListener, syncPushRegistration } from '../src/lib/pushNotifications';
+import { requestFirstRunPermissions } from '../src/lib/firstRunPermissions';
 import { OfflineBanner } from '../src/components/OfflineBanner';
 import api from '../src/lib/api';
 
@@ -60,6 +62,7 @@ const ls = StyleSheet.create({
 // ── Navigation root ───────────────────────────────────────────────────────────
 function NavigationRoot() {
   const { user, loading, sessionRestoreFailed } = useAuth();
+  const insets = useSafeAreaInsets();
   const [launchConfig, setLaunchConfig] = useState<{ imageUrl: string; duration: number } | null>(null);
   const [launchDone, setLaunchDone] = useState(false);
   const launchFetched = useRef(false);
@@ -83,6 +86,15 @@ function NavigationRoot() {
   const router = useRouter();
   const pendingNotificationPath = useRef<string | null>(null);
   const lastHandledNotification = useRef<{ id: string; at: number } | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    void requestFirstRunPermissions().then(() => {
+      if (active && user) void syncPushRegistration(false).catch(() => {});
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [loading, user?.id]);
 
   useEffect(() => {
     const navigateToNotification = (response: Notifications.NotificationResponse) => {
@@ -133,7 +145,7 @@ function NavigationRoot() {
       {launchConfig && !launchDone && (
         <LaunchScreen imageUrl={launchConfig.imageUrl} duration={launchConfig.duration} onDone={() => setLaunchDone(true)} />
       )}
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.surface }, animation: 'slide_from_right' }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.surface, paddingBottom: Platform.OS === 'android' ? Math.max(insets.bottom, 24) : 0 }, animation: 'slide_from_right' }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="login" />
         <Stack.Screen name="(tabs)" options={{ gestureEnabled: false }} />

@@ -2,6 +2,13 @@
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
+## 2026-12-11
+
+### Fixed
+- [Mobile] Request location and notification permissions once on first launch, register a granted push token after sign-in, and only report push as enabled after API registration succeeds.
+- [Mobile/Android] Reserve navigation-bar safe area across routed screens so bottom actions and the custom tab bar stay above system controls.
+- [Verification] EAS `preview-production` has no FCM V1 service-account key assigned; Android handset push and sound still require credential setup and physical-device QA. No Android build was created.
+
 ## 2026-12-10
 
 ### Fixed

@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { TablerIcon } from '../../src/components/TablerIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
-import { hasCachedPushRegistration, syncPushRegistration } from '../../src/lib/pushNotifications';
+import { hasCachedPushRegistration, isPushNotificationsEnabled, syncPushRegistration } from '../../src/lib/pushNotifications';
 import { formatDateTime } from '../../src/lib/date';
 
 type InboxItem = { id: string; subject: string; body: string; sentAt: string; readAt: string | null; deliveryStatus: string };
@@ -30,13 +31,15 @@ export default function NotificationsInboxScreen() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [inbox, registered] = await Promise.all([
+      const [inbox, registered, preference, permission] = await Promise.all([
         api.get<InboxResponse>('/mobile-notifications'),
         hasCachedPushRegistration(),
+        isPushNotificationsEnabled(),
+        Notifications.getPermissionsAsync().catch(() => null),
       ]);
       setItems(inbox.data.items);
       setUnreadCount(inbox.data.unreadCount);
-      setPushEnabled(registered);
+      setPushEnabled(registered && preference && Boolean(permission?.granted));
     } catch { setError('Notifications could not be loaded. Check your connection and try again.'); }
     finally { setLoading(false); }
   }, []);
@@ -61,6 +64,7 @@ export default function NotificationsInboxScreen() {
       const result = await syncPushRegistration(true);
       setPushEnabled(result === 'enabled');
       if (result === 'denied') setError('Notification permission is off. Enable it in your device settings to receive push notifications.');
+      else if (result === 'registration_failed') setError('This device could not be registered for push notifications. Check your connection and try again.');
       else if (result !== 'enabled') setError('Push notifications are not available on this device.');
       else setError('');
     } catch { setError('Push notifications could not be enabled. Try again later.'); }

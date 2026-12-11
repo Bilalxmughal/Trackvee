@@ -47,6 +47,7 @@ export default function SettingsScreen() {
         if (result !== 'enabled') {
           if (result === 'denied') Alert.alert('Notifications are off', 'Allow notifications for Trackvee in your device settings.', [{ text: 'Not now', style: 'cancel' }, { text: 'Open settings', onPress: () => { void Linking.openSettings(); } }]);
           else if (result === 'unconfigured') Alert.alert('Push not configured', 'Push notifications are not configured for this app build yet.');
+          else if (result === 'registration_failed') Alert.alert('Registration failed', 'This device could not be registered for push notifications. Check your connection and try again.');
           else Alert.alert('Notifications unavailable', 'Push notifications are available in the iOS and Android app.');
           return;
         }
