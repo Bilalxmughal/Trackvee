@@ -169,7 +169,6 @@ export default function ServerPage() {
     <div style={{ minHeight: '100%', background: 'var(--bg)' }}>
       <PageHeader
         title="Hetzner VM"
-        subtitle="Hetzner server status and approved deployment actions"
         action={<div style={{ display: 'flex', gap: 8 }}>
           {canDeploy && <button onClick={() => { setSettingsDraft(monitorSettings); setSettingsOpen(true); }} disabled={!monitorSettings} style={{ height: 34, padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 7, border: `1px solid ${border}`, borderRadius: 7, background: surface, color: 'var(--text)', cursor: monitorSettings ? 'pointer' : 'not-allowed', fontSize: 12 }}><IconSettings size={15} />Thresholds</button>}
           <button onClick={() => void load(true)} disabled={refreshing} style={{ height: 34, padding: '0 12px', display: 'inline-flex', alignItems: 'center', gap: 7, border: `1px solid ${border}`, borderRadius: 7, background: surface, color: 'var(--text)', cursor: refreshing ? 'default' : 'pointer', fontSize: 12 }}><IconRefresh size={15} style={{ animation: refreshing ? 'spin 1s linear infinite' : undefined }} />Refresh</button>
@@ -184,6 +183,34 @@ export default function ServerPage() {
           <Metric icon={IconCpu} label="Memory" value={overview ? `${overview.memory.usedPercent ?? '—'}% used` : loading ? 'Loading…' : 'Unavailable'} note={overview ? `${bytes(overview.memory.totalBytes)} total · ${bytes(overview.memory.availableBytes)} available` : 'Host memory'} progress={overview?.memory.usedPercent} />
           <Metric icon={IconDatabase} label="Root disk" value={overview ? `${overview.disk.usedPercent ?? '—'}% used` : loading ? 'Loading…' : 'Unavailable'} note={overview ? `${bytes(overview.disk.totalBytes)} total · ${bytes(overview.disk.freeBytes)} free` : 'Filesystem capacity'} progress={overview?.disk.usedPercent} />
           <Metric icon={IconActivity} label="Load average" value={overview ? (overview.host.loadAverage.map(value => value.toFixed(2)).join(' / ') || '—') : loading ? 'Loading…' : 'Unavailable'} note={overview ? `${overview.host.cpuCores} CPU cores · ${overview.host.architecture}` : '1m / 5m / 15m'} progress={overview && overview.host.cpuCores > 0 ? (overview.host.loadAverage[0] / overview.host.cpuCores) * 100 : undefined} />
+        </div>
+
+        <div className="server-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(290px, .8fr)', gap: 14, alignItems: 'stretch' }}>
+        <section style={{ ...cardStyle, height: '100%', boxSizing: 'border-box' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+            <div><div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Services</div><div style={{ fontSize: 11, color: muted, marginTop: 3 }}>PM2 processes running on Hetzner</div></div>
+            <span style={{ fontSize: 11, color: overview?.services.available ? '#16a34a' : '#d97706', display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: overview?.services.available ? '#16a34a' : '#d97706' }} />{overview?.services.available ? 'PM2 connected' : loading ? 'Checking…' : 'PM2 unavailable'}</span>
+          </div>
+          {services.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {services.map(service => {
+              const online = service.status === 'online';
+              return <div key={service.name} style={{ minHeight: 112, boxSizing: 'border-box', border: `1px solid ${border}`, borderRadius: 9, padding: 16, background: dark ? '#1e1e1e' : '#fafafa' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text)', fontSize: 12, fontWeight: 700 }}><IconServer size={16} />{service.name}</span><StatusPill label={service.status} color={online ? '#16a34a' : '#dc2626'} /></div>
+                <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 10, rowGap: 12, fontSize: 11, color: muted }}><span>CPU <b style={{ color: 'var(--text)' }}>{service.cpuPercent}%</b></span><span>RAM <b style={{ color: 'var(--text)' }}>{bytes(service.memoryBytes)}</b></span><span>Restarts <b style={{ color: 'var(--text)' }}>{service.restarts}</b></span><span>Started <b style={{ color: 'var(--text)' }}>{service.uptimeSince ? fmtDateTime(service.uptimeSince) : '—'}</b></span></div>
+              </div>;
+            })}
+          </div> : <EmptyState text={loading ? 'Reading PM2 status…' : 'PM2 process information is unavailable from this API process.'} />}
+          {overview && <div style={{ marginTop: 12, fontSize: 11, color: muted }}>API process PID {overview.apiProcess.pid} · running {duration(overview.apiProcess.uptimeSeconds)} · {bytes(overview.apiProcess.memoryBytes)} RSS · Node {overview.host.nodeVersion}</div>}
+        </section>
+        <section style={{ ...cardStyle, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, color: 'var(--text)', fontSize: 14, fontWeight: 700 }}><span style={{ width: 30, height: 30, display: 'grid', placeItems: 'center', borderRadius: 8, background: dark ? '#3b2020' : '#fef2f2' }}><IconRocket size={17} color="#dc2626" /></span>Approved actions</div>
+          <p style={{ margin: '10px 0 12px', color: muted, fontSize: 12, lineHeight: 1.55 }}>Run an approved API deployment through GitHub Actions. Pushes to <code>main</code> will continue to deploy automatically.</p>
+          <button onClick={() => setConfirmDeploy(true)} disabled={!canDeploy || !deployments.configured || deploying} style={{ width: '100%', minHeight: 39, border: 0, borderRadius: 8, padding: '9px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: !canDeploy || !deployments.configured ? (dark ? '#3b2020' : '#fee2e2') : '#dc2626', color: !canDeploy || !deployments.configured ? '#b91c1c' : '#fff', cursor: !canDeploy || !deployments.configured || deploying ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 700 }}><IconRocket size={16} />Deploy API + run pending migrations</button>
+          {!canDeploy && <div style={{ marginTop: 8, fontSize: 11, color: muted }}>Your Server permission does not include Execute.</div>}
+          {canDeploy && overview && !overview.manualDeployConfigured && <div style={{ marginTop: 9, fontSize: 11, color: '#b45309', lineHeight: 1.45 }}>Manual deploy needs a repository-scoped GitHub Actions token in the server environment. Automatic push deployments remain enabled.</div>}
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, marginTop: 'auto', padding: 10, borderRadius: 8, background: dark ? '#202020' : '#f8fafc', color: muted, fontSize: 11, lineHeight: 1.5 }}><IconAlertTriangle size={15} style={{ flexShrink: 0, color: '#d97706', marginTop: 1 }} />Deployment runs build, regression checks, pending database migrations, API restart and health check through the current workflow.</div>
+          {overview?.checkedAt && <div style={{ marginTop: 10, fontSize: 10, color: muted }}>Last status refresh: {fmtDateTime(overview.checkedAt)}</div>}
+        </section>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12 }}>
@@ -232,35 +259,6 @@ export default function ServerPage() {
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}><button type="button" onClick={() => setSettingsOpen(false)} disabled={savingSettings} style={{ padding: '8px 13px', border: `1px solid ${border}`, borderRadius: 7, background: surface, color: 'var(--text)', cursor: 'pointer', fontSize: 12 }}>Cancel</button><button type="button" onClick={() => void saveMonitoringSettings()} disabled={savingSettings || !settingsDraft} style={{ padding: '8px 14px', border: 0, borderRadius: 7, background: '#dc2626', color: '#fff', cursor: savingSettings ? 'wait' : 'pointer', fontSize: 12, fontWeight: 700 }}>{savingSettings ? 'Saving…' : 'Save thresholds'}</button></div>
         </Modal>}
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(290px, .8fr)', gap: 14, alignItems: 'start' }}>
-          <section style={cardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-              <div><div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Services</div><div style={{ fontSize: 11, color: muted, marginTop: 3 }}>PM2 processes running on Hetzner</div></div>
-              <span style={{ fontSize: 11, color: overview?.services.available ? '#16a34a' : '#d97706', display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 7, height: 7, borderRadius: '50%', background: overview?.services.available ? '#16a34a' : '#d97706' }} />{overview?.services.available ? 'PM2 connected' : loading ? 'Checking…' : 'PM2 unavailable'}</span>
-            </div>
-            {services.length ? <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-              {services.map(service => {
-                const online = service.status === 'online';
-                return <div key={service.name} style={{ border: `1px solid ${border}`, borderRadius: 9, padding: 13, background: dark ? '#1e1e1e' : '#fafafa' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><span style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text)', fontSize: 12, fontWeight: 700 }}><IconServer size={16} />{service.name}</span><StatusPill label={service.status} color={online ? '#16a34a' : '#dc2626'} /></div>
-                  <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 11, color: muted }}><span>CPU <b style={{ color: 'var(--text)' }}>{service.cpuPercent}%</b></span><span>RAM <b style={{ color: 'var(--text)' }}>{bytes(service.memoryBytes)}</b></span><span>Restarts <b style={{ color: 'var(--text)' }}>{service.restarts}</b></span><span>Started <b style={{ color: 'var(--text)' }}>{service.uptimeSince ? fmtDateTime(service.uptimeSince) : '—'}</b></span></div>
-                </div>;
-              })}
-            </div> : <EmptyState text={loading ? 'Reading PM2 status…' : 'PM2 process information is unavailable from this API process.'} />}
-            {overview && <div style={{ marginTop: 12, borderTop: `1px solid ${border}`, paddingTop: 10, fontSize: 11, color: muted }}>API process PID {overview.apiProcess.pid} · running {duration(overview.apiProcess.uptimeSeconds)} · {bytes(overview.apiProcess.memoryBytes)} RSS · Node {overview.host.nodeVersion}</div>}
-          </section>
-
-          <section style={cardStyle}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)', fontSize: 14, fontWeight: 700 }}><IconRocket size={17} color="#dc2626" />Approved actions</div>
-            <p style={{ margin: '8px 0 14px', color: muted, fontSize: 12, lineHeight: 1.55 }}>These actions run the existing GitHub Actions workflow. Code pushes to <code>main</code> continue to deploy automatically as before.</p>
-            <button onClick={() => setConfirmDeploy(true)} disabled={!canDeploy || !deployments.configured || deploying} style={{ width: '100%', minHeight: 39, border: 0, borderRadius: 8, padding: '9px 12px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: !canDeploy || !deployments.configured ? (dark ? '#3b2020' : '#fee2e2') : '#dc2626', color: !canDeploy || !deployments.configured ? '#b91c1c' : '#fff', cursor: !canDeploy || !deployments.configured || deploying ? 'not-allowed' : 'pointer', fontSize: 12, fontWeight: 700 }}><IconRocket size={16} />Deploy API + run pending migrations</button>
-            {!canDeploy && <div style={{ marginTop: 8, fontSize: 11, color: muted }}>Your Server permission does not include Execute.</div>}
-            {canDeploy && overview && !overview.manualDeployConfigured && <div style={{ marginTop: 9, fontSize: 11, color: '#b45309', lineHeight: 1.45 }}>Manual deploy needs a repository-scoped GitHub Actions token in the server environment. Automatic push deployments remain enabled.</div>}
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, marginTop: 13, padding: 10, borderRadius: 8, background: dark ? '#202020' : '#f8fafc', color: muted, fontSize: 11, lineHeight: 1.5 }}><IconAlertTriangle size={15} style={{ flexShrink: 0, color: '#d97706', marginTop: 1 }} />Deployment runs build, regression checks, pending database migrations, API restart and health check through the current workflow.</div>
-            {overview?.checkedAt && <div style={{ marginTop: 10, fontSize: 10, color: muted }}>Last status refresh: {fmtDateTime(overview.checkedAt)}</div>}
-          </section>
-        </div>
 
         <section style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
           <div style={{ padding: '15px 18px', borderBottom: `1px solid ${border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}><div><div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>Deployment history</div><div style={{ fontSize: 11, color: muted, marginTop: 3 }}>Recent API workflow runs for main</div></div><span style={{ color: deployments.available ? '#16a34a' : '#d97706', fontSize: 11 }}>{deployments.available ? `${deployments.runs.length} recent runs` : deployments.configured ? 'GitHub history unavailable' : 'Token setup required'}</span></div>
