@@ -35,7 +35,7 @@ function harness({ role = 'client_user', orgId = 'org-a', roleActions = ['view']
 test('push token registration derives user and organization from the authenticated client', async () => {
   const { service, writes, user } = harness();
   await service.registerPushToken(user, 'ExpoPushToken[abc_123]', 'ios');
-  assert.deepEqual(writes[0], { userId: 'user-a', organizationId: 'org-a', token: 'ExpoPushToken[abc_123]', platform: 'ios', supportsCustomSounds: false, supportsDynamicSounds: false, dynamicSoundIds: [], soundEnabled: true });
+  assert.deepEqual(writes[0], { userId: 'user-a', organizationId: 'org-a', token: 'ExpoPushToken[abc_123]', platform: 'ios', installationId: null, supportsCustomSounds: false, supportsDynamicSounds: false, dynamicSoundIds: [], soundEnabled: true });
 });
 
 test('push registration records custom channel support only when explicitly reported', async () => {
