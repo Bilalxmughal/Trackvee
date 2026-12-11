@@ -247,3 +247,18 @@ Support needs an install inventory and usage reports without relying on persiste
 
 **Rule:**
 Derive account and tenant from the authenticated user, validate install ownership for every event batch, and delete the install metadata and usage events when that user withdraws consent. Keep the consent switch in More > Preferences and keep privacy disclosures aligned. Sponsor placements may later add placement-key impression/click events, but must have separate campaign controls and disclosures; event schema readiness does not authorize ad delivery or personalized targeting.
+
+---
+
+## DEC-018 — Admin server operations use allowlisted GitHub workflows
+
+**Status:** Accepted
+
+**Decision:**
+The Admin Server page reads a limited host/PM2 status snapshot and can dispatch only the existing API deployment workflow on `main`. The existing push-triggered deployment remains enabled. The API never accepts arbitrary shell text, workflow names, or branch names from a browser request.
+
+**Reason:**
+Server maintenance should use the same tested build, regression, migration, restart, and health-check path as normal deployments without putting SSH keys in the Admin app.
+
+**Rule:**
+Protect Server view and execute separately through internal role permissions. Store any GitHub Actions dispatch credential only in the server environment with repository-scoped Actions write permission; keep it out of frontend variables and responses. Continue auditing each manual dispatch.

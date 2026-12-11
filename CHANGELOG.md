@@ -5,6 +5,7 @@
 ## 2026-12-11
 
 ### Fixed
+- [Admin/API] Add an internal Server Health & Operations page with Hetzner host/PM2 status, recent API workflow runs and an audited, allowlisted button to deploy API and run pending migrations; automatic push deployments remain enabled.
 - [API/Admin] Create B2C Individual organizations with one `client_user` primary login so the configurable B2C role grants apply; retain fixed `client_owner` for B2B and migrate existing B2C logins with session revocation.
 - [Portal/Mobile] Gate Device Health menus, summaries, and data loading with the dedicated `device-health.view` role permission so B2C users cannot see it when that grant is disabled.
 - [Admin/Portal] Preserve catalog-supported client role actions when loading Role Access profiles, including B2C Reports:export, and refresh portal permissions when the authenticated organization type changes.

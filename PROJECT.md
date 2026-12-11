@@ -176,7 +176,7 @@ yotrack/
 | Admin/Portal | Vercel (auto-deploy from main) |
 | DNS | Hostinger, trackvee.com |
 
-**Deploy procedure:** GitHub Actions deploys API changes from `main` to `/root/yotrack`, applies pending SQL migrations, builds the API, and restarts PM2 process `trackvee-api`. GitHub Actions uses a dedicated SSH key and verified host key stored in repository secrets; production `.env` stays on the VM. Admin and portal deploy independently through Vercel.
+**Deploy procedure:** GitHub Actions deploys API changes from `main` to `/root/yotrack`, applies pending SQL migrations, builds the API, and restarts PM2 process `trackvee-api`. GitHub Actions uses a dedicated SSH key and verified host key stored in repository secrets; production `.env` stays on the VM. Admin and portal deploy independently through Vercel. The internal Admin Server page can manually dispatch only the same allowlisted API deployment workflow; keep push-triggered deployment enabled and do not expose arbitrary server commands or credentials to the frontend.
 
 ## 10. Security Requirements
 

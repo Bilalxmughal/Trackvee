@@ -686,3 +686,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Organization creation assigned `client_owner` to every primary login, but only `client_user` in a B2C organization resolves `client_user_b2c`. The B2C role profile was therefore saved but unused for the individual account.
 
 **Rule:** Create B2B primary accounts as fixed `client_owner` and B2C Individual primary accounts as `client_user`. Keep one login user row with the organization's email; B2C has no extra client-managed users. Apply migration `063_b2c_individual_single_login.sql` to existing B2C owner accounts and increment `token_version` so sessions reload under the restricted B2C profile. Organization password changes must target the primary role selected by organization type.
+
+## KI-065 — Keep Admin server operations allowlisted
+
+**Status:** Implemented locally; manual dispatch token and Admin/API rollout pending
+
+**Area:** Admin / Infrastructure operations
+
+**Cause:** Server status and deployment controls need to remain available to authorized staff without exposing an SSH key or shell executor in the Admin browser.
+
+**Rule:** Read only host metrics and allowlisted `trackvee-api`/`trackvee-gateway` PM2 fields. The only mutating action dispatches `deploy.yml` on `main`, which runs existing regression checks, migrations, build, restart, and health checks. Preserve automatic push deployments. Require `server-operations.view` or `.execute` as appropriate, audit dispatches, keep the Actions token only in server `.env`, and never accept arbitrary command/workflow/ref values from requests.

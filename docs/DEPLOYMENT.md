@@ -36,6 +36,8 @@ Pushes to `main` that change the API, shared API packages, lockfiles, or deploym
 
 The login failure limiter is in process memory and matches the current single-fork `trackvee-api` deployment. Use a shared store before scaling the API to multiple workers or instances.
 
+The Admin Server page can manually dispatch the same `deploy.yml` workflow used by automatic pushes. Automatic `main` push deployments remain enabled. To enable the Admin button and deployment history, add `GITHUB_ACTIONS_DISPATCH_TOKEN` to `/root/yotrack/.env` using a fine-grained token restricted to this repository with **Actions: write** permission; do not grant Contents write and never put the token in Vite/Admin configuration. GitHub's workflow-dispatch endpoint requires Actions write. After saving the token on Hetzner, restart `trackvee-api` once so ConfigModule loads it. Admin dispatch targets only `main` and `deploy.yml`; the existing workflow still runs regression checks, migrations, build, restart, and health verification. Never accept arbitrary shell commands or workflow names from the Admin request.
+
 Configure these repository Actions secrets once before enabling the workflow:
 
 | Secret | Value |

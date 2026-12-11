@@ -8,6 +8,7 @@ import {
   IconBell, IconUsersGroup, IconUserScan, IconChartBar, IconList, IconTool,
   IconCurrencyDollar, IconFileInvoice, IconChartPie, IconBolt, IconPlane,
   IconBellRinging,
+  IconServer,
 } from '@tabler/icons-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -73,6 +74,12 @@ const NAV_SECTIONS: Section[] = [
     label: 'Services',
     items: [
       { to: '/airlines', icon: IconPlane, label: 'Airline Client' },
+    ],
+  },
+  {
+    label: 'Server',
+    items: [
+      { to: '/server-operations', icon: IconServer, label: 'Hetzner VM' },
     ],
   },
   {

@@ -15,6 +15,7 @@ Use this router after reading `AGENTS.md` and `CURRENT_STATE.md`. Load only the 
 | Mobile app, Expo, navigation, mobile UI | `docs/patterns/mobile.md` | future `apps/mobile`, existing API and portal behavior |
 | Shared UI, forms, modals, dates, selection controls | `docs/patterns/ui.md` | closest existing admin and portal components |
 | Deployment or production state | `docs/DEPLOYMENT.md`, relevant `KNOWN_ISSUES.md` | workspace scripts, PM2, Vercel settings |
+| Admin Server Health & Operations | `docs/patterns/server-operations.md`, `docs/DEPLOYMENT.md` | admin `ServerPage.tsx`, API `server-operations/`, internal permission catalog |
 | Architecture, tenancy, security, device protocol | `PROJECT.md`, relevant `DECISIONS.md` | API, gateway, migrations |
 | Feature existence or parity audit | `docs/FEATURE_MATRIX.md` | then inspect listed source files |
 

@@ -25,6 +25,10 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
   const rest = parts.slice(1).join('/');
   if (!verb) return [];
 
+  if (root === 'server-operations') {
+    return [{ key: 'server-operations', action: method === 'GET' ? 'view' : 'execute' }];
+  }
+
   if (root === 'auth') {
     if (rest === 'me' || rest === 'refresh' || rest === 'login') return [{ key: 'auth', action: 'view' }];
     if (rest.startsWith('impersonate/')) return [{ key: 'users', action: 'revoke' }];

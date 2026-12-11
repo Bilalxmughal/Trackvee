@@ -34,6 +34,7 @@ const LiveSharePage = lazy(() => import('./pages/LiveSharePage'));
 const AirlinesPage = lazy(() => import('./pages/AirlinesPage'));
 const PushNotificationsPage = lazy(() => import('./pages/PushNotificationsPage'));
 const AppTrackingPage = lazy(() => import('./pages/AppTrackingPage'));
+const ServerPage = lazy(() => import('./pages/ServerPage'));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -109,6 +110,7 @@ export default function App() {
         <Route path="/audit-logs" element={<RoleRoute page="audit-logs"><AuditLogsPage /></RoleRoute>} />
         <Route path="/push-notifications" element={<RoleRoute page="push-notifications"><PushNotificationsPage /></RoleRoute>} />
         <Route path="/app-tracking" element={<RoleRoute page="app-tracking"><AppTrackingPage /></RoleRoute>} />
+        <Route path="/server-operations" element={<RoleRoute page="server-operations"><ServerPage /></RoleRoute>} />
         <Route path="/push-notifications/campaigns/:campaignId" element={<RoleRoute page="push-notifications"><PushNotificationsPage /></RoleRoute>} />
         <Route path="/reports" element={<RoleRoute page="reports"><ReportsPage /></RoleRoute>} />
         <Route path="/setup" element={<RoleRoute page="setup"><SetupGuidePage /></RoleRoute>} />
