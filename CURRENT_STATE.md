@@ -1,6 +1,6 @@
 # Current State
 
-Last verified production API deploy: 2026-12-15 (GitHub Actions run `49628265802` succeeded for `a975177`; migration 069 applied, API build/tests passed, PM2 restarted `trackvee-api`, and the local health check returned the expected unauthenticated 401). The 2026-12-16 Admin Vercel pnpm-detection and Duty Sheet form type errors are fixed in source; Admin/Portal builds pass locally, but the Vercel deployment has not been independently verified.
+Last verified production API deploy: 2026-12-16 (GitHub Actions run `49631683377` succeeded for `43fa223`; API build and 97 tests passed, migrations were current, PM2 restarted `trackvee-api`, and the local health check returned the expected unauthenticated 401). The Duty Sheet airline-selection fix is in this deploy. Admin, Portal and website Vercel deployments for this commit succeeded.
 
 Mobile audit follow-up on 2026-12-13: source changes stop public OSM bulk tile downloads, show attribution for cached OSM tiles, send road-snap coordinates only to an explicitly configured approved HTTPS endpoint (raw GPS point is used otherwise), require confirmed push-token removal before sign-out, and fail closed on permission-fetch errors. Android production version auto-increment is enabled, mobile lint errors are fixed, and Axios is upgraded. These changes are included in the current source push; no new EAS binary is being created. No licensed offline tile provider or current EAS FCM credential verification is available in source.
 
@@ -18,7 +18,7 @@ Mobile Share Links now wait for the `share-links.view` grant before appearing or
 
 Airline Dispatch Phases 1–3 are deployed; migrations 067–069 are applied. Phase 3 includes versioned base rules, assigned-vehicle capacity profiles, airline driver roster/rest settings, driver and vehicle availability windows with overlap checks, and approval-gated ad-hoc vehicles. The supplied 5-page duty sheet parses to 56 sectors, 151 crew-assignment rows, 56 standby rows and 2 DHD/DHT rows awaiting movement-type confirmation. Base and missing sequence values require operator confirmation. Import approval does not create or publish a dispatch plan. Airline-user runtime confirmation is still needed. Google optimization is Phase 4; the plan review/map UI is Phase 5.
 
-Duty Sheet airline selection now has a dedicated `airlines.duty-sheets.view` endpoint. Airline create/edit exposes the existing client organization link and the empty selector explains how to link an airline. Verify existing airline-to-organization assignments in Admin after deployment; no production records were changed.
+Duty Sheet airline selection now uses a dedicated `airlines.duty-sheets.view` endpoint. Airline create/edit exposes client organization linking, and the empty selector explains how to link an airline. The code is deployed; verify the existing airline-to-organization assignment in Admin. No production records were changed.
 
 Portal and Mobile dashboards now support combined City and Vehicle Group filters across fleet metrics and dashboard lists. Filter data remains limited to the signed-in user's vehicle scope; Portal build and Mobile typecheck pass locally. Source changes are included in the current push; Vercel and physical-device verification remain pending.
 

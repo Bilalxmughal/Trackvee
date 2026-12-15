@@ -871,7 +871,7 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-083 — Link airlines to client organizations and scope duty-sheet options correctly
 
-**Status:** Fixed locally; deployment and existing-airline assignment verification pending
+**Status:** Fixed and deployed in commit `43fa223` (GitHub Actions run `49631683377`); verify existing airline assignment in Admin
 
 **Area:** Airline Clients / Duty Sheets
 
