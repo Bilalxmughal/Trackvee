@@ -861,7 +861,7 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-082 — Keep airline resource windows tenant-scoped and non-overlapping
 
-**Status:** Implemented locally; migration 069 deployment pending
+**Status:** Fixed and deployed in migration 069 (GitHub Actions run 49628265802); airline-user UI confirmation pending
 
 **Area:** Airline Dispatch / driver and vehicle readiness
 

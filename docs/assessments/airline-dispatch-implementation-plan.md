@@ -1,6 +1,6 @@
 # Airline Crew Dispatch — Phased Implementation Plan
 
-**Status:** Phase 1 and Phase 2 are deployed. Phase 3 includes immutable base-rule versions, assigned-vehicle capacity profiles, driver roster/rest settings, driver and vehicle availability windows with overlap checks, and approval-gated ad-hoc vehicle requests. Migration 068 is deployed; migration 069 is pending deployment. Crew residential coordinates remain protected.
+**Status:** Phases 1–3 are deployed. Phase 3 includes immutable base-rule versions, assigned-vehicle capacity profiles, driver roster/rest settings, driver and vehicle availability windows with overlap checks, and approval-gated ad-hoc vehicle requests. Migrations 068–069 are deployed; migration 069 was applied by GitHub Actions run `49628265802`. Airline-user runtime confirmation remains. Crew residential coordinates remain protected.
 **Date:** 15 December 2026
 **Deployment constraint:** Do not push. Any implementation phase is to be committed locally only until the user explicitly asks to push/deploy.
 
@@ -110,7 +110,7 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 ### Phase 3 — Rule settings and resource readiness
 
 - Implemented: immutable effective-dated LHE/ISB/KHI rule versions for timezone, reporting/pickup offsets, crew wait, travel buffer and FO/CP sharing; capacity/luggage/max-crew/crew-sharing profiles for the airline's existing assigned vehicles; scoped driver roster and rest settings; dated driver/vehicle availability and unavailability reasons; overlap and rest-gap validation; and ad-hoc vehicle requests with required supplier, registration, capacity, driver contact, time window and reason. Requests require one-time internal approval or rejection with actor/time/reason recorded.
-- Migration 068 is deployed. Migration 069 adds the driver, resource-window and ad-hoc request schema and will apply through the next API deployment.
+- Migrations 068–069 are deployed. Migration 069 adds the driver, resource-window and ad-hoc request schema.
 - No dispatch plan is created in Phase 3. Google routing/optimization is Phase 4; the plan list, Follow/No Follow review and live map is Phase 5.
 - FO/CP sharing is explicit: On allows grouping subject to capacity and route rules; Off keeps FO and CP in separate rides.
 
