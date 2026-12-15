@@ -756,3 +756,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Next development and production builds shared `.next`, allowing a build to replace the active dev server's manifests and chunks. Default partner logos also depended on Clearbit hosts that were not resolving.
 
 **Rule:** Keep Next development output in `.next-dev` and production output in `.next`; ignore both generated directories. Do not use Clearbit URLs as default partner assets. When changing the development output directory, restart the local Next dev server so it reloads the configuration.
+
+## KI-075 — Keep airline management APIs behind internal permissions
+
+**Status:** Fixed locally; not pushed
+
+**Area:** API / Airline crew data / tenant permissions
+
+**Cause:** `/airlines` management and trip-read endpoints were available to any authenticated client role. Tenant scoping alone still exposed crew records, including residential coordinates, without an explicit B2B/B2C feature grant.
+
+**Rule:** Keep current airline management and trip-read APIs internal-only until client airline/dispatch pages have explicit B2B and B2C role grants and API permission checks. Preserve public vehicle PIN login and allow vehicle-session JWTs only on handlers marked with `AllowVehicleSession`. Internal staff actions must still pass through the internal role-permission interceptor.

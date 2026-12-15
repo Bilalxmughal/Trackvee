@@ -8,6 +8,8 @@
 - A client can assign an airline vehicle only when the vehicle belongs to the authenticated client's organization. The airline itself was already checked through `getAirline`; the vehicle lookup is now checked too.
 - Clients without an organization cannot create a tenantless airline/airport or list all airports through the missing-organization path.
 - Added focused regression coverage for the denied paths and a permitted same-tenant vehicle assignment. Preserve this rule for every future airline bulk action and resource reference: derive tenant from the signed-in account, check both sides of a relationship, and fail closed if tenant identity is missing.
+- The existing `/airlines` management and trip-read APIs are now restricted to internal staff because there is no Portal/Mobile airline permission catalog or client UI consumer yet. The vehicle scanner login remains public and the explicitly marked vehicle-session routes still work. Add client dispatch routes only with explicit B2B/B2C grants, API checks, and home-coordinate protection.
+- The API regression suite now covers internal/client access and scanner-session pass-through; build and all 81 API tests pass locally.
 
 ## Proposed data ownership contract — requires business confirmation
 
@@ -41,7 +43,7 @@
 
 ## Phase 0 exit gate
 
-1. The security changes are merged into an approved deployment and verified against a tenant-crossing regression case.
+1. The security changes are merged into an approved deployment and verified against a tenant-crossing regression case. Current local code is not pushed or deployed.
 2. The four business choices above are confirmed: plan owner, waiting semantics, ETA+45 semantics and Crew ID coordinate mapping source.
 3. Google server credentials/API access and a usage budget are configured and a redacted Lahore feasibility request succeeds.
 4. Airline privacy/access roles for residential coordinates and dispatch publish/revise/report actions are agreed.

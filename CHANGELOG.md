@@ -1,5 +1,7 @@
 # Changelog
 
+- [Airline Security] Restrict airline management and crew-trip read APIs to internal staff until client B2B/B2C permissions are implemented; retain public vehicle login and explicitly allowed scanner-session routes. Add regression coverage for client denial and scanner access.
+
 > Concise history of meaningful implemented changes. Do not write long explanations here.
 
 ## 2026-12-12

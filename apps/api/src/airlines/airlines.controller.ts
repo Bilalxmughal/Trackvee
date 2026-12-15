@@ -3,6 +3,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AllowVehicleSession, JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { AirlineAccessGuard } from './airline-access.guard.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AirlinesService, type AirlineVehicleSession } from './airlines.service.js';
@@ -11,7 +12,7 @@ import { CreateAirlineCrewDto, CreateAirlineDto, CreateAirportDto, DeleteCrewTri
 
 @ApiTags('airlines')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AirlineAccessGuard)
 @Controller('airlines')
 export class AirlinesController {
   constructor(private readonly svc: AirlinesService) {}

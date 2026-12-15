@@ -10,6 +10,7 @@ import { AirlineAirport } from './entities/airline-airport.entity.js';
 import { AirlinesService } from './airlines.service.js';
 import { AirlinesController } from './airlines.controller.js';
 import { AirlinesPublicController } from './airlines-public.controller.js';
+import { AirlineAccessGuard } from './airline-access.guard.js';
 import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
@@ -24,7 +25,7 @@ import { AuthModule } from '../auth/auth.module.js';
       }),
     }),
   ],
-  providers: [AirlinesService],
+  providers: [AirlinesService, AirlineAccessGuard],
   controllers: [AirlinesController, AirlinesPublicController],
   exports: [AirlinesService],
 })

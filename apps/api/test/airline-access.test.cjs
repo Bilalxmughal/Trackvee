@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 require('reflect-metadata');
 const { AirlinesService } = require('../dist/airlines/airlines.service.js');
 const { DeleteCrewTripsDto } = require('../dist/airlines/dto/airline-request.dto.js');
+const { AirlineAccessGuard } = require('../dist/airlines/airline-access.guard.js');
 const { validate } = require('class-validator');
 const { plainToInstance } = require('class-transformer');
 
@@ -74,4 +75,28 @@ test('bulk trip deletion DTO rejects empty, repeated, and malformed IDs', async 
     const dto = plainToInstance(DeleteCrewTripsDto, { tripIds });
     assert.ok((await validate(dto)).length > 0);
   }
+});
+
+function airlineGuard(user, allowVehicleSession = false) {
+  const guard = new AirlineAccessGuard({ get: () => allowVehicleSession });
+  const handler = () => undefined;
+  const context = {
+    getHandler: () => handler,
+    switchToHttp: () => ({ getRequest: () => ({ user }) }),
+  };
+  return guard.canActivate(context);
+}
+
+test('airline management routes require internal staff accounts', () => {
+  for (const role of ['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer']) {
+    assert.equal(airlineGuard({ role }), true);
+  }
+  assert.throws(() => airlineGuard(client), error => error.getStatus() === 403);
+  assert.throws(() => airlineGuard({ role: 'client_owner', organizationId: 'org-a' }), error => error.getStatus() === 403);
+});
+
+test('vehicle sessions pass only on explicitly marked scanner routes', () => {
+  const session = { _isVehicle: true, airlineId: 'airline-a', vehicleId: 'vehicle-a' };
+  assert.equal(airlineGuard(session, true), true);
+  assert.throws(() => airlineGuard(session, false), error => error.getStatus() === 403);
 });
