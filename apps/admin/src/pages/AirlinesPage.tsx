@@ -31,11 +31,12 @@ L.Icon.Default.mergeOptions({
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Airline {
-  id: string; displayId: number; name: string; iataCode: string | null;
+  id: string; displayId: number; organizationId: string | null; name: string; iataCode: string | null;
   contactPerson: string | null; contactPhone: string | null;
   cityId: string | null; logoData: string | null;
   createdAt: string; crewCount: number; vehicleCount: number;
 }
+interface ClientOrganizationOption { id: string; displayId: number; name: string; type: string; isActive: boolean; }
 interface Crew {
   id: string; displayId: number; airlineCrewId: string | null; airlineId: string; airlineName?: string;
   name: string; designation: string | null;
@@ -67,7 +68,7 @@ interface AirlineAirport {
 }
 
 // phone fields store raw digits (10 digits after +92), e.g. "3001234567"
-type AirlineForm = { name: string; iataCode: string; contactPerson: string; contactPhone: string; cityId: string; logoData: string; };
+type AirlineForm = { name: string; iataCode: string; contactPerson: string; contactPhone: string; cityId: string; organizationId: string; logoData: string; };
 type CrewForm = { airlineCrewId: string; name: string; designation: string; stopName: string; stopLat: string; stopLng: string; nfcCardUid: string; phone: string; airlineId: string; cityId: string; status: string; };
 interface CrewImportPreviewRow {
   sourceRow: number; airlineId: string; airlineName: string; airlineCrewId: string; name: string;
@@ -154,7 +155,7 @@ function scanPoint(latitude: number | null, longitude: number | null): [number, 
   return [latitude, longitude];
 }
 
-const blankAirline = (): AirlineForm => ({ name: '', iataCode: '', contactPerson: '', contactPhone: '', cityId: '', logoData: '' });
+const blankAirline = (): AirlineForm => ({ name: '', iataCode: '', contactPerson: '', contactPhone: '', cityId: '', organizationId: '', logoData: '' });
 const blankCrew = (airlineId = ''): CrewForm => ({ airlineCrewId: '', name: '', designation: '', stopName: '', stopLat: '', stopLng: '', nfcCardUid: '', phone: '', airlineId, cityId: '', status: 'active' });
 
 function parseCsvDocument(text: string): string[][] {
@@ -414,6 +415,7 @@ export default function AirlinesPage() {
 
   // Airlines
   const [airlines, setAirlines] = useState<Airline[]>([]);
+  const [clientOrganizations, setClientOrganizations] = useState<ClientOrganizationOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Airline | null>(null);
   const [airlineModal, setAirlineModal] = useState(false);
@@ -568,6 +570,13 @@ export default function AirlinesPage() {
   }, [toast, selectedCityId]);
 
   useEffect(() => { void loadAirlines(); }, [loadAirlines]);
+
+  useEffect(() => {
+    if (view !== 'airlines') return;
+    api.get<ClientOrganizationOption[]>('/airlines/client-organizations')
+      .then(({ data }) => setClientOrganizations(data))
+      .catch(() => toast('Could not load client organizations', 'error'));
+  }, [toast, view]);
 
   const loadCrews = useCallback(async (airlineId: string) => {
     setCrewLoading(true);
@@ -762,7 +771,7 @@ export default function AirlinesPage() {
   const openAirlineAdd = () => { setEditingAirline(null); setAirlineForm(blankAirline()); setAirlineError(''); setAirlineModal(true); };
   const openAirlineEdit = (a: Airline) => {
     setEditingAirline(a.id);
-    setAirlineForm({ name: a.name, iataCode: a.iataCode ?? '', contactPerson: a.contactPerson ?? '', contactPhone: formatPakPhone(a.contactPhone ?? ''), cityId: a.cityId ?? '', logoData: a.logoData ?? '' });
+    setAirlineForm({ name: a.name, iataCode: a.iataCode ?? '', contactPerson: a.contactPerson ?? '', contactPhone: formatPakPhone(a.contactPhone ?? ''), cityId: a.cityId ?? '', organizationId: a.organizationId ?? '', logoData: a.logoData ?? '' });
     setAirlineError(''); setAirlineModal(true);
   };
   const saveAirline = async (e: React.FormEvent) => {
@@ -778,7 +787,7 @@ export default function AirlinesPage() {
     }
     setAirlineSaving(true); setAirlineError('');
     try {
-      const payload = { name: airlineForm.name.trim(), iataCode: airlineForm.iataCode.trim() || null, contactPerson: airlineForm.contactPerson.trim() || null, contactPhone: phoneStored || null, cityId: airlineForm.cityId || null, logoData: airlineForm.logoData || null };
+      const payload = { name: airlineForm.name.trim(), organizationId: airlineForm.organizationId || null, iataCode: airlineForm.iataCode.trim() || null, contactPerson: airlineForm.contactPerson.trim() || null, contactPhone: phoneStored || null, cityId: airlineForm.cityId || null, logoData: airlineForm.logoData || null };
       if (editingAirline) { await api.put(`/airlines/${editingAirline}`, payload); toast('Airline updated'); }
       else { await api.post('/airlines', payload); toast('Airline added'); }
       setAirlineModal(false); await loadAirlines();
@@ -1434,7 +1443,7 @@ export default function AirlinesPage() {
                     <thead>
                       <tr>
                         <th>ID</th><th>Logo</th><th>Airline Name</th><th>IATA Code</th><th>Contact Person</th>
-                        <th>Contact Phone</th><th>Crew</th><th>Vehicles</th>
+                        <th>Client Organization</th><th>Contact Phone</th><th>Crew</th><th>Vehicles</th>
                         <th style={{ textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
@@ -1446,6 +1455,7 @@ export default function AirlinesPage() {
                           <td><span style={{ fontWeight: 600 }}>{a.name}</span></td>
                           <td>{a.iataCode || '—'}</td>
                           <td>{a.contactPerson || '—'}</td>
+                          <td>{clientOrganizations.find(org => org.id === a.organizationId)?.name || (a.organizationId ? `Org ${a.organizationId.slice(0, 8)}` : 'Not linked')}</td>
                           <td>{a.contactPhone || '—'}</td>
                           <td>{a.crewCount}</td>
                           <td>{a.vehicleCount}</td>
@@ -1466,6 +1476,13 @@ export default function AirlinesPage() {
               <form onSubmit={saveAirline}>
                 <FormField label="Airline Name *"><input style={inputStyle} value={airlineForm.name} onChange={e => setAirlineForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. PIA Ground Transport" autoFocus /></FormField>
                 <FormField label="IATA Code"><input style={inputStyle} value={airlineForm.iataCode} onChange={e => setAirlineForm(f => ({ ...f, iataCode: e.target.value.toUpperCase() }))} placeholder="e.g. PK" maxLength={10} /></FormField>
+                <FormField label="Client organization">
+                  <select style={selectStyle} value={airlineForm.organizationId} onChange={e => setAirlineForm(f => ({ ...f, organizationId: e.target.value }))}>
+                    <option value="">— Not linked —</option>
+                    {clientOrganizations.map(org => <option key={org.id} value={org.id} disabled={!org.isActive && org.id !== airlineForm.organizationId}>{org.name} · {org.type.toUpperCase()}{org.isActive ? '' : ' · Inactive'}</option>)}
+                  </select>
+                  <div style={{ marginTop: 5, color: 'var(--muted)', fontSize: 11 }}>Link the airline to its client organization to enable duty-sheet imports.</div>
+                </FormField>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <FormField label="Contact Person"><input style={inputStyle} value={airlineForm.contactPerson} onChange={e => setAirlineForm(f => ({ ...f, contactPerson: e.target.value }))} placeholder="Name" /></FormField>
                   <FormField label="Contact Phone">

@@ -17,7 +17,7 @@ function actionFor(method: string): string {
   return '';
 }
 
-function resolvePermission(method: string, rawPath: string, targetRole?: string, bodyRole?: unknown): PermissionCheck[] {
+export function resolvePermission(method: string, rawPath: string, targetRole?: string, bodyRole?: unknown): PermissionCheck[] {
   const path = rawPath.split('?')[0].replace(/^\/api\/v\d+/, '').replace(/\/$/, '') || '/';
   const verb = actionFor(method);
   const parts = path.split('/').filter(Boolean);
@@ -78,6 +78,8 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
     return [{ key: 'alerts', action: verb }];
   }
   if (root === 'airlines') {
+    if (parts[1] === 'duty-sheet-clients') return [{ key: 'airlines.duty-sheets', action: 'view' }];
+    if (parts[1] === 'client-organizations') return [{ key: 'airlines.clients', action: 'view' }];
     if (parts[2] === 'duty-sheets') {
       const restPath = parts.slice(3);
       const action = restPath.at(-1) === 'approve' ? 'manage'

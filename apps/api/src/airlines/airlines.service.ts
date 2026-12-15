@@ -126,6 +126,25 @@ export class AirlinesService {
     }));
   }
 
+  async listDutySheetAirlines(user: User) {
+    if (!this.isInternal(user)) throw new ForbiddenException('Airline management access requires an internal account');
+    return this.dataSource.query(`
+      SELECT id, display_id AS "displayId", organization_id AS "organizationId", name
+      FROM airlines
+      WHERE organization_id IS NOT NULL
+      ORDER BY created_at DESC
+    `);
+  }
+
+  async listAirlineClientOrganizations(user: User) {
+    if (!this.isInternal(user)) throw new ForbiddenException('Airline management access requires an internal account');
+    return this.dataSource.query(`
+      SELECT id, display_id AS "displayId", name, type, is_active AS "isActive"
+      FROM organizations
+      ORDER BY name ASC
+    `);
+  }
+
   async getAirline(user: User, id: string) {
     const a = await this.airlineRepo.findOne({ where: { id } });
     if (!a) throw new NotFoundException('Airline not found');

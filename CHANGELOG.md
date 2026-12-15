@@ -8,6 +8,7 @@
 - Add ad-hoc vehicle requests with required supplier, registration, capacity, luggage, driver contact, time window and reason. Requests stay pending until approved/rejected, with actor, time and rejection reason recorded.
 - Add migration 069 and resource management controls to Airline Settings.
 - Deploy migration 069, pass API build/regression checks, restart `trackvee-api`, and verify the API health endpoint (expected unauthenticated HTTP 401) in GitHub Actions run `49628265802`.
+- Fix Duty Sheet airline selection by using a dedicated permission-scoped options route and allowing airlines to be linked to their client organization from Airline Clients.
 
 ### Fixed
 - [Admin/Vercel] Pin deployment installs to pnpm 12.4.2 with the frozen workspace lockfile; npm fallback cannot resolve `workspace:*` packages.

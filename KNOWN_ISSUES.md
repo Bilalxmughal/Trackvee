@@ -868,3 +868,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Dispatch optimization needs current driver shifts/rest, assigned vehicle availability, and reviewed temporary fleet details in addition to vehicle capacity.
 
 **Rule:** Keep dispatch drivers separate from driver-behavior identities. Scope every roster, window, and ad-hoc request by airline and organization; serialize writes on the scoped driver or assignment row before checking window overlap. Enforce configured minimum rest between driver shifts. Ad-hoc vehicles require bounded capacity, luggage, named driver/contact, operational window and request reason, and remain unusable until an authorized internal user records a one-time approval. A rejection must include a reason.
+
+## KI-083 — Link airlines to client organizations and scope duty-sheet options correctly
+
+**Status:** Fixed locally; deployment and existing-airline assignment verification pending
+
+**Area:** Airline Clients / Duty Sheets
+
+**Cause:** Duty Sheets loaded options from `GET /airlines`, which requires `airlines.clients.view`, even when the role only had `airlines.duty-sheets.view`. It then hid every airline without an organization link, but the Airline form did not expose the existing `organizationId` field, so operators could not create that link in the UI.
+
+**Rule:** Load the duty-sheet airline selector through a dedicated internal endpoint guarded by `airlines.duty-sheets.view`. Keep its result limited to airlines linked to an organization. Expose the client-organization association in Airline create/edit, and explain how to link an airline when no eligible option exists. Never make an unlinked or cross-organization airline eligible for duty-sheet imports.

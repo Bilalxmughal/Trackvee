@@ -34,6 +34,7 @@ export default function AirlineDutySheetsPage() {
   const canApprove = can(role, 'airlines.duty-sheets', 'manage');
   const fileRef = useRef<HTMLInputElement>(null);
   const [airlines, setAirlines] = useState<AirlineOption[]>([]);
+  const [airlineOptionsError, setAirlineOptionsError] = useState('');
   const [airlineId, setAirlineId] = useState('');
   const [imports, setImports] = useState<DutyImport[]>([]);
   const [selected, setSelected] = useState<DutyImport | null>(null);
@@ -64,11 +65,16 @@ export default function AirlineDutySheetsPage() {
   }, [airlineId, selected?.id, toast]);
 
   useEffect(() => {
-    api.get<AirlineOption[]>('/airlines').then(({ data }) => {
+    api.get<AirlineOption[]>('/airlines/duty-sheet-clients').then(({ data }) => {
       const list = data.filter(item => item.organizationId);
       setAirlines(list);
+      setAirlineOptionsError('');
       if (list.length) setAirlineId(list[0]!.id);
-    }).catch((error: any) => toast(error.response?.data?.message || 'Could not load airline clients', 'error'))
+    }).catch((error: any) => {
+      const message = error.response?.data?.message || 'Could not load airline clients. Check your Duty Sheets view permission.';
+      setAirlineOptionsError(message);
+      toast(message, 'error');
+    })
       .finally(() => setPageLoading(false));
   }, [toast]);
 
@@ -149,7 +155,8 @@ export default function AirlineDutySheetsPage() {
       {canUpload && <button type="button" disabled={!airlineId || uploading} onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', flex: '0 0 auto', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 38, whiteSpace: 'nowrap', lineHeight: 1.2, fontSize: 12, fontWeight: 600, border: 0, background: '#dc2626', color: '#fff', borderRadius: 8, padding: '9px 14px', cursor: 'pointer', opacity: !airlineId || uploading ? .6 : 1 }}><IconUpload size={16} />{uploading ? 'Uploading PDF…' : 'Upload duty sheet'}</button>}
     </div>} />
 
-    {!airlines.length ? <div style={{ margin: 24, padding: 20, border: '1px solid var(--border)', borderRadius: 10, color: 'var(--muted)' }}>Assign an airline to a client organization before importing its duty sheets.</div> : null}
+    {airlineOptionsError ? <div role="alert" style={{ margin: 24, padding: 20, border: '1px solid #fecaca', background: '#fff5f5', borderRadius: 10, color: '#b91c1c' }}>Airline clients could not be loaded: {airlineOptionsError}</div> : null}
+    {!airlineOptionsError && !airlines.length ? <div style={{ margin: 24, padding: 20, border: '1px solid var(--border)', borderRadius: 10, color: 'var(--muted)' }}>No airline is linked to a client organization yet. Open Airline Clients, edit the airline, and choose its Client organization. Then return here to upload duty sheets.</div> : null}
     {airlineId && <div style={{ display: 'grid', gridTemplateColumns: selected ? 'minmax(280px, 0.7fr) minmax(520px, 1.8fr)' : '1fr', gap: 16, padding: '0 24px 24px', alignItems: 'start' }}>
       <section style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
         <div style={{ padding: '13px 16px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

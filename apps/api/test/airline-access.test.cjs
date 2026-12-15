@@ -4,6 +4,7 @@ require('reflect-metadata');
 const { AirlinesService } = require('../dist/airlines/airlines.service.js');
 const { DeleteCrewTripsDto } = require('../dist/airlines/dto/airline-request.dto.js');
 const { AirlineAccessGuard } = require('../dist/airlines/airline-access.guard.js');
+const { resolvePermission } = require('../dist/internal-role-permissions/internal-role-permission.interceptor.js');
 const { validate } = require('class-validator');
 const { plainToInstance } = require('class-transformer');
 
@@ -68,6 +69,44 @@ test('client without an organization cannot list airports or create tenantless a
   await assert.rejects(() => instance.listAirports(unscoped), error => error.getStatus() === 403);
   await assert.rejects(() => instance.createAirport(unscoped, { name: 'Airport', lat: 1, lng: 1 }), error => error.getStatus() === 403);
   await assert.rejects(() => instance.createAirline(unscoped, { name: 'Airline' }), error => error.getStatus() === 403);
+});
+
+test('duty-sheet airline options are internal-only and exclude unlinked airlines', async () => {
+  const queryCalls = [];
+  const rows = [{ id: 'airline-a', displayId: 17, organizationId: 'org-a', name: 'Trackvee Air' }];
+  const { instance } = service({ dataSource: { query: async (...args) => { queryCalls.push(args); return rows; } } });
+
+  assert.deepEqual(await instance.listDutySheetAirlines({ role: 'admin' }), rows);
+  assert.match(queryCalls[0][0], /WHERE organization_id IS NOT NULL/);
+  await assert.rejects(
+    () => instance.listDutySheetAirlines(client),
+    error => error.getStatus() === 403,
+  );
+});
+
+test('airline client organization options return only organization fields for internal users', async () => {
+  const queryCalls = [];
+  const rows = [{ id: 'org-a', displayId: 8, name: 'Airline Client', type: 'b2b', isActive: true }];
+  const { instance } = service({ dataSource: { query: async (...args) => { queryCalls.push(args); return rows; } } });
+
+  assert.deepEqual(await instance.listAirlineClientOrganizations({ role: 'admin' }), rows);
+  assert.match(queryCalls[0][0], /FROM organizations/);
+  assert.doesNotMatch(queryCalls[0][0], /email|contact_no|owner_id/i);
+  await assert.rejects(
+    () => instance.listAirlineClientOrganizations(client),
+    error => error.getStatus() === 403,
+  );
+});
+
+test('duty-sheet option route uses duty-sheet view instead of airline-client view', () => {
+  assert.deepEqual(
+    resolvePermission('GET', '/api/v1/airlines/duty-sheet-clients'),
+    [{ key: 'airlines.duty-sheets', action: 'view' }],
+  );
+  assert.deepEqual(
+    resolvePermission('GET', '/api/v1/airlines/client-organizations'),
+    [{ key: 'airlines.clients', action: 'view' }],
+  );
 });
 
 test('bulk trip deletion DTO rejects empty, repeated, and malformed IDs', async () => {
