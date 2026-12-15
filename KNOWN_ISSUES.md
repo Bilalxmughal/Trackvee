@@ -776,3 +776,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Trackvee's generated crew display number and internal UUID are not the airline's source Crew ID. Matching by crew name can silently attach duty-sheet assignments or residential coordinates to the wrong person.
 
 **Rule:** Store the airline-supplied Crew ID as text, trim surrounding whitespace but preserve leading zeroes, and enforce uniqueness within the airline. Never infer or backfill it from a name or Trackvee-generated ID. Reject or hold rows with missing/unmatched Crew IDs; do not import home coordinates until the airline roster has been reconciled by exact Crew ID.
+
+## KI-077 — Keep airline duty sheets private and review extracted rows
+
+**Status:** Phase 2 implementation local; migration 067 and live-upload verification pending
+
+**Area:** Airline duty sheet PDF import / crew data privacy
+
+**Cause:** Duty sheets contain operational data and may also contain phone numbers and other personal details. A generic public upload or storing full extracted PDF text would expose data beyond the dispatch review requirement.
+
+**Rule:** Accept only bounded, signature-checked PDFs; store the original outside the public web root with restrictive directory/file modes; persist only explicitly parsed operational columns and exact Crew IDs; never persist phone, gender, full page text or residential coordinates in solver-facing drafts. Scope every read/write by organization and airline, make retries idempotent by file hash, keep ambiguous rows visible, and require review approval before any later planning step.

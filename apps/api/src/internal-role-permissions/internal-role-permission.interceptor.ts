@@ -78,6 +78,13 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
     return [{ key: 'alerts', action: verb }];
   }
   if (root === 'airlines') {
+    if (parts[2] === 'duty-sheets') {
+      const restPath = parts.slice(3);
+      const action = restPath.at(-1) === 'approve' ? 'manage'
+        : restPath.includes('rows') ? (verb === 'view' ? 'view' : 'edit')
+          : method === 'GET' ? 'view' : 'upload';
+      return [{ key: 'airlines.duty-sheets', action }];
+    }
     if (parts.includes('vehicles')) {
       if (parts.at(-1) === 'logout') return [{ key: 'airlines.vehicles', action: 'revoke' }];
       if (parts.at(-1) === 'pin') return [{ key: 'airlines.vehicles', action: 'assign' }];

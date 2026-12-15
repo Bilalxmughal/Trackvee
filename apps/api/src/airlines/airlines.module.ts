@@ -7,16 +7,20 @@ import { AirlineCrew } from './entities/airline-crew.entity.js';
 import { AirlineVehicle } from './entities/airline-vehicle.entity.js';
 import { CrewTrip } from './entities/crew-trip.entity.js';
 import { AirlineAirport } from './entities/airline-airport.entity.js';
+import { AirlineDutySheetImport } from './entities/airline-duty-sheet-import.entity.js';
+import { AirlineDutySheetRow } from './entities/airline-duty-sheet-row.entity.js';
 import { AirlinesService } from './airlines.service.js';
 import { AirlinesController } from './airlines.controller.js';
 import { AirlinesPublicController } from './airlines-public.controller.js';
 import { AirlineAccessGuard } from './airline-access.guard.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { AirlineDutySheetsService } from './airline-duty-sheets.service.js';
+import { AirlineDutySheetsController } from './airline-duty-sheets.controller.js';
 
 @Module({
   imports: [
     AuthModule,
-    TypeOrmModule.forFeature([Airline, AirlineCrew, AirlineVehicle, CrewTrip, AirlineAirport]),
+    TypeOrmModule.forFeature([Airline, AirlineCrew, AirlineVehicle, CrewTrip, AirlineAirport, AirlineDutySheetImport, AirlineDutySheetRow]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -25,8 +29,8 @@ import { AuthModule } from '../auth/auth.module.js';
       }),
     }),
   ],
-  providers: [AirlinesService, AirlineAccessGuard],
-  controllers: [AirlinesController, AirlinesPublicController],
+  providers: [AirlinesService, AirlineDutySheetsService, AirlineAccessGuard],
+  controllers: [AirlinesController, AirlinesPublicController, AirlineDutySheetsController],
   exports: [AirlinesService],
 })
 export class AirlinesModule {}

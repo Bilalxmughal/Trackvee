@@ -228,17 +228,6 @@ function CrewMiniMap({ lat, lng, onChange, height = 180, defaultCenter }: { lat:
   );
 }
 
-// ─── Sub-Sidebar ──────────────────────────────────────────────────────────────
-
-const NAV_ITEMS: { key: PageView; path: string; icon: React.ElementType; label: string }[] = [
-  { key: 'dashboard', path: '/airlines/dashboard', icon: IconLayoutDashboard, label: 'Dashboard' },
-  { key: 'airlines',  path: '/airlines/clients',   icon: IconPlane,           label: 'Clients' },
-  { key: 'crews',     path: '/airlines/crew',      icon: IconUsers,            label: 'Crew' },
-  { key: 'vehicles',  path: '/airlines/vehicles',  icon: IconCar,              label: 'Vehicle' },
-  { key: 'trips',     path: '/airlines/trips',     icon: IconHistory,          label: 'Trips' },
-  { key: 'settings',  path: '/airlines/settings',  icon: IconSettings,         label: 'Settings' },
-];
-
 function pathToView(pathname: string): PageView {
   if (pathname.includes('/airlines/dashboard')) return 'dashboard';
   if (pathname.includes('/airlines/clients'))   return 'airlines';
@@ -247,40 +236,6 @@ function pathToView(pathname: string): PageView {
   if (pathname.includes('/airlines/trips'))     return 'trips';
   if (pathname.includes('/airlines/settings'))  return 'settings';
   return 'airlines';
-}
-
-function SubSidebar({ view, onNavigate, dark, canView }: { view: PageView; onNavigate: (path: string) => void; dark: boolean; canView: (view: PageView) => boolean; }) {
-  return (
-    <div style={{
-      width: 180, flexShrink: 0, borderRight: `1px solid ${dark ? '#222' : '#f0f0f0'}`,
-      paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 2,
-    }}>
-      <div style={{ padding: '0 12px 10px', fontSize: 10, fontWeight: 700, color: dark ? '#444' : '#ccc', textTransform: 'uppercase', letterSpacing: 1 }}>
-        Airlines Module
-      </div>
-      {NAV_ITEMS.filter(item => canView(item.key)).map(({ key, path, icon: Icon, label }) => {
-        const active = view === key;
-        return (
-          <button key={key} onClick={() => onNavigate(path)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '8px 16px', border: 'none', cursor: 'pointer', textAlign: 'left',
-              color: active ? '#dc2626' : (dark ? '#888' : '#666'),
-              background: active ? (dark ? 'rgba(220,38,38,0.1)' : 'rgba(220,38,38,0.06)') : 'transparent',
-              borderLeft: `3px solid ${active ? '#dc2626' : 'transparent'}`,
-              fontSize: 13, fontWeight: active ? 600 : 400,
-              transition: 'all 0.15s',
-            } as React.CSSProperties}
-            onMouseEnter={e => { if (!active) { e.currentTarget.style.background = dark ? 'rgba(255,255,255,0.05)' : '#f5f5f5'; e.currentTarget.style.color = dark ? '#e5e5e5' : '#333'; } }}
-            onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = dark ? '#888' : '#666'; } }}
-          >
-            <Icon size={15} strokeWidth={1.75} />
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 // ─── Trip Replay Map ──────────────────────────────────────────────────────────
@@ -448,10 +403,6 @@ export default function AirlinesPage() {
   const can = (action: 'view' | 'add' | 'edit' | 'delete') => hasPermission(role, sectionPermission[view], action);
   const canAssignVehicle = hasPermission(role, 'airlines.vehicles', 'assign');
   const canRevokeVehicle = hasPermission(role, 'airlines.vehicles', 'revoke');
-  const setView = (v: PageView) => {
-    const item = NAV_ITEMS.find(n => n.key === v);
-    if (item) navigate(item.path);
-  };
 
   // Redirect bare /airlines to /airlines/clients
   useEffect(() => {
@@ -484,6 +435,10 @@ export default function AirlinesPage() {
   const [crewViewOnly, setCrewViewOnly] = useState(false);
   const [deleteConfirmCrew, setDeleteConfirmCrew] = useState<Crew | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [selectedCrewIds, setSelectedCrewIds] = useState<Set<string>>(() => new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false);
+  const [bulkDeleteText, setBulkDeleteText] = useState('');
 
   // Vehicles (detail)
   const [assignedVehicles, setAssignedVehicles] = useState<VehicleRow[]>([]);
@@ -563,6 +518,25 @@ export default function AirlinesPage() {
   });
   const crewTotalPages = Math.max(1, Math.ceil(filteredCrews.length / CREW_PAGE_SIZE));
   const pagedCrews = filteredCrews.slice((crewPage - 1) * CREW_PAGE_SIZE, crewPage * CREW_PAGE_SIZE);
+  const allPageCrewsSelected = pagedCrews.length > 0 && pagedCrews.every(c => selectedCrewIds.has(c.id));
+  const somePageCrewsSelected = pagedCrews.some(c => selectedCrewIds.has(c.id));
+  const toggleCrewSelection = (crewId: string, checked: boolean) => setSelectedCrewIds(previous => {
+    const next = new Set(previous);
+    if (checked) next.add(crewId); else next.delete(crewId);
+    return next;
+  });
+  const togglePageCrewSelection = (checked: boolean) => setSelectedCrewIds(previous => {
+    const next = new Set(previous);
+    pagedCrews.forEach(c => checked ? next.add(c.id) : next.delete(c.id));
+    return next;
+  });
+
+  useEffect(() => {
+    setSelectedCrewIds(new Set());
+  }, [view, crewSearch, crewDesignation, crewPage]);
+  useEffect(() => {
+    if (crewPage > crewTotalPages) setCrewPage(crewTotalPages);
+  }, [crewPage, crewTotalPages]);
 
   const filteredVehicles = allVehiclesView.filter(v => {
     const q = vehicleSearch.toLowerCase();
@@ -866,6 +840,27 @@ export default function AirlinesPage() {
       if (selected) void loadCrews(selected.id);
       if (view === 'crews') void loadAllCrews();
     } catch { toast('Could not delete crew member', 'error'); }
+  };
+  const deleteSelectedCrews = async () => {
+    if (!can('delete') || bulkDeleteBusy || bulkDeleteText !== 'DELETE') return;
+    const targets = pagedCrews.filter(c => selectedCrewIds.has(c.id));
+    if (!targets.length) return;
+    setBulkDeleteBusy(true);
+    const results = await Promise.allSettled(
+      targets.map(c => api.delete(`/airlines/${c.airlineId}/crews/${c.id}`)),
+    );
+    const deletedIds = new Set<string>();
+    const failedIds = new Set<string>();
+    results.forEach((result, index) => {
+      (result.status === 'fulfilled' ? deletedIds : failedIds).add(targets[index].id);
+    });
+    setSelectedCrewIds(failedIds);
+    setBulkDeleteConfirm(false);
+    setBulkDeleteText('');
+    if (deletedIds.size) toast(`${deletedIds.size} crew member${deletedIds.size === 1 ? '' : 's'} deleted`);
+    if (failedIds.size) toast(`${failedIds.size} crew member${failedIds.size === 1 ? '' : 's'} could not be deleted`, 'error');
+    await loadAllCrews();
+    setBulkDeleteBusy(false);
   };
   const toggleCrewStatus = async (c: Crew) => {
     const newStatus = c.status === 'active' ? 'inactive' : 'active';
@@ -1319,11 +1314,25 @@ export default function AirlinesPage() {
     </Modal>
   );
 
+  const bulkDeleteConfirmModal$ = bulkDeleteConfirm && (
+    <Modal open={bulkDeleteConfirm} title="Delete selected crew" onClose={() => { if (!bulkDeleteBusy) { setBulkDeleteConfirm(false); setBulkDeleteText(''); } }} width={460}>
+      <p style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>
+        This permanently deletes <strong>{pagedCrews.filter(c => selectedCrewIds.has(c.id)).length} selected crew members</strong>. Type <strong>DELETE</strong> to confirm.
+      </p>
+      <div style={{ maxHeight: 112, overflowY: 'auto', marginBottom: 14, padding: '8px 10px', borderRadius: 8, background: dark ? '#191919' : '#f8f8f8', color: 'var(--muted)', fontSize: 12, lineHeight: 1.7 }}>
+        {pagedCrews.filter(c => selectedCrewIds.has(c.id)).slice(0, 6).map(c => <div key={c.id}>{c.airlineCrewId || 'No Crew ID'} · {c.name} · {c.airlineName}</div>)}
+        {selectedCrewIds.size > 6 && <div>and {selectedCrewIds.size - 6} more…</div>}
+      </div>
+      <input style={{ ...inputStyle, marginBottom: 16 }} value={bulkDeleteText} onChange={e => setBulkDeleteText(e.target.value)} placeholder="Type DELETE" autoFocus disabled={bulkDeleteBusy} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <button type="button" disabled={bulkDeleteBusy} onClick={() => { setBulkDeleteConfirm(false); setBulkDeleteText(''); }} style={{ padding: '7px 16px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--text)', fontSize: 13, cursor: bulkDeleteBusy ? 'not-allowed' : 'pointer' }}>Cancel</button>
+        <button type="button" disabled={bulkDeleteText !== 'DELETE' || bulkDeleteBusy || selectedCrewIds.size === 0} onClick={() => void deleteSelectedCrews()} style={{ padding: '7px 16px', background: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? '#dc2626' : (dark ? '#333' : '#e8e8e8'), color: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? '#fff' : 'var(--muted)', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? 'pointer' : 'not-allowed' }}>{bulkDeleteBusy ? 'Deleting…' : 'Delete selected'}</button>
+      </div>
+    </Modal>
+  );
+
   return (
     <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
-      {/* Sub-sidebar */}
-      <SubSidebar view={view} onNavigate={path => navigate(path)} dark={dark} canView={section => hasPermission(role, sectionPermission[section], 'view')} />
-
       {/* Main content */}
       <div style={{ flex: 1, overflowY: 'auto', minWidth: 0 }}>
 
@@ -1660,16 +1669,28 @@ export default function AirlinesPage() {
                   <input style={{ height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', width: 200 }} placeholder="Search Crew ID, name or phone…" value={crewSearch} onChange={e => { setCrewSearch(e.target.value); setCrewPage(1); }} />
                 </div>
                 <CustomSelect value={crewDesignation} onChange={v => { setCrewDesignation(v); setCrewPage(1); }} options={[{ value: '', label: 'All Designations' }, ...DESIGNATIONS.map(d => ({ value: d, label: d }))]} />
+                {can('delete') && <div style={{ flex: 1 }} />}
+                {can('delete') && selectedCrewIds.size > 0 && <>
+                  <span style={{ fontSize: 12, color: 'var(--muted)' }}>{selectedCrewIds.size} selected on this page</span>
+                  <button onClick={() => { setBulkDeleteText(''); setBulkDeleteConfirm(true); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 11px', border: '1px solid #fecaca', borderRadius: 7, background: dark ? '#2a1717' : '#fff7f7', color: '#dc2626', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+                    <IconTrash size={14} /> Delete selected
+                  </button>
+                  <button onClick={() => setSelectedCrewIds(new Set())} style={{ padding: '7px 9px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 7, background: 'transparent', color: 'var(--muted)', fontSize: 12, cursor: 'pointer' }}>Clear</button>
+                </>}
               </div>
               {allCrewsLoading ? <Spinner style={{ height: 300 }} /> : filteredCrews.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: 60, color: 'var(--muted)', fontSize: 14 }}>No crew members found.</div>
               ) : (
                 <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr><th>Crew ID</th><th>Name</th><th>Phone</th><th>Airline</th><th>Designation</th><th>City</th><th>Stop</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <thead><tr>
+                      {can('delete') && <th style={{ width: 38 }}><input type="checkbox" aria-label="Select all crew members on this page" aria-checked={somePageCrewsSelected && !allPageCrewsSelected ? 'mixed' : allPageCrewsSelected} checked={allPageCrewsSelected} onChange={e => togglePageCrewSelection(e.currentTarget.checked)} /></th>}
+                      <th>Crew ID</th><th>Name</th><th>Phone</th><th>Airline</th><th>Designation</th><th>City</th><th>Stop</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Action</th>
+                    </tr></thead>
                     <tbody>
                       {pagedCrews.map(c => (
                         <tr key={c.id}>
+                          {can('delete') && <td><input type="checkbox" aria-label={`Select ${c.name}`} checked={selectedCrewIds.has(c.id)} onChange={e => toggleCrewSelection(c.id, e.currentTarget.checked)} /></td>}
                           <td><span style={{ color: c.airlineCrewId ? 'var(--text)' : '#dc2626', fontSize: 12 }}>{c.airlineCrewId || 'Missing ID'}</span></td>
                           <td><div style={{ fontWeight: 500 }}>{c.name}</div></td>
                           <td>
@@ -2068,6 +2089,7 @@ export default function AirlinesPage() {
       {/* Shared crew modal */}
       {crewModal$}
       {deleteConfirmModal$}
+      {bulkDeleteConfirmModal$}
 
       {/* Import modal */}
       <Modal open={!!importModal} title={importModal === 'airlines' ? 'Import Airlines' : 'Import Crew'} onClose={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }}>

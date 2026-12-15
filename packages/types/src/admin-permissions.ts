@@ -48,6 +48,7 @@ export const INTERNAL_PERMISSION_CATALOG: readonly InternalPermissionDefinition[
   { key: 'airlines.dashboard', label: 'Airlines Dashboard', group: 'Services', parentKey: 'airlines', actions: VIEW },
   { key: 'airlines.clients', label: 'Airline Clients', group: 'Services', parentKey: 'airlines', actions: CRUD },
   { key: 'airlines.crew', label: 'Crew', group: 'Services', parentKey: 'airlines', actions: CRUD, },
+  { key: 'airlines.duty-sheets', label: 'Duty Sheets', group: 'Services', parentKey: 'airlines', actions: ['view', 'upload', 'edit', 'manage'] },
   { key: 'airlines.vehicles', label: 'Assigned Vehicles', group: 'Services', parentKey: 'airlines', actions: ['view', 'add', 'delete', 'assign', 'revoke'] },
   { key: 'airlines.trips', label: 'Trips', group: 'Services', parentKey: 'airlines', actions: ['view', 'delete', 'export'] },
   { key: 'airlines.settings', label: 'Airline Settings', group: 'Services', parentKey: 'airlines', actions: CRUD },
@@ -79,7 +80,7 @@ const PAGE_DEFAULTS: Record<string, Record<string, InternalPermissionAction[]>> 
   ops: {
     dashboard: ['view'], map: ['view'], 'command-center': ['view'], clients: ['view', 'add', 'edit'],
     'client-users': ['view', 'add', 'edit'], vehicles: ['view', 'add', 'edit'], devices: ['view', 'add', 'edit'],
-    'device-health': ['view'], airlines: ['view', 'add', 'edit'], 'driver-behavior': ['view'],
+    'device-health': ['view'], airlines: ['view', 'add', 'edit'], 'airlines.duty-sheets': ['view', 'upload', 'edit', 'manage'], 'driver-behavior': ['view'],
     maintenance: ['view', 'add', 'edit'], 'audit-logs': ['view'], reports: ['view'], setup: ['view'],
     'notification-sounds': ['view', 'add', 'edit'], 'financial-pricing': ['view'], 'financial-statements': ['view', 'add'], 'financial-billing': ['view'],
     alerts: ['view', 'add', 'edit', 'delete'], geofences: ['view', 'add', 'edit', 'delete'],

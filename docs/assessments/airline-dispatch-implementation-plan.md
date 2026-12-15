@@ -99,9 +99,11 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 
 ### Phase 2 — Duty-sheet import and time normalization
 
-- Add private upload and import ledger, PDF parser pipeline, draft rows, row/page provenance, validation issues and operator correction/approval.
-- Parse sector, flight, UTC/local ETD/ETA, base, duty type and crew role/ID. Exclude non-routing PII such as gender/phone from solver payloads.
-- Model flight duty/sector sequence, standby and DHD/DHT distinctly; support overnight rollover and operational date.
+- Implemented locally: private upload outside the public web root, upload ledger, restart-recoverable database-backed parse queue, parser version/hash, page/row provenance, draft rows, row corrections, exact Crew ID match validation and explicit approval. The source PDF is not served from a public path.
+- The supplied five-page PDF parses into 56 flight sectors, 151 crew assignment rows, 56 standby crew rows and two DHD/DHT section rows. The flight sheet does not identify base reliably; base and missing duty sequence remain mandatory operator confirmations. The two movement rows remain unclassified because the source presents DHD/DHT together without a reliably extracted per-row label.
+- Flight rows retain UTC source times, local source times, operational date and normalized UTC instants with rollover. Phone, gender, full page text and residential coordinates are excluded from normalized draft fields. Unmatched IDs and name differences stay visible.
+- Re-uploading identical bytes returns the prior import. Import approval validates the draft only; it does not run optimization, create/publish a plan or alter crew locations.
+- Still pending: install migration 067 through the deployment workflow, live API/Admin verification, and validate additional airline PDF layouts before production use.
 
 **Acceptance:** supplied-style 5-page sheet yields previewable normalized sectors; parser output never auto-publishes; invalid/repeated/ambiguous rows remain visible; retry creates no duplicate duties; source file is tenant-private.
 

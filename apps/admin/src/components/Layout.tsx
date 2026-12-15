@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { SquaresFourIcon as IconLayoutDashboard, BuildingsIcon as IconBuilding, UsersIcon as IconUsers, CarIcon as IconCar, CpuIcon as IconCpu, MapTrifoldIcon as IconMap, SignOutIcon as IconLogout, MagnifyingGlassIcon as IconSearch, CaretDownIcon as IconChevronDown, ShieldIcon as IconShield, CaretLeftIcon as IconChevronLeft, CaretRightIcon as IconChevronRight, ListIcon as IconMenu2, XIcon as IconX, SunIcon as IconSun, MoonIcon as IconMoon, BookIcon as IconBook, DatabaseIcon as IconDatabase, GearIcon as IconSettings, BellIcon as IconBell, UsersThreeIcon as IconUsersGroup, UserFocusIcon as IconUserScan, ChartBarIcon as IconChartBar, ListBulletsIcon as IconList, WrenchIcon as IconTool, CurrencyDollarIcon as IconCurrencyDollar, ReceiptIcon as IconFileInvoice, ChartPieSliceIcon as IconChartPie, LightningIcon as IconBolt, AirplaneIcon as IconPlane, BellRingingIcon as IconBellRinging, HardDrivesIcon as IconServer } from '@phosphor-icons/react';
+import { SquaresFourIcon as IconLayoutDashboard, BuildingsIcon as IconBuilding, UsersIcon as IconUsers, CarIcon as IconCar, CpuIcon as IconCpu, MapTrifoldIcon as IconMap, SignOutIcon as IconLogout, MagnifyingGlassIcon as IconSearch, CaretDownIcon as IconChevronDown, ShieldIcon as IconShield, CaretLeftIcon as IconChevronLeft, CaretRightIcon as IconChevronRight, ListIcon as IconMenu2, XIcon as IconX, SunIcon as IconSun, MoonIcon as IconMoon, BookIcon as IconBook, DatabaseIcon as IconDatabase, GearIcon as IconSettings, BellIcon as IconBell, UsersThreeIcon as IconUsersGroup, UserFocusIcon as IconUserScan, ChartBarIcon as IconChartBar, ListBulletsIcon as IconList, WrenchIcon as IconTool, CurrencyDollarIcon as IconCurrencyDollar, ReceiptIcon as IconFileInvoice, ChartPieSliceIcon as IconChartPie, LightningIcon as IconBolt, AirplaneIcon as IconPlane, BellRingingIcon as IconBellRinging, HardDrivesIcon as IconServer, ClockCounterClockwiseIcon as IconHistory, FilePdfIcon as IconFilePdf } from '@phosphor-icons/react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { ROLE_LABEL, ORG_ROLES, ORG_NAV_TO_FEATURE } from '../config/roles';
@@ -20,7 +20,8 @@ interface AlertBrowserNotification {
   vehiclePlate: string | null; imei: string; webPush: boolean;
 }
 
-interface NavItemDef { to: string; icon: React.ElementType; label: string; }
+interface NavChildDef { to: string; label: string; permission: string; icon: React.ElementType; }
+interface NavItemDef { to: string; icon: React.ElementType; label: string; children?: NavChildDef[]; }
 interface Section { label: string | null; items: NavItemDef[]; }
 
 const NAV_SECTIONS: Section[] = [
@@ -64,7 +65,17 @@ const NAV_SECTIONS: Section[] = [
   {
     label: 'Services',
     items: [
-      { to: '/airlines', icon: IconPlane, label: 'Airline Client' },
+      {
+        to: '/airlines', icon: IconPlane, label: 'Airline Client', children: [
+          { to: '/airlines/dashboard', icon: IconLayoutDashboard, label: 'Dashboard', permission: 'airlines.dashboard' },
+          { to: '/airlines/clients', icon: IconPlane, label: 'Clients', permission: 'airlines.clients' },
+          { to: '/airlines/crew', icon: IconUsers, label: 'Crew', permission: 'airlines.crew' },
+          { to: '/airlines/duty-sheets', icon: IconFilePdf, label: 'Duty Sheets', permission: 'airlines.duty-sheets' },
+          { to: '/airlines/vehicles', icon: IconCar, label: 'Vehicles', permission: 'airlines.vehicles' },
+          { to: '/airlines/trips', icon: IconHistory, label: 'Trips', permission: 'airlines.trips' },
+          { to: '/airlines/settings', icon: IconSettings, label: 'Settings', permission: 'airlines.settings' },
+        ],
+      },
     ],
   },
   {
@@ -92,11 +103,16 @@ interface SearchResult {
   type: string; id: string; label: string; sub: string; to: string;
 }
 
-function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed: boolean }) {
+function NavItem({ to, icon: Icon, label, collapsed, children }: NavItemDef & { collapsed: boolean }) {
   const [hovered, setHovered] = useState(false);
   const [tooltipY, setTooltipY] = useState(0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { dark } = useTheme();
+  const location = useLocation();
+  const activeChild = children?.some(child => location.pathname === child.to || location.pathname.startsWith(`${child.to}/`)) ?? false;
+  const [childrenOpen, setChildrenOpen] = useState(activeChild);
+
+  useEffect(() => { if (activeChild) setChildrenOpen(true); }, [activeChild]);
 
   const handleMouseEnter = () => {
     if (wrapperRef.current) {
@@ -108,30 +124,63 @@ function NavItem({ to, icon: Icon, label, collapsed }: NavItemDef & { collapsed:
 
   return (
     <div ref={wrapperRef} style={{ position: 'relative' }}>
-      <NavLink
-        to={to}
-        style={({ isActive }) => ({
-          display: 'flex', alignItems: 'center',
-          gap: collapsed ? 0 : 10,
-          padding: collapsed ? '8px 0' : '7px 14px 7px 16px',
-          justifyContent: collapsed ? 'center' : 'flex-start',
-          textDecoration: 'none',
-          color: isActive ? '#dc2626' : hovered ? (dark ? '#e5e5e5' : '#333') : (dark ? '#888' : '#666'),
-          background: isActive ? 'rgba(220,38,38,0.09)' : hovered ? (dark ? 'rgba(255,255,255,0.05)' : '#f5f5f5') : 'transparent',
-          borderLeft: collapsed ? 'none' : `3px solid ${isActive ? '#dc2626' : 'transparent'}`,
-          fontSize: 13, fontWeight: isActive ? 600 : 400,
-          transition: 'color 0.15s, background 0.15s',
-          borderRadius: collapsed ? 8 : 0,
-          margin: collapsed ? '1px 8px' : 0,
-          width: collapsed ? 40 : 'auto',
-          height: collapsed ? 40 : 'auto',
-        })}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={() => setHovered(false)}
-      >
-        <Icon size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} />
-        {!collapsed && <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
-      </NavLink>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <NavLink
+          to={to}
+          style={({ isActive }) => {
+            const active = isActive || activeChild;
+            return ({
+            display: 'flex', alignItems: 'center', flex: children?.length && !collapsed ? 1 : undefined,
+            gap: collapsed ? 0 : 10,
+            padding: collapsed ? '8px 0' : '7px 14px 7px 16px',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            textDecoration: 'none',
+            color: active ? '#dc2626' : hovered ? (dark ? '#e5e5e5' : '#333') : (dark ? '#888' : '#666'),
+            background: active ? 'rgba(220,38,38,0.09)' : hovered ? (dark ? 'rgba(255,255,255,0.05)' : '#f5f5f5') : 'transparent',
+            borderLeft: collapsed ? 'none' : `3px solid ${active ? '#dc2626' : 'transparent'}`,
+            fontSize: 13, fontWeight: active ? 600 : 400,
+            transition: 'color 0.15s, background 0.15s',
+            borderRadius: collapsed ? 8 : 0,
+            margin: collapsed ? '1px 8px' : 0,
+            width: collapsed ? 40 : 'auto',
+            height: collapsed ? 40 : 'auto',
+          });
+          }}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={() => setHovered(false)}
+        >
+          <Icon size={16} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+          {!collapsed && <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>}
+        </NavLink>
+        {!collapsed && children?.length ? (
+          <button type="button" aria-label={`${childrenOpen ? 'Collapse' : 'Expand'} ${label} menu`} aria-expanded={childrenOpen}
+            onClick={() => setChildrenOpen(open => !open)}
+            style={{ width: 30, height: 34, flexShrink: 0, display: 'grid', placeItems: 'center', border: 0, background: activeChild ? 'rgba(220,38,38,0.09)' : 'transparent', color: dark ? '#666' : '#aaa', cursor: 'pointer' }}>
+            <IconChevronDown size={13} style={{ transform: childrenOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 0.15s' }} />
+          </button>
+        ) : null}
+      </div>
+      {!collapsed && childrenOpen && children?.length ? (
+        <div style={{ padding: '2px 0 5px 18px' }}>
+          {children.map(child => {
+            const ChildIcon = child.icon;
+            return (
+              <NavLink key={child.to} to={child.to} style={({ isActive }) => ({
+                display: 'flex', alignItems: 'center', gap: 9, minHeight: 32,
+                padding: '6px 12px 6px 16px', textDecoration: 'none',
+                color: isActive ? '#dc2626' : (dark ? '#888' : '#777'),
+                background: isActive ? (dark ? 'rgba(220,38,38,0.1)' : 'rgba(220,38,38,0.06)') : 'transparent',
+                borderLeft: `2px solid ${isActive ? '#dc2626' : 'transparent'}`,
+                fontSize: 12.5, fontWeight: isActive ? 600 : 400,
+                transition: 'color 0.15s, background 0.15s',
+              })}>
+                <ChildIcon size={15} weight="regular" style={{ flexShrink: 0 }} />
+                <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{child.label}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+      ) : null}
       {collapsed && hovered && (
         <div style={{
           position: 'fixed', left: 62, top: tooltipY, transform: 'translateY(-50%)',
@@ -256,23 +305,24 @@ function LayoutInner() {
     .map(s => ({
       ...s,
       items: s.items
-        .filter(i => {
+        .flatMap(i => {
           const pageKey = i.to.replace(/^\//, '').replace(/\//g, '-');
           if (isOrgRole) {
             const feature = ORG_NAV_TO_FEATURE[pageKey];
-            return feature ? canOrgDo(role, feature, 'view') : false;
+            return feature && canOrgDo(role, feature, 'view') ? [i] : [];
           }
-          if (internalPermsLoading) return false;
+          if (internalPermsLoading) return [];
           if (pageKey === 'airlines') {
-            return ['airlines.dashboard', 'airlines.clients', 'airlines.crew', 'airlines.vehicles', 'airlines.trips', 'airlines.settings']
-              .some(key => canInternalDo(role, key, 'view'));
+            const children = i.children?.filter(child => canInternalDo(role, child.permission, 'view')) ?? [];
+            return children.length ? [{ ...i, to: children[0].to, children }] : [];
           }
           if (pageKey === 'settings') {
-            return canInternalDo(role, 'settings', 'view')
+            const allowed = canInternalDo(role, 'settings', 'view')
               || canInternalDo(role, 'notification-sounds', 'view')
               || ['cities', 'notifications', 'website', 'app'].some(key => canInternalDo(role, `settings.${key}`, 'view'));
+            return allowed ? [i] : [];
           }
-          return canInternalDo(role, pageKey, 'view');
+          return canInternalDo(role, pageKey, 'view') ? [i] : [];
         })
         .map(i => (isOrgRole && i.to === '/client-users') ? { ...i, label: 'Users' } : i),
     }))

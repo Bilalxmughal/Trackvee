@@ -32,6 +32,7 @@ import { InternalRolePermsProvider, useInternalRolePerms } from './contexts/Inte
 import { ToastProvider } from './contexts/ToastContext';
 const LiveSharePage = lazy(() => import('./pages/LiveSharePage'));
 const AirlinesPage = lazy(() => import('./pages/AirlinesPage'));
+const AirlineDutySheetsPage = lazy(() => import('./pages/AirlineDutySheetsPage'));
 const PushNotificationsPage = lazy(() => import('./pages/PushNotificationsPage'));
 const AppTrackingPage = lazy(() => import('./pages/AppTrackingPage'));
 const ServerPage = lazy(() => import('./pages/ServerPage'));
@@ -50,7 +51,8 @@ function RoleRoute({ page, children }: { page: string; children: React.ReactNode
   const role = (user?.role ?? 'client_user') as UserRole;
   if (loading) return <Spinner style={{ height: '100vh' }} />;
   const airlinePage = page === 'airlines'
-    ? (location.pathname.includes('/dashboard') ? 'airlines.dashboard'
+    ? (location.pathname.includes('/duty-sheets') ? 'airlines.duty-sheets'
+      : location.pathname.includes('/dashboard') ? 'airlines.dashboard'
       : location.pathname.includes('/crew') ? 'airlines.crew'
         : location.pathname.includes('/vehicles') ? 'airlines.vehicles'
           : location.pathname.includes('/trips') ? 'airlines.trips'
@@ -102,6 +104,7 @@ export default function App() {
         <Route path="/telemetry" element={<RoleRoute page="telemetry"><TelemetryPage /></RoleRoute>} />
         <Route path="/map" element={<RoleRoute page="map"><MapPage /></RoleRoute>} />
         <Route path="/command-center" element={<RoleRoute page="command-center"><CommandCenterPage /></RoleRoute>} />
+        <Route path="/airlines/duty-sheets" element={<RoleRoute page="airlines"><AirlineDutySheetsPage /></RoleRoute>} />
         <Route path="/airlines/*" element={<RoleRoute page="airlines"><AirlinesPage /></RoleRoute>} />
         <Route path="/client-users" element={<RoleRoute page="client-users"><ClientUsersPage /></RoleRoute>} />
         <Route path="/driver-behavior" element={<RoleRoute page="driver-behavior"><DriverBehaviorPage /></RoleRoute>} />
