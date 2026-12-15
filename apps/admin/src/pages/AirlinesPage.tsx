@@ -1898,7 +1898,7 @@ export default function AirlinesPage() {
             </div>
 
             {settingsTab === 'dispatch-rules' && (
-              <AirlineDispatchRulesPanel airlines={airlines} canCreate={can('add')} canEdit={can('edit')} />
+              <AirlineDispatchRulesPanel airlines={airlines} canCreate={can('add')} canEdit={can('edit')} canDelete={can('delete')} />
             )}
 
             {/* Airports tab */}

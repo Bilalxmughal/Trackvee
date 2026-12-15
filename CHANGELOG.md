@@ -2,6 +2,12 @@
 
 ## 2026-12-16
 
+### Airline Dispatch — Phase 3 resource readiness
+- Add a driver roster with configurable rest requirements and dated availability/unavailability windows; reject overlapping windows and shifts that violate configured rest gaps.
+- Add dated availability/unavailability windows for vehicles assigned to the airline.
+- Add ad-hoc vehicle requests with required supplier, registration, capacity, luggage, driver contact, time window and reason. Requests stay pending until approved/rejected, with actor, time and rejection reason recorded.
+- Add migration 069 and resource management controls to Airline Settings.
+
 ### Fixed
 - [Admin/Vercel] Pin deployment installs to pnpm 12.4.2 with the frozen workspace lockfile; npm fallback cannot resolve `workspace:*` packages.
 - [Admin] Wire the Airline Duty Sheet row editor through the shared form submit/cancel actions so it satisfies the required close handler.
@@ -16,9 +22,9 @@
 - Fix duty sheet upload action sizing so the label stays on one line beside the airline selector.
 - Correct the workspace lockfile after the initial deployment attempt failed frozen-lockfile parsing; the retry completed at `089e0fb`, applied migration 067, passed API build/tests and restarted `trackvee-api` successfully.
 
-### Airline Dispatch — Phase 3 (pushed; deployment pending)
+### Airline Dispatch — Phase 3 (initial settings deployed; resource readiness deployment pending)
 - Add migration 068 and internal settings APIs for immutable effective-dated base rules (timezone, ETD reporting offset, ETA pickup offset, waiting, travel buffer and FO/CP sharing) plus per-assigned-vehicle passenger/luggage capacity profiles.
-- Add the Dispatch Readiness panel to existing Airline Settings. Driver shifts, availability, ad-hoc resources and overlap validation are still pending.
+- Complete the Dispatch Readiness panel with driver shifts/rest, vehicle windows, overlap checks and approval-gated ad-hoc vehicles through migration 069.
 
 ### Airline Dispatch — Phase 1
 - Add airline-issued Crew IDs to existing Crew management with per-airline uniqueness, manual entry, validated import preview, CSV export/template, and display in trip history and mobile crew scan results. Existing records are not backfilled from names; apply migration 066 before deployment.

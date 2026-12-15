@@ -1,6 +1,6 @@
 # Airline Crew Dispatch — Phased Implementation Plan
 
-**Status:** Phase 1 and Phase 2 are on `main`. The upload-button fix is included in `cc45fc3`; the corrective lockfile deployment completed successfully at `089e0fb`, including migration 067 and API restart. Phase 3 has started locally with immutable base-rule versions and assigned-vehicle capacity profiles; driver rosters, availability, and ad-hoc resources remain outstanding. Crew residential coordinates remain protected.
+**Status:** Phase 1 and Phase 2 are deployed. Phase 3 includes immutable base-rule versions, assigned-vehicle capacity profiles, driver roster/rest settings, driver and vehicle availability windows with overlap checks, and approval-gated ad-hoc vehicle requests. Migration 068 is deployed; migration 069 is pending deployment. Crew residential coordinates remain protected.
 **Date:** 15 December 2026
 **Deployment constraint:** Do not push. Any implementation phase is to be committed locally only until the user explicitly asks to push/deploy.
 
@@ -103,19 +103,18 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 - The supplied five-page PDF parses into 56 flight sectors, 151 crew assignment rows, 56 standby crew rows and two DHD/DHT section rows. The flight sheet does not identify base reliably; base and missing duty sequence remain mandatory operator confirmations. The two movement rows remain unclassified because the source presents DHD/DHT together without a reliably extracted per-row label.
 - Flight rows retain UTC source times, local source times, operational date and normalized UTC instants with rollover. Phone, gender, full page text and residential coordinates are excluded from normalized draft fields. Unmatched IDs and name differences stay visible.
 - Re-uploading identical bytes returns the prior import. Import approval validates the draft only; it does not run optimization, create/publish a plan or alter crew locations.
-- Still pending: install migration 067 through the deployment workflow, live API/Admin verification, and validate additional airline PDF layouts before production use.
+- Migration 067 is deployed. Live API/Admin verification and validation of additional airline PDF layouts remain pending before production use.
 
 **Acceptance:** supplied-style 5-page sheet yields previewable normalized sectors; parser output never auto-publishes; invalid/repeated/ambiguous rows remain visible; retry creates no duplicate duties; source file is tenant-private.
 
 ### Phase 3 — Rule settings and resource readiness
 
-- Implemented locally (not pushed): immutable effective-dated LHE/ISB/KHI rule versions for timezone, reporting/pickup offsets, crew wait, travel buffer and FO/CP sharing; capacity/luggage/max-crew/crew-sharing profiles for the airline's existing assigned vehicles. The configuration is exposed in the existing Admin Airline Settings page and scoped to the airline organization.
-- Remaining: add vehicle and driver availability windows, driver roster/shift/rest data, ad-hoc resources and approval, and overlap/unavailability validation. No dispatch plan is created in this Phase 3 slice.
-- Add base (LHE/ISB/KHI), timezone, reporting/pickup offsets, crew wait, travel buffer, FO/CP club toggle and effective dates.
-- Extend existing vehicle references with airline capacity/luggage/compatibility profiles and availability; add driver roster/shift/rest data and ad-hoc resources.
-- Validate no overlapping vehicle/driver assignments and show unavailability reasons.
+- Implemented: immutable effective-dated LHE/ISB/KHI rule versions for timezone, reporting/pickup offsets, crew wait, travel buffer and FO/CP sharing; capacity/luggage/max-crew/crew-sharing profiles for the airline's existing assigned vehicles; scoped driver roster and rest settings; dated driver/vehicle availability and unavailability reasons; overlap and rest-gap validation; and ad-hoc vehicle requests with required supplier, registration, capacity, driver contact, time window and reason. Requests require one-time internal approval or rejection with actor/time/reason recorded.
+- Migration 068 is deployed. Migration 069 adds the driver, resource-window and ad-hoc request schema and will apply through the next API deployment.
+- No dispatch plan is created in Phase 3. Google routing/optimization is Phase 4; the plan list, Follow/No Follow review and live map is Phase 5.
+- FO/CP sharing is explicit: On allows grouping subject to capacity and route rules; Off keeps FO and CP in separate rides.
 
-**Acceptance:** same input with same effective settings yields reproducible time windows; rule changes are versioned; ad-hoc capacity/driver data is mandatory; FO/CP On/Off behavior has explicit examples.
+**Acceptance:** rule changes are immutable and selected by effective date; availability inputs are stored as exact instants; driver rest and overlap conflicts are rejected; ad-hoc capacity/driver data is mandatory and requests cannot be approved without reviewer attribution; FO/CP On/Off behavior is explicit.
 
 ### Phase 4 — Google routing and optimization feasibility
 

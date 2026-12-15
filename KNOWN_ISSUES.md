@@ -851,10 +851,20 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-081 — Restore the airline vehicle assignment key before adding references
 
-**Status:** Fixed in migration 068; automatic API deployment retry pending
+**Status:** Fixed and deployed in migration 068 (GitHub Actions run 49623196385)
 
 **Area:** Airline Dispatch / PostgreSQL migrations
 
 **Cause:** Some production `airline_vehicles` tables predate the `(airline_id, vehicle_id)` unique constraint. `CREATE TABLE IF NOT EXISTS` in migration 043 does not retrofit that constraint on an existing table, so migration 068's composite assignment foreign key had no unique target.
 
 **Rule:** Before adding foreign keys to `(airline_id, vehicle_id)`, ensure the referenced unique index exists. Preserve the composite assignment foreign key so a capacity profile cannot reference an unassigned vehicle; if existing duplicate assignments prevent index creation, reconcile those rows before retrying deployment.
+
+## KI-082 — Keep airline resource windows tenant-scoped and non-overlapping
+
+**Status:** Implemented locally; migration 069 deployment pending
+
+**Area:** Airline Dispatch / driver and vehicle readiness
+
+**Cause:** Dispatch optimization needs current driver shifts/rest, assigned vehicle availability, and reviewed temporary fleet details in addition to vehicle capacity.
+
+**Rule:** Keep dispatch drivers separate from driver-behavior identities. Scope every roster, window, and ad-hoc request by airline and organization; serialize writes on the scoped driver or assignment row before checking window overlap. Enforce configured minimum rest between driver shifts. Ad-hoc vehicles require bounded capacity, luggage, named driver/contact, operational window and request reason, and remain unusable until an authorized internal user records a one-time approval. A rejection must include a reason.
