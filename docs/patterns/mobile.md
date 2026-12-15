@@ -55,6 +55,10 @@
 
 - Keep Get Started fixed without scrolling; fit its hero and animated fleet illustration responsively to the available screen height. Stop its entrance and illustration animations when the screen unmounts, and label simulated artwork as a preview.
 - Keep Expo packages aligned with the installed SDK. If runtime reports a missing native module, verify platform autolinking and rebuild/reinstall the native binary; Metro restart or JavaScript export cannot add native code to an installed app.
+- Never send vehicle coordinates to a public routing endpoint. Display-only road snapping must use an explicitly configured, approved HTTPS endpoint; without one, show the raw tracker coordinate.
+- Do not bulk-download or prefetch tiles from the public OpenStreetMap tile service. Offline downloads require a licensed provider that permits them. Keep attribution visible whenever cached OSM tiles are displayed.
+- On logout, do not clear the local push token or auth session until the authenticated server confirms token removal. If removal fails, show a retryable sign-out error and keep the user signed in.
+- If role or organization permission requests fail, fail closed in the mobile UI. Do not substitute permissive default role grants for a failed permission response; API authorization remains mandatory.
 - For shared workspace TypeScript source imports resolved by Metro, omit the NodeNext `.js` suffix (for example, import the `.ts` source extensionlessly); Metro must resolve the actual TypeScript file during native bundling.
 
 The exact visible navigation items are permission-controlled. Map remains the primary surface wherever practical.

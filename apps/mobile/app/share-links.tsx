@@ -369,7 +369,7 @@ export default function ShareLinksScreen() {
             <View style={s.emptyBox}>
               <PhosphorIcon name="share" size={26} color={t.muted} />
               <Text style={s.emptyTitle}>No share links yet</Text>
-              <Text style={s.emptyText}>Create a link to share a vehicle's live location with anyone — no login required.</Text>
+              <Text style={s.emptyText}>Create a link to share a vehicle&apos;s live location with anyone — no login required.</Text>
             </View>
           }
           renderItem={({ item }) => {

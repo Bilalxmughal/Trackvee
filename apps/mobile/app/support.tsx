@@ -64,7 +64,7 @@ export default function SupportScreen() {
           <View style={[styles.heroIcon, { backgroundColor: t.red }]}>
             <PhosphorIcon name="headset" size={26} color="#fff" strokeWidth={1.6} />
           </View>
-          <Text style={[styles.heroTitle, { color: t.ink }]}>We're here to help</Text>
+          <Text style={[styles.heroTitle, { color: t.ink }]}>We&apos;re here to help</Text>
           <Text style={[styles.heroSub, { color: t.secondary }]}>Reach out via WhatsApp, phone or email and our team will get back to you shortly.</Text>
         </View>
 

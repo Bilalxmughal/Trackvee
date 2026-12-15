@@ -8,14 +8,22 @@ export interface AlertScheduleWindow {
 
 export function isScheduleActive(schedule: AlertScheduleWindow | null | undefined, now = new Date()): boolean {
   if (!schedule) return true;
-  if (schedule.from && now < new Date(schedule.from)) return false;
-  if (schedule.to && now > new Date(schedule.to)) return false;
+  // Alert schedules are entered in the Trackvee operating timezone. Keep the
+  // evaluation independent of the server's timezone (Hetzner runs in UTC).
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Karachi', year: 'numeric', month: '2-digit', day: '2-digit',
+    weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)?.value ?? '';
+  const localDate = `${part('year')}-${part('month')}-${part('day')}`;
+  if (schedule.from && localDate < schedule.from) return false;
+  if (schedule.to && localDate > schedule.to) return false;
   if (schedule.days?.length) {
-    const dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-    if (!schedule.days.includes(dayNames[now.getDay()]!)) return false;
+    const weekdayNames: Record<string, string> = { Sun: 'sun', Mon: 'mon', Tue: 'tue', Wed: 'wed', Thu: 'thu', Fri: 'fri', Sat: 'sat' };
+    if (!schedule.days.includes(weekdayNames[part('weekday')] ?? '')) return false;
   }
   if (schedule.timeFrom || schedule.timeTo) {
-    const current = now.getHours() * 60 + now.getMinutes();
+    const current = Number(part('hour')) * 60 + Number(part('minute'));
     const parse = (value: string) => {
       const [hour, minute] = value.split(':').map(Number);
       return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : null;

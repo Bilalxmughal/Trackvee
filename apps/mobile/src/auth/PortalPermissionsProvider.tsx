@@ -33,9 +33,14 @@ export function PortalPermissionsProvider({ children }: React.PropsWithChildren)
     ])
       .then(([rolesResult, orgResult]) => {
         if (!current) return;
+        if (rolesResult.status !== 'fulfilled' || orgResult.status !== 'fulfilled') {
+          setPermissions({});
+          setResolvedUserId(user.id);
+          return;
+        }
         const roleKey = user.role === 'client_user' && user.organizationType === 'b2c' ? 'client_user_b2c' : user.role;
-        const roleMap = rolesResult.status === 'fulfilled' ? rolesResult.value.data[roleKey] : undefined;
-        const orgPerm = orgResult.status === 'fulfilled' ? orgResult.value : null;
+        const roleMap = rolesResult.value.data[roleKey];
+        const orgPerm = orgResult.value;
         const fallback = roleKey === 'client_user_b2c' ? B2C_CLIENT_USER_FALLBACK : FALLBACK[user.role] ?? { map: ['view'] };
         const next: RoleMap = { ...fallback, ...(roleMap ?? {}) };
         const b2cOverrides = roleKey === 'client_user_b2c' && orgPerm?.featureOverrides && typeof orgPerm.featureOverrides === 'object'
@@ -70,7 +75,7 @@ export function PortalPermissionsProvider({ children }: React.PropsWithChildren)
         setPermissions(next);
         setResolvedUserId(user.id);
       })
-      .catch(() => { if (current) { setPermissions(user.role === 'client_user' && user.organizationType === 'b2c' ? B2C_CLIENT_USER_FALLBACK : FALLBACK[user.role] ?? { map: ['view'] }); setResolvedUserId(user.id); } });
+      .catch(() => { if (current) { setPermissions({}); setResolvedUserId(user.id); } });
     return () => { current = false; };
   }, [user?.id, user?.role, user?.organizationType]);
   const value = useMemo(() => ({

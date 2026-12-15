@@ -52,7 +52,12 @@ export default function MoreScreen() {
   };
   const confirmSignOut = () => {
     closeSignOut();
-    setTimeout(() => { void logout(); }, 220);
+    setTimeout(() => {
+      void logout().catch(error => {
+        const message = error instanceof Error ? error.message : 'Please check your connection and try again.';
+        Alert.alert('Unable to sign out', message);
+      });
+    }, 220);
   };
 
   const openLegalPage = (path: 'privacy' | 'terms' | 'account-deletion') => {

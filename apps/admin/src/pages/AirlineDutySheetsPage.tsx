@@ -192,15 +192,15 @@ export default function AirlineDutySheetsPage() {
     </div>}
 
     <Modal open={!!editorRow} title={`Review ${typeLabels[editorRow?.rowType || ''] || 'duty sheet row'}`} onClose={() => setEditorRow(null)} width={540}>
-      {editorRow && <div>
+      {editorRow && <form onSubmit={event => { event.preventDefault(); void saveRow(); }}>
         <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 14 }}>Source page {editorRow.sourcePage}, extracted row {editorRow.rowIndex}. Personal phone and gender fields are not imported.</div>
         {editorRow.rowType === 'unclassified' && <FormField label="Movement type"><select value={editorType} onChange={event => setEditorType(event.target.value)} style={inputStyle}><option value="unclassified">Select movement type</option><option value="deadhead">Deadhead (DHD)</option><option value="deadhead-transport">Deadhead transport (DHT)</option><option value="standby">Standby</option><option value="crew-assignment">Crew assignment</option></select></FormField>}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
           {fields.map(([key, label]) => <FormField key={key} label={label}>{key === 'base' ? <select style={inputStyle} value={editorValues[key] || ''} onChange={event => setEditorValues(old => ({ ...old, [key]: event.target.value }))}><option value="">Select base</option><option value="LHE">LHE</option><option value="ISB">ISB</option><option value="KHI">KHI</option></select> : <input style={inputStyle} value={editorValues[key] || ''} onChange={event => setEditorValues(old => ({ ...old, [key]: event.target.value }))} placeholder={label} />}</FormField>)}
           {editorRow.rowType === 'unclassified' && <FormField label="Review note"><input style={inputStyle} value={editorValues.note || ''} onChange={event => setEditorValues(old => ({ ...old, note: event.target.value }))} placeholder="Optional note" /></FormField>}
         </div>
-        <FormActions><button type="button" onClick={() => setEditorRow(null)} style={{ padding: '8px 13px', border: '1px solid var(--border)', borderRadius: 7, background: 'transparent', color: 'var(--text)', cursor: 'pointer' }}>Cancel</button><button type="button" onClick={() => void saveRow()} disabled={saving} style={{ padding: '8px 14px', border: 0, borderRadius: 7, background: '#dc2626', color: '#fff', cursor: 'pointer' }}>{saving ? 'Saving…' : 'Save and validate'}</button></FormActions>
-      </div>}
+        <FormActions onClose={() => setEditorRow(null)} loading={saving} submitLabel="Save and validate" />
+      </form>}
     </Modal>
   </div>;
 }

@@ -19,6 +19,7 @@ import { useCityFilter } from '../contexts/CityFilterContext';
 import TableCard from '../components/TableCard';
 import type { UserRole } from '@yotrack/types';
 import { fmtDateTime } from '../utils/date';
+import AirlineDispatchRulesPanel from './AirlineDispatchRulesPanel';
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -496,7 +497,7 @@ export default function AirlinesPage() {
   const [editingAirport, setEditingAirport] = useState<string | null>(null);
   const [airportSaving, setAirportSaving] = useState(false);
   const [airportError, setAirportError] = useState('');
-  const [settingsTab, setSettingsTab] = useState<'airports'>('airports');
+  const [settingsTab, setSettingsTab] = useState<'airports' | 'dispatch-rules'>('airports');
   const [pinModal, setPinModal] = useState<{ vehicleId: string; airlineId: string; label: string } | null>(null);
   const [pinValue, setPinValue] = useState('');
   const [pinSaving, setPinSaving] = useState(false);
@@ -1891,7 +1892,14 @@ export default function AirlinesPage() {
               <button style={tabBtn(settingsTab === 'airports')} onClick={() => setSettingsTab('airports')}>
                 <IconMapPin size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />Airport Locations
               </button>
+              <button style={tabBtn(settingsTab === 'dispatch-rules')} onClick={() => setSettingsTab('dispatch-rules')}>
+                <IconSettings size={14} style={{ marginRight: 5, verticalAlign: 'middle' }} />Dispatch Readiness
+              </button>
             </div>
+
+            {settingsTab === 'dispatch-rules' && (
+              <AirlineDispatchRulesPanel airlines={airlines} canCreate={can('add')} canEdit={can('edit')} />
+            )}
 
             {/* Airports tab */}
             {settingsTab === 'airports' && (

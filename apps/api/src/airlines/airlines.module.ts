@@ -16,6 +16,8 @@ import { AirlineAccessGuard } from './airline-access.guard.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { AirlineDutySheetsService } from './airline-duty-sheets.service.js';
 import { AirlineDutySheetsController } from './airline-duty-sheets.controller.js';
+import { AirlineDispatchReadinessController } from './airline-dispatch-readiness.controller.js';
+import { AirlineDispatchReadinessService } from './airline-dispatch-readiness.service.js';
 
 @Module({
   imports: [
@@ -29,8 +31,8 @@ import { AirlineDutySheetsController } from './airline-duty-sheets.controller.js
       }),
     }),
   ],
-  providers: [AirlinesService, AirlineDutySheetsService, AirlineAccessGuard],
-  controllers: [AirlinesController, AirlinesPublicController, AirlineDutySheetsController],
+  providers: [AirlinesService, AirlineDutySheetsService, AirlineDispatchReadinessService, AirlineAccessGuard],
+  controllers: [AirlinesController, AirlinesPublicController, AirlineDutySheetsController, AirlineDispatchReadinessController],
   exports: [AirlinesService],
 })
 export class AirlinesModule {}

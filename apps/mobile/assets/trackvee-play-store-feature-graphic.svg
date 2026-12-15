@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <rect width="1024" height="500" fill="#ffffff"/>
+  <path d="M410 0h614v500H410z" fill="#f3f6fa"/>
+  <path d="M410 0v500" stroke="#e6eaf0" stroke-width="2"/>
+
+  <g fill="#e5eaf1">
+    <rect x="452" y="42" width="124" height="66" rx="12"/>
+    <rect x="603" y="42" width="84" height="66" rx="12"/>
+    <rect x="716" y="42" width="136" height="66" rx="12"/>
+    <rect x="878" y="42" width="104" height="66" rx="12"/>
+    <rect x="452" y="139" width="76" height="68" rx="12"/>
+    <rect x="562" y="139" width="124" height="68" rx="12"/>
+    <rect x="720" y="139" width="92" height="68" rx="12"/>
+    <rect x="846" y="139" width="136" height="68" rx="12"/>
+    <rect x="452" y="300" width="128" height="62" rx="12"/>
+    <rect x="614" y="300" width="78" height="62" rx="12"/>
+    <rect x="729" y="300" width="129" height="62" rx="12"/>
+    <rect x="895" y="300" width="87" height="62" rx="12"/>
+    <rect x="452" y="391" width="86" height="66" rx="12"/>
+    <rect x="572" y="391" width="134" height="66" rx="12"/>
+    <rect x="740" y="391" width="84" height="66" rx="12"/>
+    <rect x="858" y="391" width="124" height="66" rx="12"/>
+  </g>
+
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M430 254h594" stroke-width="35"/>
+    <path d="M701 0v500" stroke-width="32"/>
+    <path d="M904 0v500" stroke-width="25"/>
+    <path d="M430 119h594" stroke-width="22"/>
+    <path d="M430 378h594" stroke-width="22"/>
+  </g>
+  <g fill="none" stroke="#d8dee8" stroke-width="2">
+    <path d="M430 254h594M701 0v500M904 0v500M430 119h594M430 378h594"/>
+  </g>
+
+  <path d="M484 378h99v-82h119v-75h101v-91h137" fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="484" cy="378" r="12" fill="#ffffff" stroke="#dc2626" stroke-width="6"/>
+  <circle cx="940" cy="130" r="15" fill="#dc2626"/>
+  <circle cx="940" cy="130" r="5" fill="#ffffff"/>
+
+  <text x="48" y="183" fill="#dc2626" font-family="Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="2.4">LIVE GPS TRACKING</text>
+  <text x="48" y="249" fill="#111827" font-family="Arial, sans-serif" font-size="43" font-weight="700">Your vehicles,</text>
+  <text x="48" y="301" fill="#111827" font-family="Arial, sans-serif" font-size="43" font-weight="700">in view.</text>
+  <text x="48" y="348" fill="#667085" font-family="Arial, sans-serif" font-size="17">Live location, trip history and alerts.</text>
+  <rect x="48" y="381" width="46" height="4" rx="2" fill="#dc2626"/>
+</svg>

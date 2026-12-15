@@ -1,6 +1,6 @@
 # Airline Crew Dispatch — Phased Implementation Plan
 
-**Status:** Phase 1 is committed on `main` as `8048e71`. Phase 2 and the Duty Sheets upload-button fix are pushed on `main` through `cc45fc3`; the first deployment stopped at frozen-lockfile parsing, so migration 067 and API restart remain unverified until the corrective lockfile push completes. Crew residential coordinates remain outside Phase 2.
+**Status:** Phase 1 and Phase 2 are on `main`. The upload-button fix is included in `cc45fc3`; the corrective lockfile deployment completed successfully at `089e0fb`, including migration 067 and API restart. Phase 3 has started locally with immutable base-rule versions and assigned-vehicle capacity profiles; driver rosters, availability, and ad-hoc resources remain outstanding. Crew residential coordinates remain protected.
 **Date:** 15 December 2026
 **Deployment constraint:** Do not push. Any implementation phase is to be committed locally only until the user explicitly asks to push/deploy.
 
@@ -109,6 +109,8 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 
 ### Phase 3 — Rule settings and resource readiness
 
+- Implemented locally (not pushed): immutable effective-dated LHE/ISB/KHI rule versions for timezone, reporting/pickup offsets, crew wait, travel buffer and FO/CP sharing; capacity/luggage/max-crew/crew-sharing profiles for the airline's existing assigned vehicles. The configuration is exposed in the existing Admin Airline Settings page and scoped to the airline organization.
+- Remaining: add vehicle and driver availability windows, driver roster/shift/rest data, ad-hoc resources and approval, and overlap/unavailability validation. No dispatch plan is created in this Phase 3 slice.
 - Add base (LHE/ISB/KHI), timezone, reporting/pickup offsets, crew wait, travel buffer, FO/CP club toggle and effective dates.
 - Extend existing vehicle references with airline capacity/luggage/compatibility profiles and availability; add driver roster/shift/rest data and ad-hoc resources.
 - Validate no overlapping vehicle/driver assignments and show unavailability reasons.

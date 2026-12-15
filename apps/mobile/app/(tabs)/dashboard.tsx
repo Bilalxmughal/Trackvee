@@ -10,6 +10,7 @@ import { useFleet, getFleetStatus, displayVehicleName } from '../../src/hooks/us
 import { PhosphorIcon } from '../../src/components/PhosphorIcon';
 import { useTheme } from '../../src/hooks/useTheme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
+import { useClockNow } from '../../src/hooks/useClockNow';
 
 interface MileageRow { imei: string; plate: string | null; kmToday: number; }
 interface AlertLog { id: string; imei?: string; alertName: string; alertType: string; vehiclePlate: string | null; timestamp: string; }
@@ -101,6 +102,7 @@ function Card({ children, t, style }: { children: React.ReactNode; t: ReturnType
 
 // ── Main screen ──────────────────────────────────────────────────────────────
 export default function DashboardScreen() {
+  const now = useClockNow();
   const t = useTheme();
   const { items, loading: fleetLoading } = useFleet();
   const { canDo } = usePortalPermissions();
@@ -225,10 +227,10 @@ export default function DashboardScreen() {
   const otherAlerts    = filteredAlerts.filter(l => l.alertType !== 'geofence' && l.alertType !== 'poi' && l.alertType !== 'speed');
 
   // Offline vehicles (>1h)
-  const offlineLong = filteredItems.filter(i => !i.point || Date.now() - new Date(i.point.timestamp).getTime() > 60 * 60_000);
+  const offlineLong = now > 0 ? filteredItems.filter(i => !i.point || now - new Date(i.point.timestamp).getTime() > 60 * 60_000) : [];
 
   // 24h heatmap — count alert logs per hour today
-  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+  const todayStart = new Date(now || 0); todayStart.setHours(0, 0, 0, 0);
   const hourlyCounts = Array.from({ length: 24 }, (_, h) =>
     filteredAlerts.filter(l => {
       const d = new Date(l.timestamp);

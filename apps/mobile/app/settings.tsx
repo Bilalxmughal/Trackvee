@@ -54,7 +54,7 @@ export default function SettingsScreen() {
         }
         setPushEnabled(true);
       } else {
-        await unregisterPushToken(true);
+        await unregisterPushToken();
         setPushEnabled(false);
       }
     } catch {

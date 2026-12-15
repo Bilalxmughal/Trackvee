@@ -12,6 +12,7 @@ import { useTheme } from '../../src/hooks/useTheme';
 import type { AppTheme } from '../../src/theme';
 import { usePortalPermissions } from '../../src/auth/PortalPermissionsProvider';
 import api from '../../src/lib/api';
+import { snapCoordinateToRoad } from '../../src/lib/roadSnap';
 import carIcon from '../../assets/car-icon.png';
 
 type Stats = { stopDuration: number | null; odometer: number; engineHours: number };
@@ -37,6 +38,7 @@ export default function VehicleDetailScreen() {
   const { canDo, loading: permsLoading } = usePortalPermissions();
   const map = useRef<MapView>(null);
   const animated = useRef(new AnimatedRegion({ latitude: 24.8607, longitude: 67.0011, latitudeDelta: 0, longitudeDelta: 0 })).current;
+  const [mapLocation, setMapLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const initialized = useRef(false);
   const lastCut = useRef(0);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -60,6 +62,17 @@ export default function VehicleDetailScreen() {
   const ignitionColor = ignitionResolved === true ? '#16a34a' : ignitionResolved === false ? '#e21d48' : t.secondary;
   const updatedAgo = point ? relativeTime(point.timestamp) : '—';
 
+  useEffect(() => {
+    let current = true;
+    if (!validPoint || !point) { setMapLocation(null); return; }
+    const raw = { latitude: point.latitude, longitude: point.longitude };
+    setMapLocation(raw);
+    if (point.gpsValid && Date.now() - new Date(point.timestamp).getTime() <= 2 * 60_000) void snapCoordinateToRoad(raw.latitude, raw.longitude).then(snapped => {
+      if (current) setMapLocation(snapped);
+    });
+    return () => { current = false; };
+  }, [validPoint, point?.latitude, point?.longitude, point?.timestamp, point?.gpsValid]);
+
   useEffect(() => { initialized.current = false; setStats(null); setFollowing(follow === '1'); }, [imei, follow]);
   useEffect(() => {
     if (point?.immobilizer != null && new Date(point.timestamp).getTime() > lastCut.current)
@@ -77,12 +90,12 @@ export default function VehicleDetailScreen() {
     return () => { active = false; clearInterval(timer); };
   }, [imei]);
   useEffect(() => {
-    if (!validPoint || !point) return;
-    const coordinate = { latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0, longitudeDelta: 0 };
+    if (!mapLocation) return;
+    const coordinate = { ...mapLocation, latitudeDelta: 0, longitudeDelta: 0 };
     if (!initialized.current) { animated.setValue(coordinate); initialized.current = true; }
     else animated.timing({ toValue: 0, ...coordinate, duration: 1800, useNativeDriver: false }).start();
     if (following) map.current?.animateToRegion({ ...coordinate, latitudeDelta: 0.012, longitudeDelta: 0.012 }, 240);
-  }, [validPoint, point?.latitude, point?.longitude, following, animated]);
+  }, [mapLocation, following, animated]);
   useEffect(() => {
     if (!permsLoading && !canDo('map') && !canDo('vehicles')) router.replace('/map');
   }, [canDo, permsLoading]);
@@ -142,10 +155,10 @@ export default function VehicleDetailScreen() {
               initialRegion={{ latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0.025, longitudeDelta: 0.025 }}
               mapType={mapStyle === 'street' ? 'standard' : mapStyle}
               showsCompass={false} toolbarEnabled={false} moveOnMarkerPress={false}>
-              <Marker.Animated coordinate={animated as unknown as LatLng} tracksViewChanges={false} stopPropagation>
+              <Marker.Animated coordinate={animated as unknown as LatLng} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges stopPropagation>
                 <View style={s.marker}>
                   <Image source={carIcon} resizeMode="contain" style={[s.car, { transform: [{ rotate: `${((point.heading ?? 0) + 180) % 360}deg` }] }]} />
-                  <View style={s.plateTag}><View style={[s.statusBar, { backgroundColor: statusColor }]} /><Text style={s.plateTagText}>{plate}</Text></View>
+                  <View style={s.plateTag}><View style={[s.statusBar, { backgroundColor: statusColor }]} /><View><Text style={s.plateTagText}>{plate}</Text><Text style={s.speedTagText}>{`${speedKmh} km/h · ${status === 'moving' || status === 'idle' ? 'Online' : status === 'parked' ? 'Parked' : 'Offline'}`}</Text></View></View>
                 </View>
               </Marker.Animated>
             </MapView>
@@ -302,11 +315,12 @@ function createStyles(t: AppTheme) {
     mapOption: { padding: 9, borderBottomWidth: 1, borderColor: t.border },
     mapOptionText: { fontSize: 11, color: t.ink },
     activeMapOption: { color: t.red, fontWeight: '700' },
-    marker: { alignItems: 'center' },
-    car: { width: 28, height: 35 },
-    plateTag: { flexDirection: 'row', backgroundColor: t.card, marginTop: 1, borderRadius: 3, overflow: 'hidden', elevation: 2 },
+    marker: { width: 48, height: 50, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
+    car: { width: 36, height: 46 },
+    plateTag: { position: 'absolute', bottom: '100%', flexDirection: 'row', backgroundColor: t.card, borderRadius: 3, overflow: 'hidden', elevation: 3 },
     statusBar: { width: 3, marginRight: 4 },
-    plateTagText: { fontSize: 9, color: t.ink, fontWeight: '700', paddingHorizontal: 4, paddingVertical: 2 },
+    plateTagText: { fontSize: 9, color: t.ink, fontWeight: '700', paddingHorizontal: 4, paddingTop: 2 },
+    speedTagText: { fontSize: 8, color: t.secondary, fontWeight: '600', paddingHorizontal: 4, paddingBottom: 2 },
     // Card
     card: { backgroundColor: t.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingHorizontal: 16, paddingTop: 0, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: -3 }, elevation: 8 },
     cardHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: t.border, alignSelf: 'center', marginTop: 8, marginBottom: 8 },

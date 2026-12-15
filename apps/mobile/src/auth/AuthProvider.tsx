@@ -31,7 +31,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
   const [sessionRestoreFailed, setSessionRestoreFailed] = useState(false);
 
   const logout = useCallback(async () => {
-    await unregisterPushToken();
+    try {
+      await unregisterPushToken();
+    } catch {
+      throw new Error('Could not safely sign out because push notifications could not be disconnected. Check your connection and try again.');
+    }
     await SecureStore.deleteItemAsync('yt_token');
     await SecureStore.deleteItemAsync('yt_refresh');
     await SecureStore.deleteItemAsync('yt_user');

@@ -94,7 +94,9 @@ function resolvePermission(method: string, rawPath: string, targetRole?: string,
       if (rest === 'trips/bulk') return [{ key: 'airlines.trips', action: 'delete' }];
       return [{ key: 'airlines.trips', action: rest.includes('/eta') || verb === 'GET' ? 'view' : verb }];
     }
-    if (rest.startsWith('settings/')) return [{ key: 'airlines.settings', action: verb }];
+    if (parts[1] === 'settings' || parts[2] === 'settings' || rest.startsWith('settings/')) {
+      return [{ key: 'airlines.settings', action: verb }];
+    }
     if (parts[2] === 'crews') return [{ key: 'airlines.crew', action: verb }];
     return [{ key: 'airlines.clients', action: verb }];
   }

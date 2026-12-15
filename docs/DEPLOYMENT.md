@@ -13,6 +13,8 @@ Admin and portal are Vite applications deployed from `main` through their config
 - Admin root: `apps/admin`
 - Portal root: `apps/portal`
 
+The Admin Vercel project uses the repository's `apps/admin/vercel.json` install command to run `pnpm@12.4.2` with the root frozen workspace lockfile. Keep this override: npm cannot install the `workspace:*` shared types dependency, and Vercel's automatic lockfile parser does not recognize this pnpm 12 workspace lockfile format.
+
 Local verification:
 
 ```bash

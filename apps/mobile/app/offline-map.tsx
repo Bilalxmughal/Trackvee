@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { TrackveeIndicator as ActivityIndicator } from '../src/components/TrackveeLoader';
 import { router, useFocusEffect } from 'expo-router';
@@ -6,22 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
-import {
-  downloadRegion, getCacheSize, clearCache,
-  type DownloadProgress,
-} from '../src/lib/offlineMapCache';
-
-// Pakistan bounding boxes for common cities
-const PRESETS = [
-  { label: 'Lahore', bounds: { north: 31.65, south: 31.40, east: 74.45, west: 74.20 } },
-  { label: 'Karachi', bounds: { north: 24.98, south: 24.75, east: 67.20, west: 66.90 } },
-  { label: 'Islamabad', bounds: { north: 33.80, south: 33.60, east: 73.20, west: 72.95 } },
-  { label: 'Faisalabad', bounds: { north: 31.50, south: 31.35, east: 73.15, west: 72.95 } },
-  { label: 'Rawalpindi', bounds: { north: 33.70, south: 33.52, east: 73.12, west: 72.90 } },
-  { label: 'Multan', bounds: { north: 30.25, south: 30.12, east: 71.55, west: 71.40 } },
-  { label: 'Gujranwala', bounds: { north: 32.23, south: 32.10, east: 74.25, west: 74.10 } },
-  { label: 'Peshawar', bounds: { north: 34.06, south: 33.95, east: 71.65, west: 71.45 } },
-];
+import { getCacheSize, clearCache } from '../src/lib/offlineMapCache';
 
 function fmtBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -33,10 +18,6 @@ export default function OfflineMapScreen() {
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const [cacheInfo, setCacheInfo] = useState<{ count: number; bytes: number } | null>(null);
-  const [downloading, setDownloading] = useState(false);
-  const [progress, setProgress] = useState<DownloadProgress | null>(null);
-  const [activePreset, setActivePreset] = useState<string | null>(null);
-  const cancelRef = useRef({ cancelled: false });
 
   const loadCacheInfo = useCallback(async () => {
     const info = await getCacheSize();
@@ -46,32 +27,6 @@ export default function OfflineMapScreen() {
   useFocusEffect(useCallback(() => {
     void loadCacheInfo();
   }, [loadCacheInfo]));
-
-  const startDownload = async (preset: (typeof PRESETS)[0]) => {
-    setActivePreset(preset.label);
-    setDownloading(true);
-    setProgress({ downloaded: 0, total: 0, failed: 0 });
-    cancelRef.current = { cancelled: false };
-    try {
-      const result = await downloadRegion(
-        preset.bounds,
-        12, 16,
-        p => setProgress(p),
-        cancelRef.current,
-      );
-      setProgress(result);
-      await loadCacheInfo();
-      Alert.alert(
-        'Download Complete',
-        `${result.downloaded} tiles cached for ${preset.label}.${result.failed > 0 ? ` ${result.failed} tiles failed.` : ''}`,
-      );
-    } catch {
-      Alert.alert('Error', 'Download failed. Check your internet connection.');
-    } finally {
-      setDownloading(false);
-      setActivePreset(null);
-    }
-  };
 
   const handleClear = () => {
     Alert.alert(
@@ -98,7 +53,7 @@ export default function OfflineMapScreen() {
         </Pressable>
         <View style={styles.headerCopy}>
           <Text style={styles.headerTitle}>Offline Maps</Text>
-          <Text style={styles.headerSubtitle}>Download map tiles for use without internet</Text>
+          <Text style={styles.headerSubtitle}>Offline map availability</Text>
         </View>
       </View>
 
@@ -131,82 +86,19 @@ export default function OfflineMapScreen() {
           )}
         </View>
 
-        {/* Download Progress */}
-        {downloading && progress && (
-          <View style={[styles.card, { borderColor: t.red }]}>
-            <View style={styles.cardHeader}>
-              <ActivityIndicator size="small" color={t.red} />
-              <Text style={[styles.cardTitle, { color: t.ink }]}>Downloading {activePreset}…</Text>
-            </View>
-            <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-              <View style={[styles.progressBar, { backgroundColor: t.border }]}>
-                <View style={[styles.progressFill, {
-                  width: progress.total > 0 ? `${Math.round((progress.downloaded / progress.total) * 100)}%` as any : '0%',
-                  backgroundColor: t.red,
-                }]} />
-              </View>
-              <Text style={[styles.progressText, { color: t.secondary }]}>
-                {progress.downloaded} / {progress.total > 0 ? progress.total : '…'} tiles
-                {progress.failed > 0 ? ` (${progress.failed} failed)` : ''}
-              </Text>
-              <Pressable onPress={() => { cancelRef.current.cancelled = true; }} style={styles.cancelBtn} accessibilityRole="button">
-                <Text style={[styles.cancelBtnText, { color: t.secondary }]}>Cancel</Text>
-              </Pressable>
-            </View>
-          </View>
-        )}
-
         {/* Benefit Info */}
         <View style={[styles.benefitCard, { backgroundColor: `${t.red}0d` }]}>
           <View style={[styles.benefitIconWrap, { backgroundColor: `${t.red}18` }]}>
             <PhosphorIcon name="map-pin" size={18} color={t.red} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.benefitTitle, { color: t.ink }]}>Works without internet</Text>
-            <Text style={[styles.benefitText, { color: t.secondary }]}>Vehicle GPS still updates live — only the map background needs a connection. Pre-load your city to track vehicles in remote areas, industrial zones, or wherever mobile data is unreliable.</Text>
+            <Text style={[styles.benefitTitle, { color: t.ink }]}>Cached maps remain available</Text>
+            <Text style={[styles.benefitText, { color: t.secondary }]}>Previously cached map tiles can still appear without internet. New offline downloads will be enabled when a licensed map provider is configured.</Text>
           </View>
         </View>
 
-        {/* City Presets */}
-        <Text style={[styles.sectionLabel, { color: t.secondary }]}>DOWNLOAD AREA</Text>
-        <Text style={[styles.sectionNote, { color: t.muted }]}>
-          Downloads OSM tiles at zoom levels 12–16 (up to ~2000 tiles, 5–15 MB per city).
-        </Text>
-
-        <View style={[styles.presetsCard, { backgroundColor: t.card }]}>
-          {PRESETS.map((preset, index) => (
-            <View key={preset.label}>
-              {index > 0 && <View style={[styles.presetDivider, { backgroundColor: t.border }]} />}
-              <View style={styles.presetRow}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.presetName, { color: t.ink }]}>{preset.label}</Text>
-                  <Text style={[styles.presetBounds, { color: t.muted }]}>
-                    {preset.bounds.south.toFixed(2)}–{preset.bounds.north.toFixed(2)}°N, {preset.bounds.west.toFixed(2)}–{preset.bounds.east.toFixed(2)}°E
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => { void startDownload(preset); }}
-                  disabled={downloading}
-                  style={[styles.dlBtn, { backgroundColor: t.red, opacity: downloading ? 0.5 : 1 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Download ${preset.label}`}
-                >
-                  {activePreset === preset.label ? (
-                    <ActivityIndicator size="small" color="#fff" />
-                  ) : (
-                    <>
-                      <PhosphorIcon name="download" size={13} color="#fff" />
-                      <Text style={styles.dlBtnText}>Download</Text>
-                    </>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          ))}
-        </View>
-
         <Text style={[styles.note, { color: t.muted }]}>
-          Map data from OpenStreetMap. Tiles are used automatically when offline and cleared on app updates.
+          Existing cached tiles are stored on this device and cleared when the app is reinstalled or its data is removed.
         </Text>
       </ScrollView>
     </SafeAreaView>

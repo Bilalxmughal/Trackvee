@@ -449,6 +449,8 @@ For SDK 57, offline tile-cache calls using cacheDirectory and legacy filesystem 
 
 **Rule:** Evaluate Offline on a bounded timer using the assigned device's organization and last-seen time; log once per outage. Apply configured durations to Idle, No GPS, and Over Parking, resetting after a condition break or long telemetry gap. Load geofences, POIs, and speed zones through organization-scoped internal lookup methods. Require exact rule/device organization matches, check schedules for both packet-driven and background alerts, and keep browser notification polling behind the authenticated scoped alert-log API. Cover these cases with focused regression tests before changing the alert engine.
 
+Alert weekdays, date ranges, and time windows are defined in Pakistan local time (`Asia/Karachi`); evaluate them in that timezone rather than the server's local timezone. For Android app push, Expo also requires an FCM V1 service-account credential configured for the EAS project/build profile; an Expo push token alone does not mean Android delivery is configured.
+
 ## KI-034 — Airline scanner sessions must stay scoped
 
 Vehicle JWTs are accepted only on explicitly marked scanner endpoints and require a current airline–vehicle assignment. Card lookups must use the session airline, and trip reads and writes must use both the session airline and vehicle. Manual card lookup requires the same authenticated vehicle session as NFC scanning.
@@ -757,6 +759,36 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 **Rule:** Keep Next development output in `.next-dev` and production output in `.next`; ignore both generated directories. Do not use Clearbit URLs as default partner assets. When changing the development output directory, restart the local Next dev server so it reloads the configuration.
 
+## KI-072 — Use approved providers for mobile map data
+
+**Status:** Public OSM bulk downloads removed locally; road snapping disabled unless an approved endpoint is configured
+
+**Area:** Mobile / maps / vehicle location privacy
+
+**Cause:** Mobile offered city-wide prefetches from the public OSM tile server and sent fresh vehicle coordinates to the public OSRM demo endpoint.
+
+**Rule:** Do not bulk-download public OSM tiles. Keep attribution visible for any cached OSM tiles. Configure `EXPO_PUBLIC_ROAD_SNAP_BASE_URL` only with an approved HTTPS endpoint; otherwise use the original tracker coordinate. A licensed offline tile provider has not been selected yet.
+
+## KI-073 — Confirm push-token removal before mobile sign-out
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Mobile authentication / push notifications
+
+**Cause:** The app discarded its local Expo token after a best-effort server delete, even when that request failed, leaving the prior account registered on the server.
+
+**Rule:** Clear push-token and auth state only after the authenticated API confirms push-token removal. On failure, keep the session active and show a retryable sign-out error.
+
+## KI-074 — Fail closed when mobile permissions cannot load
+
+**Status:** Fixed locally; not pushed
+
+**Area:** Mobile / Client Portal permissions
+
+**Cause:** Failed permission requests were replaced with fallback role grants, so the UI could show features inconsistent with the saved organization override.
+
+**Rule:** If role-permission or organization-override loading fails, expose no feature grants until a successful response. Keep API permission guards authoritative.
+
 ## KI-075 — Keep airline management APIs behind internal permissions
 
 **Status:** Fixed locally; not pushed
@@ -769,7 +801,7 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-076 — Match airline crew only by authoritative Crew ID
 
-**Status:** Phase 1 implemented locally; authoritative roster and migration deployment pending
+**Status:** Phase 1 committed on main; Phase 2 exact-ID import review is implemented locally. Production migration status is unverified.
 
 **Area:** Airline Crew / duty sheet import / crew location privacy
 
@@ -779,7 +811,7 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-077 — Keep airline duty sheets private and review extracted rows
 
-**Status:** Phase 2 implementation local; migration 067 and live-upload verification pending
+**Status:** Migration 067 was applied by successful API deployment 089e0fb; live airline workflow verification remains pending
 
 **Area:** Airline duty sheet PDF import / crew data privacy
 
@@ -789,10 +821,30 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-078 — Keep pnpm workspace lockfile updates complete
 
-**Status:** Corrective lockfile update pending push
+**Status:** Corrected in commit 089e0fb; frozen install, API build/tests, migration runner, restart and health check passed in GitHub Actions
 
 **Area:** GitHub Actions API deployment / pnpm frozen install
 
 **Cause:** A partial staged patch omitted lockfile YAML context/dependency entries. GitHub Actions stopped at `pnpm install --frozen-lockfile` with `ERR_PNPM_BROKEN_LOCKFILE` before build, migration, or restart.
 
 **Rule:** Stage the complete `pnpm-lock.yaml` generated for the current workspace manifests; do not stage selected lockfile hunks. Run `pnpm install --lockfile-only --offline --frozen-lockfile` before pushing and keep every changed workspace package manifest in sync with its importer entry.
+
+## KI-079 — Map nested airline settings routes to settings permissions
+
+**Status:** Fixed locally in the Phase 3 dispatch-readiness APIs
+
+**Area:** Airline Settings API authorization
+
+**Cause:** The internal permission mapper recognized `/airlines/settings/...` but could treat `/airlines/:airlineId/settings/...` as an airline-client action because the airline ID preceded the settings segment.
+
+**Rule:** When routing airline permission checks, inspect the settings segment both before and after an airline ID. Keep the resolved action (`view`, `add`, `edit`, or `delete`) mapped to `airlines.settings`; never rely on UI-only hiding.
+
+## KI-080 — Keep Vercel installs on the pnpm workspace and web React types aligned
+
+**Status:** Fixed locally; Admin and Portal builds pass. Deployment verification pending.
+
+**Area:** Admin/Portal Vercel builds and shared pnpm workspace
+
+**Cause:** Vercel's package-manager detection rejected the pnpm 12 lockfile and fell back to `npm install`, which cannot resolve `workspace:*`. The shared workspace also has React 18 web apps and React 19 mobile; without package peer metadata, some React component declarations resolved the mobile React types during web type-checks. The Airline Duty Sheet row editor additionally used `FormActions` without its required `onClose` prop.
+
+**Rule:** Keep the Admin Vercel `installCommand` pinned to `npx --yes pnpm@12.4.2 install --frozen-lockfile`. Retain the React 18 type peer extensions for `react-leaflet` and React Router in `pnpm-workspace.yaml`, then regenerate and frozen-install the full workspace lockfile. Use the shared `FormActions` API with a form submit handler; do not pass unsupported children.

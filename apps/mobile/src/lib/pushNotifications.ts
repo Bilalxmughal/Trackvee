@@ -130,14 +130,10 @@ export async function syncPushRegistration(requestPermission: boolean, preferred
   return 'enabled';
 }
 
-export async function unregisterPushToken(requireServerConfirmation = false): Promise<void> {
+export async function unregisterPushToken(): Promise<void> {
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
   if (!token) { await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'false'); return; }
-  if (requireServerConfirmation) {
-    await api.delete('/alerts/push-token', { data: { token } });
-  } else {
-    await pushFetch('DELETE', '/alerts/push-token', { token });
-  }
+  await api.delete('/alerts/push-token', { data: { token } });
   await SecureStore.deleteItemAsync(TOKEN_KEY);
   await SecureStore.setItemAsync(PUSH_ENABLED_KEY, 'false');
 }

@@ -6,6 +6,16 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   unrs-resolver: true
+packageExtensions:
+  react-leaflet@4:
+    peerDependencies:
+      '@types/react': '^18.3.0'
+  react-router@6:
+    peerDependencies:
+      '@types/react': '^18.3.0'
+  react-router-dom@6:
+    peerDependencies:
+      '@types/react': '^18.3.0'
 overrides:
   shell-quote: 1.11.0
   node-forge: 1.4.4

@@ -15,6 +15,7 @@ import { useIsOffline } from '../../src/hooks/useIsOffline';
 import type { AppTheme } from '../../src/theme';
 import api from '../../src/lib/api';
 import { syncPushRegistration } from '../../src/lib/pushNotifications';
+import { snapCoordinateToRoad } from '../../src/lib/roadSnap';
 import logo from '../../assets/trackvee-logo.png';
 import carIcon from '../../assets/car-icon.png';
 
@@ -52,13 +53,14 @@ function VehicleMarker({ item, onPress }: { item: FleetItem; onPress: () => void
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const point = item.point as LivePoint;
+  const [mapPoint, setMapPoint] = useState({ latitude: point.latitude, longitude: point.longitude });
   const coordinate = useRef(new AnimatedRegion({ latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0, longitudeDelta: 0 })).current;
   const state = getFleetStatus(point);
   const statusColors: Record<string, string> = { moving: t.moving, idle: t.idle, parked: t.secondary, offline: '#e21d48' };
   const color = statusColors[state] ?? t.offline;
   const [tracksViewChanges, setTracksViewChanges] = useState(true);
   const lastPress = useRef(0);
-  const drBaseRef = useRef({ lat: point.latitude, lng: point.longitude, at: Date.now(), speedKmh: point.speedKmh ?? 0, heading: point.heading ?? 0 });
+  const drBaseRef = useRef({ lat: point.latitude, lng: point.longitude, at: new Date(point.timestamp).getTime(), speedKmh: point.speedKmh ?? 0, heading: point.heading ?? 0 });
   const handlePress = () => {
     const now = Date.now();
     if (now - lastPress.current < 700) return;
@@ -69,18 +71,32 @@ function VehicleMarker({ item, onPress }: { item: FleetItem; onPress: () => void
     setTracksViewChanges(true);
     const timer = setTimeout(() => setTracksViewChanges(false), 450);
     return () => clearTimeout(timer);
-  }, [color, point.heading, point.speedKmh]);
+  }, [color, point.heading, point.speedKmh, point.timestamp]);
+  useEffect(() => {
+    let current = true;
+    const raw = { latitude: point.latitude, longitude: point.longitude };
+    setMapPoint(raw);
+    if (point.gpsValid && Date.now() - new Date(point.timestamp).getTime() <= 2 * 60_000) {
+      void snapCoordinateToRoad(raw.latitude, raw.longitude).then(snapped => {
+        if (current) setMapPoint(snapped);
+      });
+    }
+    return () => { current = false; };
+  }, [point.latitude, point.longitude, point.timestamp, point.gpsValid]);
   // On real GPS update: reset dead-reckoning base and animate to new position
   useEffect(() => {
-    drBaseRef.current = { lat: point.latitude, lng: point.longitude, at: Date.now(), speedKmh: point.speedKmh ?? 0, heading: point.heading ?? 0 };
-    coordinate.timing({ toValue: 0, latitude: point.latitude, longitude: point.longitude, latitudeDelta: 0, longitudeDelta: 0, duration: 4200, useNativeDriver: false }).start();
-  }, [coordinate, point.latitude, point.longitude]);
+    const sampleTime = new Date(point.timestamp).getTime();
+    drBaseRef.current = { lat: mapPoint.latitude, lng: mapPoint.longitude, at: Number.isFinite(sampleTime) ? sampleTime : Date.now(), speedKmh: point.speedKmh ?? 0, heading: point.heading ?? 0 };
+    coordinate.timing({ toValue: 0, latitude: mapPoint.latitude, longitude: mapPoint.longitude, latitudeDelta: 0, longitudeDelta: 0, duration: 900, useNativeDriver: false }).start();
+  }, [coordinate, mapPoint.latitude, mapPoint.longitude, point.latitude, point.longitude, point.timestamp, point.speedKmh, point.heading]);
   // Dead reckoning: keep marker moving between GPS updates
   useEffect(() => {
     const id = setInterval(() => {
       const b = drBaseRef.current;
       if (b.speedKmh < 3) return;
-      const elapsed = Date.now() - b.at;
+      const age = Date.now() - b.at;
+      if (age < 0 || age > 45_000) return;
+      const elapsed = age;
       if (elapsed < 500) return; // let the GPS animation lead
       const { latitude, longitude } = predictDRMobile(b.lat, b.lng, b.speedKmh, b.heading, elapsed);
       coordinate.timing({ toValue: 0, latitude, longitude, latitudeDelta: 0, longitudeDelta: 0, duration: 220, useNativeDriver: false }).start();
@@ -88,12 +104,15 @@ function VehicleMarker({ item, onPress }: { item: FleetItem; onPress: () => void
     return () => clearInterval(id);
   }, [coordinate]);
   return (
-    <Marker.Animated coordinate={coordinate as unknown as LatLng} onPress={handlePress} onSelect={handlePress} tracksViewChanges={tracksViewChanges} stopPropagation>
+    <Marker.Animated coordinate={coordinate as unknown as LatLng} anchor={{ x: 0.5, y: 0.5 }} onPress={handlePress} onSelect={handlePress} tracksViewChanges={tracksViewChanges} stopPropagation>
       <View style={styles.markerWrap}>
         <Image source={carIcon} resizeMode="contain" style={[styles.carImage, { transform: [{ rotate: `${((point.heading ?? 0) + 180) % 360}deg` }] }]} />
         <View style={styles.plateLabel}>
           <View style={[styles.plateStatusBar, { backgroundColor: color }]} />
-          <Text style={styles.plateText}>{item.vehicle?.licensePlate || `#${item.vehicle?.displayId ?? item.device.displayId}`}</Text>
+          <View>
+            <Text style={styles.plateText}>{item.vehicle?.licensePlate || `#${item.vehicle?.displayId ?? item.device.displayId}`}</Text>
+            <Text style={styles.speedLabel}>{`${Math.round(point.speedKmh ?? 0)} km/h · ${state === 'moving' || state === 'idle' ? 'Online' : state === 'parked' ? 'Parked' : 'Offline'}`}</Text>
+          </View>
         </View>
       </View>
     </Marker.Animated>
@@ -398,6 +417,10 @@ export default function LiveMapScreen() {
           </Marker>
         ))}
       </MapView>
+
+      {mapStyle === 'street' && isOffline && <View pointerEvents="none" style={styles.osmAttribution}>
+        <Text style={styles.osmAttributionText}>© OpenStreetMap contributors</Text>
+      </View>}
 
       {/* Top overlay */}
       {(!fullscreen || missingPermissions.length > 0) && <View pointerEvents="box-none" style={[styles.topOverlay, { paddingTop: insets.top + 8 }]}>
@@ -779,6 +802,8 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   vehicleCount: { fontSize: 12, color: t.secondary, fontWeight: '600', fontVariant: ['tabular-nums'] },
   searchDivider: { height: 1, backgroundColor: t.border, marginHorizontal: 0 },
   mapActions: { position: 'absolute', right: 12, alignItems: 'flex-end', gap: 7, zIndex: 5 },
+  osmAttribution: { position: 'absolute', left: 8, bottom: 94, zIndex: 4, paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.88)' },
+  osmAttributionText: { color: '#374151', fontSize: 9, fontWeight: '500' },
   mapButton: { height: 40, width: 40, borderRadius: 10, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.10, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
   zoomInText: { fontSize: 24, lineHeight: 27, color: t.red, fontWeight: '500' },
   zoomOutText: { fontSize: 24, lineHeight: 27, color: t.ink, fontWeight: '300' },
@@ -793,10 +818,11 @@ function createStyles(t: AppTheme) { return StyleSheet.create({
   togglePill: { width: 30, height: 18, borderRadius: 9, justifyContent: 'center' },
   toggleDot: { position: 'absolute', width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff', top: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
   // Markers
-  markerWrap: { alignItems: 'center' }, carImage: { width: 27, height: 35 },
-  plateLabel: { backgroundColor: t.card, borderRadius: 4, paddingRight: 5, flexDirection: 'row', alignItems: 'stretch', marginTop: 2, elevation: 2, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, overflow: 'hidden' },
+  markerWrap: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }, carImage: { width: 32, height: 42 },
+  plateLabel: { position: 'absolute', bottom: '100%', backgroundColor: t.card, borderRadius: 4, paddingRight: 5, flexDirection: 'row', alignItems: 'stretch', elevation: 3, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, overflow: 'hidden' },
   plateStatusBar: { width: 3, marginRight: 4 },
-  plateText: { color: t.ink, fontSize: 9, fontWeight: '700', paddingVertical: 3 },
+  plateText: { color: t.ink, fontSize: 9, fontWeight: '700', paddingTop: 3 },
+  speedLabel: { color: t.secondary, fontSize: 8, fontWeight: '600', paddingBottom: 3 },
   clusterMarker: { height: 38, minWidth: 38, paddingHorizontal: 7, borderRadius: 20, backgroundColor: t.red, borderWidth: 2.5, borderColor: '#fff', alignItems: 'center', justifyContent: 'center', elevation: 5, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } },
   clusterCount: { fontSize: 13, fontWeight: '700', color: '#fff', fontVariant: ['tabular-nums'] },
   // Bottom overlay

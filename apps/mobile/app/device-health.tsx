@@ -8,6 +8,7 @@ import { PhosphorIcon } from '../src/components/PhosphorIcon';
 import api from '../src/lib/api';
 import { useTheme } from '../src/hooks/useTheme';
 import type { AppTheme } from '../src/theme';
+import { useClockNow } from '../src/hooks/useClockNow';
 
 type Connection = 'online' | 'delayed' | 'offline' | 'never_seen';
 type Gps = 'good' | 'weak' | 'no_fix' | 'stale' | 'unknown';
@@ -55,6 +56,7 @@ function vehicleLabel(row: DeviceHealth): string {
 }
 
 export default function DeviceHealthScreen() {
+  const now = useClockNow();
   const t = useTheme();
   const styles = useMemo(() => createStyles(t), [t]);
   const { canDo, loading: permissionsLoading } = usePortalPermissions();
@@ -179,7 +181,7 @@ export default function DeviceHealthScreen() {
           <View style={styles.expiringSection}>
             <Text style={styles.expiringSectionTitle}>Expiring Soon ({expiring.length})</Text>
             {expiring.map(dev => {
-              const daysLeft = Math.ceil((new Date(dev.expiresAt).getTime() - Date.now()) / 86400000);
+              const daysLeft = Math.ceil((new Date(dev.expiresAt).getTime() - now) / 86400000);
               const expired = daysLeft < 0;
               const urgent = !expired && daysLeft <= 7;
               const color = expired ? t.red : urgent ? t.idle : t.secondary;
