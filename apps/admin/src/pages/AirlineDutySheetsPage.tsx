@@ -141,12 +141,12 @@ export default function AirlineDutySheetsPage() {
   if (pageLoading) return <Spinner style={{ height: '60vh' }} />;
 
   return <div>
-    <PageHeader title="Airline Duty Sheets" subtitle="Upload a duty sheet, review extracted sectors and crew IDs, then approve the import draft." action={<div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-      <select value={airlineId} onChange={event => { setAirlineId(event.target.value); setSelected(null); }} style={{ ...inputStyle, minWidth: 220 }} aria-label="Airline client">
+    <PageHeader title="Airline Duty Sheets" subtitle="Upload a duty sheet, review extracted sectors and crew IDs, then approve the import draft." action={<div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'flex-end', maxWidth: '100%' }}>
+      <select value={airlineId} onChange={event => { setAirlineId(event.target.value); setSelected(null); }} style={{ ...inputStyle, minWidth: 0, width: 220, flex: '1 1 220px' }} aria-label="Airline client">
         <option value="">Select airline client</option>{airlines.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
       <input ref={fileRef} type="file" accept="application/pdf,.pdf" hidden onChange={event => void upload(event.target.files?.[0])} />
-      {canUpload && <button type="button" disabled={!airlineId || uploading} onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: 0, background: '#dc2626', color: '#fff', borderRadius: 8, padding: '9px 13px', cursor: 'pointer', opacity: !airlineId || uploading ? .6 : 1 }}><IconUpload size={16} />{uploading ? 'Uploading PDF…' : 'Upload duty sheet'}</button>}
+      {canUpload && <button type="button" disabled={!airlineId || uploading} onClick={() => fileRef.current?.click()} style={{ display: 'inline-flex', flex: '0 0 auto', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 38, whiteSpace: 'nowrap', lineHeight: 1.2, fontSize: 12, fontWeight: 600, border: 0, background: '#dc2626', color: '#fff', borderRadius: 8, padding: '9px 14px', cursor: 'pointer', opacity: !airlineId || uploading ? .6 : 1 }}><IconUpload size={16} />{uploading ? 'Uploading PDF…' : 'Upload duty sheet'}</button>}
     </div>} />
 
     {!airlines.length ? <div style={{ margin: 24, padding: 20, border: '1px solid var(--border)', borderRadius: 10, color: 'var(--muted)' }}>Assign an airline to a client organization before importing its duty sheets.</div> : null}
