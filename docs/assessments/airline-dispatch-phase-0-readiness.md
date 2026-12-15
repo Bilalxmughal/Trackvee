@@ -16,9 +16,16 @@
 - If operations instead needs a vendor-owned account, choose that before the first migration; ownership must be consistent across API, database constraints, reports and roles.
 - Exact residential coordinates are restricted dispatch data. Generic crew listings, export, logs and solver diagnostics should not expose them. Plan/map access must be explicitly permission-gated.
 
+## Confirmed existing-page and identity flow
+
+- Continue assigning airline vehicles in the existing **Airlines > Vehicle** page with the current Trackvee vehicle/client organization relationship.
+- Continue managing crew in the existing **Airlines > Crew** page. The airline supplies the operational Crew ID manually or by bulk upload; the duty sheet uses the same ID for matching.
+- Replace the current generated crew-facing identifier with the airline-supplied Crew ID in that existing page and its CSV import/export. Preserve the UUID as Trackvee's internal database key. Do not generate the operational ID or match only by crew name.
+- Add airport locations and other dispatch settings to the existing client settings flow.
+
 ## Proposed identity and time rules — requires business confirmation
 
-- Crew ID is a stable airline-issued string unique within an airline. Trim surrounding whitespace, preserve leading zeroes and original identifier text. Do not match on display name or assign an invented ID to legacy crew.
+- Crew ID is a stable airline-issued string unique within an airline. Trim surrounding whitespace, preserve leading zeroes and original identifier text. Do not match on display name or assign an invented ID to legacy crew. Verify that every active crew has a source ID for backfill.
 - The supplied home-coordinate CSV has names and coordinates but no Crew ID. Obtain an updated ID-bearing CSV or an airline-approved ID mapping file. Invalid `(0,0)` points stay unresolved.
 - Airport reporting deadline is local ETD minus 90 minutes. Crew pickup time is calculated backwards using route time, configured travel buffer and pickup dwell/wait.
 - Recommended interpretation of ETA plus 45 minutes: crew is ready for vehicle pickup then. Confirm whether this is instead vehicle dispatch time.

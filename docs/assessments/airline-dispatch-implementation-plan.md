@@ -19,9 +19,10 @@ Follow the same Clean Light look, Trackvee red, expanded Airlines navigation on 
 
 ### Airline and crew data
 
-- Add a dedicated **Crew ID** field/column to the airline Crew page and crew create/edit/detail flows.
-- The Crew ID must match the identifier printed in the duty sheet. Use exact ID matching within the airline; names alone are not a reliable key. Recommended uniqueness: `(airline_id, crew_id)`; preserve the ID after trips have been imported.
-- Update crew CSV import and export templates. Include Crew ID as a distinct field/column. Import should report missing IDs, duplicate IDs, duplicate employee matches, invalid/missing coordinates and unresolved rows. Do not fuzzy-match by name or silently merge.
+- Keep vehicle assignment in the existing **Airlines > Vehicle** page and use the current vehicle/client organization relationship. Do not create a second vehicle inventory for dispatch.
+- Keep crew management in the existing **Airlines > Crew** page and preserve its current flows. Replace the generated crew-facing/display identifier with the airline's existing Crew ID entered manually or imported in bulk. Keep the UUID as Trackvee's internal record key.
+- The airline-issued Crew ID must match the identifier printed in the duty sheet. Use exact ID matching within the airline; names alone are not a reliable key. Enforce uniqueness by `(airline_id, crew_id)` and preserve the ID after trips have been imported.
+- Update the existing Crew page and CSV import/export. Include Crew ID as a separate field/column alongside Crew Name, Designation and Location. Import should report missing IDs, duplicate IDs, invalid/missing coordinates and unresolved rows. Do not fuzzy-match by name or silently merge.
 - The supplied coordinate CSV currently has no Crew ID. It must gain a Crew ID column or be accompanied by an approved ID-to-location crosswalk before coordinates can safely join to crew. Invalid `(0,0)` coordinates remain unresolved.
 - Protect exact home coordinates with restricted APIs, role grants, audit and retention rules. Crew names and IDs can be listed for dispatch; residential points are visible only to explicitly authorized dispatch roles.
 
@@ -32,6 +33,7 @@ Follow the same Clean Light look, Trackvee red, expanded Airlines navigation on 
 - Support flight sectors, multi-sector duties, overnight/operational dates, standby and deadhead/deadhead-transport rows. Do not flatten all source rows into separate independent rides.
 - Store normalized event instants in UTC and operational date/base timezone separately, retaining source local and UTC values for audit.
 - Airport reporting deadline default: local ETD minus 90 minutes. Arrival pickup target default: local ETA plus 45 minutes. Rules are configurable and effective-dated by airline/base/airport.
+- Add airport locations and operational rules inside the existing client settings flow, not a separate settings silo.
 
 ### Routing, fleet and scheduling
 
@@ -79,17 +81,17 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 
 1. Fix the existing `DELETE /airlines/trips/bulk` tenant-scope issue and review adjacent airline read/write service methods.
 2. Define airline customer vs transport-vendor ownership and mandatory tenant relationships.
-3. Confirm exact Crew ID format and airline-scoped uniqueness; define how existing crew receive IDs and how the coordinate CSV is cross-walked.
+3. Confirm airline-issued Crew ID format and airline-scoped uniqueness; determine whether current crew records have source IDs for backfill and how the coordinate CSV is cross-walked.
 4. Confirm whether ETA+45 is pickup dispatch time or crew-ready time; confirm wait-time meaning (vehicle dwell at pickup vs maximum permitted wait).
 5. Confirm base-specific rules, FO/CP pairing scope, capacity/luggage inputs, driver availability/rest rules and ad-hoc approval/cost policy.
 6. Enable Route Optimization API in Google Cloud and create server-only OAuth/service credentials; configure budget limits. Never commit or chat-paste credentials; do not reuse a mobile-restricted Android Maps key.
 
 **Exit gate:** threat model, tenant model, field definitions, rule examples and one approved sample duty/crew crosswalk. No unapproved home coordinates enter a plan.
 
-### Phase 1 — Crew ID directory, migration, import/export
+### Phase 1 — Existing Crew page, airline Crew ID, import/export
 
-- Add Crew ID to the airline crew schema through a numbered SQL migration; TypeORM synchronization stays disabled.
-- Backfill existing crew IDs from the airline-authoritative source. Do not invent IDs or infer them from names.
+- Add airline Crew ID to the crew schema through a numbered SQL migration; keep UUID as the internal record key and TypeORM synchronization disabled.
+- Backfill only from airline-authoritative IDs. Do not invent IDs or infer them from names. Preserve existing Airlines > Crew page and its flows.
 - Update API DTO validation, tenant-safe lookups, Crew UI table/form/search, CSV template/help/errors, import preview and export.
 - Resolve existing crew and coordinate rows by exact `(airline_id, crew_id)`. Keep missing/duplicate IDs in a review queue.
 
@@ -167,7 +169,7 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 
 ## Remaining business decisions before Phase 0 can close
 
-1. Is `(airline, Crew ID)` the final uniqueness rule, and who supplies IDs for legacy crew?
+1. Is `(airline, Crew ID)` the final uniqueness rule, and are source IDs available for all active crew to replace the current generated crew-facing ID?
 2. Will the coordinate CSV be amended to include Crew ID, or will airline operations provide an approved mapping file?
 3. Does “waiting at crew location” mean fixed dwell time, maximum wait/no-show threshold, or both? Recommendation: configure planned dwell and maximum wait/no-show threshold separately.
 4. Does ETA+45 mean vehicle dispatch/pickup target or the crew-ready pickup time?
