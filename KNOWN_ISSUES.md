@@ -786,3 +786,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Duty sheets contain operational data and may also contain phone numbers and other personal details. A generic public upload or storing full extracted PDF text would expose data beyond the dispatch review requirement.
 
 **Rule:** Accept only bounded, signature-checked PDFs; store the original outside the public web root with restrictive directory/file modes; persist only explicitly parsed operational columns and exact Crew IDs; never persist phone, gender, full page text or residential coordinates in solver-facing drafts. Scope every read/write by organization and airline, make retries idempotent by file hash, keep ambiguous rows visible, and require review approval before any later planning step.
+
+## KI-078 — Keep pnpm workspace lockfile updates complete
+
+**Status:** Corrective lockfile update pending push
+
+**Area:** GitHub Actions API deployment / pnpm frozen install
+
+**Cause:** A partial staged patch omitted lockfile YAML context/dependency entries. GitHub Actions stopped at `pnpm install --frozen-lockfile` with `ERR_PNPM_BROKEN_LOCKFILE` before build, migration, or restart.
+
+**Rule:** Stage the complete `pnpm-lock.yaml` generated for the current workspace manifests; do not stage selected lockfile hunks. Run `pnpm install --lockfile-only --offline --frozen-lockfile` before pushing and keep every changed workspace package manifest in sync with its importer entry.

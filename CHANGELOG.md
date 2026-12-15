@@ -2,9 +2,11 @@
 
 ## 2026-12-15
 
-### Airline Dispatch — Phase 2 (local, not pushed)
+### Airline Dispatch — Phase 2 (pushed; deployment verification pending)
 - Add private, tenant-scoped, SHA-256-idempotent duty-sheet PDF imports with a restart-recoverable DB-backed parser queue, page/row provenance, UTC/local time fields, overnight rollover, exact airline Crew ID matching, correction/validation, standby and DHD/DHT review, and explicit import approval. The sample 5-page sheet parses into 56 flight sectors, 151 crew rows, 56 standby rows and 2 movement rows requiring DHD/DHT classification. Approval does not create or publish a dispatch plan. Migration 067 is pending deployment.
 - Add the Airline Duty Sheets Admin page and dedicated internal permission grants.
+- Fix duty sheet upload action sizing so the label stays on one line beside the airline selector.
+- Correct deployment lockfile after the first push failed frozen-lockfile parsing; the API migration has not yet run.
 
 ### Airline Dispatch — Phase 1
 - Add airline-issued Crew IDs to existing Crew management with per-airline uniqueness, manual entry, validated import preview, CSV export/template, and display in trip history and mobile crew scan results. Existing records are not backfilled from names; apply migration 066 before deployment.

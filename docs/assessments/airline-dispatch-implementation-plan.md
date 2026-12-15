@@ -1,6 +1,6 @@
 # Airline Crew Dispatch — Phased Implementation Plan
 
-**Status:** Phase 1 complete locally. Crew ID migration and existing Crew page updates are committed locally; not pushed or deployed. Phase 2 must not import crew home locations until the airline provides a source file containing authoritative Crew IDs.
+**Status:** Phase 1 is committed on `main` as `8048e71`. Phase 2 and the Duty Sheets upload-button fix are pushed on `main` through `cc45fc3`; the first deployment stopped at frozen-lockfile parsing, so migration 067 and API restart remain unverified until the corrective lockfile push completes. Crew residential coordinates remain outside Phase 2.
 **Date:** 15 December 2026
 **Deployment constraint:** Do not push. Any implementation phase is to be committed locally only until the user explicitly asks to push/deploy.
 
