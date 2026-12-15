@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS airline_dispatch_rule_versions (
 CREATE INDEX IF NOT EXISTS idx_airline_dispatch_rules_lookup
   ON airline_dispatch_rule_versions (organization_id, airline_id, base_code, effective_from DESC);
 
+-- Older installations may already have airline_vehicles without the table-level
+-- unique constraint from migration 043. Recreate the referenced key before the
+-- assignment-scoped foreign key below.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_airline_vehicles_airline_vehicle
+  ON airline_vehicles (airline_id, vehicle_id);
+
 CREATE TABLE IF NOT EXISTS airline_vehicle_dispatch_profiles (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id uuid NOT NULL,

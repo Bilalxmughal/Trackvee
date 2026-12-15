@@ -848,3 +848,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Vercel's package-manager detection rejected the pnpm 12 lockfile and fell back to `npm install`, which cannot resolve `workspace:*`. The shared workspace also has React 18 web apps and React 19 mobile; without package peer metadata, some React component declarations resolved the mobile React types during web type-checks. The Airline Duty Sheet row editor additionally used `FormActions` without its required `onClose` prop.
 
 **Rule:** Keep the Admin Vercel `installCommand` pinned to `npx --yes pnpm@12.4.2 install --frozen-lockfile`. Retain the React 18 type peer extensions for `react-leaflet` and React Router in `pnpm-workspace.yaml`, then regenerate and frozen-install the full workspace lockfile. Use the shared `FormActions` API with a form submit handler; do not pass unsupported children.
+
+## KI-081 — Restore the airline vehicle assignment key before adding references
+
+**Status:** Fixed in migration 068; automatic API deployment retry pending
+
+**Area:** Airline Dispatch / PostgreSQL migrations
+
+**Cause:** Some production `airline_vehicles` tables predate the `(airline_id, vehicle_id)` unique constraint. `CREATE TABLE IF NOT EXISTS` in migration 043 does not retrofit that constraint on an existing table, so migration 068's composite assignment foreign key had no unique target.
+
+**Rule:** Before adding foreign keys to `(airline_id, vehicle_id)`, ensure the referenced unique index exists. Preserve the composite assignment foreign key so a capacity profile cannot reference an unassigned vehicle; if existing duplicate assignments prevent index creation, reconcile those rows before retrying deployment.

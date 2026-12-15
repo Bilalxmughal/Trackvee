@@ -6,6 +6,7 @@
 - [Admin/Vercel] Pin deployment installs to pnpm 12.4.2 with the frozen workspace lockfile; npm fallback cannot resolve `workspace:*` packages.
 - [Admin] Wire the Airline Duty Sheet row editor through the shared form submit/cancel actions so it satisfies the required close handler.
 - [Workspace] Keep React 18 web component types separate from React 19 mobile types for Leaflet and Router declarations.
+- [API/Database] Add the missing unique airline/vehicle assignment index before the dispatch profile foreign key; the first deployment attempt exposed a legacy-schema gap.
 
 ## 2026-12-15
 
