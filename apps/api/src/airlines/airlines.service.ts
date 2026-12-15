@@ -175,13 +175,16 @@ export class AirlinesService {
   async createCrew(user: User, airlineId: string, body: Partial<AirlineCrew>) {
     await this.getAirline(user, airlineId);
 
+    const airlineCrewId = this.normalizeAirlineCrewId(body.airlineCrewId);
+    await this.assertCrewIdAvailable(airlineId, airlineCrewId);
+
     if (body.nfcCardUid) {
       const existing = await this.crewRepo.findOne({ where: { nfcCardUid: body.nfcCardUid } });
       if (existing) throw new BadRequestException('NFC card already assigned to another crew member');
     }
 
-    const crew = this.crewRepo.create({ ...body, airlineId });
-    return this.crewRepo.save(crew);
+    const crew = this.crewRepo.create({ ...body, airlineCrewId, airlineId });
+    return this.saveCrew(crew);
   }
 
   async updateCrew(user: User, airlineId: string, crewId: string, body: Partial<AirlineCrew>) {
@@ -194,9 +197,42 @@ export class AirlinesService {
       if (existing && existing.id !== crewId) throw new BadRequestException('NFC card already assigned to another crew member');
     }
 
+    if (body.airlineCrewId !== undefined) {
+      const airlineCrewId = this.normalizeAirlineCrewId(body.airlineCrewId);
+      await this.assertCrewIdAvailable(airlineId, airlineCrewId, crewId);
+      crew.airlineCrewId = airlineCrewId;
+    }
+
     const { name, cityId, designation, stopName, stopLat, stopLng, nfcCardUid, phone, status } = body;
     Object.assign(crew, { name, cityId, designation, stopName, stopLat, stopLng, nfcCardUid, phone, status });
-    return this.crewRepo.save(crew);
+    return this.saveCrew(crew);
+  }
+
+  private normalizeAirlineCrewId(value: unknown): string {
+    if (typeof value !== 'string') throw new BadRequestException('Airline Crew ID is required');
+    const normalized = value.trim();
+    if (!normalized || normalized.length > 100) throw new BadRequestException('Airline Crew ID must be 1–100 characters');
+    return normalized;
+  }
+
+  private async assertCrewIdAvailable(airlineId: string, airlineCrewId: string, excludeCrewId?: string): Promise<void> {
+    const existing = await this.crewRepo.findOne({ where: { airlineId, airlineCrewId } });
+    if (existing && existing.id !== excludeCrewId) {
+      throw new ConflictException('This Crew ID is already used by another crew member for this airline');
+    }
+  }
+
+  private async saveCrew(crew: AirlineCrew): Promise<AirlineCrew> {
+    try {
+      return await this.crewRepo.save(crew);
+    } catch (error) {
+      const databaseError = error as { driverError?: { code?: string; constraint?: string } };
+      if (databaseError.driverError?.code === '23505'
+        && databaseError.driverError.constraint === 'uq_airline_crews_airline_crew_id') {
+        throw new ConflictException('This Crew ID is already used by another crew member for this airline');
+      }
+      throw error;
+    }
   }
 
   async deleteCrew(user: User, airlineId: string, crewId: string) {
@@ -476,7 +512,7 @@ export class AirlinesService {
 
     return {
       tripId: saved.id,
-      crew: { id: crew.id, displayId: crew.displayId, name: crew.name, designation: crew.designation },
+      crew: { id: crew.id, displayId: crew.displayId, airlineCrewId: crew.airlineCrewId, name: crew.name, designation: crew.designation },
       airline: airline ? { id: airline.id, name: airline.name } : null,
       checkinAt: saved.checkinAt,
       checkinStop: location.stop,
@@ -523,7 +559,7 @@ export class AirlinesService {
     const saved = await this.tripRepo.save(trip);
     return {
       tripId: saved.id,
-      crew: { id: crew.id, displayId: crew.displayId, name: crew.name },
+      crew: { id: crew.id, displayId: crew.displayId, airlineCrewId: crew.airlineCrewId, name: crew.name },
       checkoutAt: saved.checkoutAt,
       checkoutStop: location.stop,
       checkoutLocationSource: location.source,
@@ -554,7 +590,7 @@ export class AirlinesService {
         't.checkin_at', 't.checkin_stop', 't.checkin_lat', 't.checkin_lng', 't.checkin_location_source',
         't.checkout_at', 't.checkout_stop', 't.checkout_lat', 't.checkout_lng', 't.checkout_location_source',
         't.km_travelled', 't.created_at',
-        'c.id AS crew_id', 'c.display_id AS crew_display_id', 'c.name AS crew_name', 'c.designation AS crew_designation',
+        'c.id AS crew_id', 'c.airline_crew_id AS crew_airline_id', 'c.display_id AS crew_display_id', 'c.name AS crew_name', 'c.designation AS crew_designation',
         'v.id AS vehicle_id', 'v.name AS vehicle_name', 'v.license_plate',
         'a.id AS airline_id', 'a.name AS airline_name',
       ])
@@ -699,7 +735,7 @@ export class AirlinesService {
       SELECT t.id, t.status, t.checkin_at, t.checkin_stop, t.checkin_lat, t.checkin_lng, t.checkin_location_source,
              t.checkout_at, t.checkout_stop, t.checkout_lat, t.checkout_lng, t.checkout_location_source, t.km_travelled, t.flight_number,
              t.planned_stop, t.planned_lat, t.planned_lng, t.initial_eta_at,
-             c.name AS crew_name, c.display_id AS crew_display_id, c.designation AS crew_designation, c.phone AS crew_phone
+             c.name AS crew_name, c.airline_crew_id AS crew_airline_id, c.display_id AS crew_display_id, c.designation AS crew_designation, c.phone AS crew_phone
       FROM crew_trips t
       LEFT JOIN airline_crews c ON c.id = t.crew_id
       WHERE t.vehicle_id = $1

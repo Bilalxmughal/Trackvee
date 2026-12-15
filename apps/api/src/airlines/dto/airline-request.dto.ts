@@ -1,6 +1,6 @@
 import {
   ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches,
-  Max, MaxLength, Min, MinLength,
+  Max, MaxLength, Min, MinLength, ValidateIf,
 } from 'class-validator';
 
 export class DeleteCrewTripsDto {
@@ -29,6 +29,8 @@ export class UpdateAirlineDto {
 }
 
 export class CreateAirlineCrewDto {
+  @IsString() @MinLength(1) @MaxLength(100)
+  airlineCrewId: string;
   @IsString() @MinLength(1) @MaxLength(100) name: string;
   @IsOptional() @IsUUID() cityId?: string | null;
   @IsOptional() @IsString() @MaxLength(100) designation?: string | null;
@@ -41,6 +43,9 @@ export class CreateAirlineCrewDto {
 }
 
 export class UpdateAirlineCrewDto {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString() @MinLength(1) @MaxLength(100)
+  airlineCrewId?: string;
   @IsOptional() @IsString() @MinLength(1) @MaxLength(100) name?: string;
   @IsOptional() @IsUUID() cityId?: string | null;
   @IsOptional() @IsString() @MaxLength(100) designation?: string | null;

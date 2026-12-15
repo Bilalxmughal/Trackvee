@@ -1,6 +1,6 @@
 # Airline Dispatch Phase 0 — Readiness and Security Gate
 
-**Status:** In progress. Security fixes are local; business choices and Google Cloud setup remain open. No airline planning schema or optimizer has been deployed.
+**Status:** Phase 0 closed by user direction on 15 December 2026. Security changes remain local, not pushed or deployed. Google routing feasibility and an ID-bearing crew-location crosswalk remain prerequisites before using residential coordinates or running optimization.
 
 ## Completed in this phase
 

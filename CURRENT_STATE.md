@@ -1,5 +1,7 @@
 # Current State
 
+Airline Dispatch Phase 1 is complete locally: airline-issued Crew IDs are stored independently of Trackvee record UUIDs, are unique per airline, and appear in Crew management, imports/exports, trip history and scan results. Existing crew rows remain unmapped until authoritative Crew IDs are provided. Migration 066 and API/Admin/Mobile changes are not pushed or deployed. Phase 2 crew-location import depends on an airline roster containing the exact Crew IDs.
+
 Last verified: 2026-12-11 (GitHub Actions deploy run `48781061508` succeeded for commit `aa2dece`; migration 062 applied, 73 API tests passed, PM2 restarted `trackvee-api`, and the local API health check returned the expected unauthenticated 401. Vercel Admin deployment and physical-device app tracking QA remain unverified.)
 
 ## Status

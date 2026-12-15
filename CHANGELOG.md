@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15
+
+### Airline Dispatch — Phase 1
+- Add airline-issued Crew IDs to existing Crew management with per-airline uniqueness, manual entry, validated import preview, CSV export/template, and display in trip history and mobile crew scan results. Existing records are not backfilled from names; apply migration 066 before deployment.
+
 - [Airline Security] Restrict airline management and crew-trip read APIs to internal staff until client B2B/B2C permissions are implemented; retain public vehicle login and explicitly allowed scanner-session routes. Add regression coverage for client denial and scanner access.
 
 > Concise history of meaningful implemented changes. Do not write long explanations here.

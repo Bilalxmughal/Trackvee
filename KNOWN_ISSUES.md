@@ -766,3 +766,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** `/airlines` management and trip-read endpoints were available to any authenticated client role. Tenant scoping alone still exposed crew records, including residential coordinates, without an explicit B2B/B2C feature grant.
 
 **Rule:** Keep current airline management and trip-read APIs internal-only until client airline/dispatch pages have explicit B2B and B2C role grants and API permission checks. Preserve public vehicle PIN login and allow vehicle-session JWTs only on handlers marked with `AllowVehicleSession`. Internal staff actions must still pass through the internal role-permission interceptor.
+
+## KI-076 — Match airline crew only by authoritative Crew ID
+
+**Status:** Phase 1 implemented locally; authoritative roster and migration deployment pending
+
+**Area:** Airline Crew / duty sheet import / crew location privacy
+
+**Cause:** Trackvee's generated crew display number and internal UUID are not the airline's source Crew ID. Matching by crew name can silently attach duty-sheet assignments or residential coordinates to the wrong person.
+
+**Rule:** Store the airline-supplied Crew ID as text, trim surrounding whitespace but preserve leading zeroes, and enforce uniqueness within the airline. Never infer or backfill it from a name or Trackvee-generated ID. Reject or hold rows with missing/unmatched Crew IDs; do not import home coordinates until the airline roster has been reconciled by exact Crew ID.

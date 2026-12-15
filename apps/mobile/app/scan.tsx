@@ -107,7 +107,7 @@ interface ActiveCheckin {
 
 interface ScanResult {
   action: 'checkin' | 'checkout';
-  crew: { id: string; displayId: number; name: string; designation: string | null };
+  crew: { id: string; displayId: number; airlineCrewId: string | null; name: string; designation: string | null };
   tripId?: string;
   checkinAt?: string; checkoutAt?: string;
   checkinStop?: string | null; checkoutStop?: string | null;
@@ -354,7 +354,7 @@ export default function ScanScreen() {
       }
       setScanResult({
         action: data.trip ? 'checkout' : 'checkin',
-        crew: { id: data.crew.id, displayId: data.crew.displayId, name: data.crew.name, designation: data.crew.designation },
+        crew: { id: data.crew.id, displayId: data.crew.displayId, airlineCrewId: data.crew.airlineCrewId ?? null, name: data.crew.name, designation: data.crew.designation },
         tripId: data.trip?.id,
       });
       setScanState('result');
@@ -592,7 +592,7 @@ export default function ScanScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.crewName}>{scanResult.crew.name}</Text>
-                <Text style={s.crewDesig}>{scanResult.crew.designation || 'Crew'} · #{scanResult.crew.displayId}</Text>
+                <Text style={s.crewDesig}>{scanResult.crew.designation || 'Crew'} · {scanResult.crew.airlineCrewId || `Legacy record ${scanResult.crew.displayId}`}</Text>
               </View>
               <View style={[s.actionBadge, { backgroundColor: scanResult.action === 'checkin' ? '#f0fdf4' : '#fff0f0' }]}>
                 <Text style={[s.actionBadgeText, { color: scanResult.action === 'checkin' ? '#059669' : '#dc2626' }]}>

@@ -36,7 +36,7 @@ interface Airline {
   createdAt: string; crewCount: number; vehicleCount: number;
 }
 interface Crew {
-  id: string; displayId: number; airlineId: string; airlineName?: string;
+  id: string; displayId: number; airlineCrewId: string | null; airlineId: string; airlineName?: string;
   name: string; designation: string | null;
   stopName: string | null; stopLat: number | null; stopLng: number | null;
   nfcCardUid: string | null; phone: string | null;
@@ -55,7 +55,7 @@ interface Trip {
   t_checkin_at: string | null; t_checkin_stop: string | null;
   t_checkout_at: string | null; t_checkout_stop: string | null;
   t_km_travelled: string | null;
-  crew_name: string; crew_designation: string | null; crew_display_id: number;
+  crew_name: string; crew_airline_id: string | null; crew_designation: string | null; crew_display_id: number;
   vehicle_name: string; license_plate: string | null;
 }
 
@@ -67,7 +67,13 @@ interface AirlineAirport {
 
 // phone fields store raw digits (10 digits after +92), e.g. "3001234567"
 type AirlineForm = { name: string; iataCode: string; contactPerson: string; contactPhone: string; cityId: string; logoData: string; };
-type CrewForm = { name: string; designation: string; stopName: string; stopLat: string; stopLng: string; nfcCardUid: string; phone: string; airlineId: string; cityId: string; status: string; };
+type CrewForm = { airlineCrewId: string; name: string; designation: string; stopName: string; stopLat: string; stopLng: string; nfcCardUid: string; phone: string; airlineId: string; cityId: string; status: string; };
+interface CrewImportPreviewRow {
+  sourceRow: number; airlineId: string; airlineName: string; airlineCrewId: string; name: string;
+  designation: string | null; cityId: string | null; stopName: string | null;
+  stopLat: number | null; stopLng: number | null; nfcCardUid: string | null;
+  phone: string | null; status: string; existingCrewRecordId?: string; issues: string[];
+}
 type AirportForm = { name: string; iataCode: string; cityId: string; lat: string; lng: string; };
 type PageView = 'dashboard' | 'airlines' | 'crews' | 'vehicles' | 'trips' | 'settings';
 
@@ -104,6 +110,7 @@ interface CrewTripDetail {
   km_travelled: string | null;
   flight_number: string | null;
   crew_name: string;
+  crew_airline_id: string | null;
   crew_display_id: number;
   crew_designation: string | null;
   crew_phone: string | null;
@@ -147,7 +154,36 @@ function scanPoint(latitude: number | null, longitude: number | null): [number, 
 }
 
 const blankAirline = (): AirlineForm => ({ name: '', iataCode: '', contactPerson: '', contactPhone: '', cityId: '', logoData: '' });
-const blankCrew = (airlineId = ''): CrewForm => ({ name: '', designation: '', stopName: '', stopLat: '', stopLng: '', nfcCardUid: '', phone: '', airlineId, cityId: '', status: 'active' });
+const blankCrew = (airlineId = ''): CrewForm => ({ airlineCrewId: '', name: '', designation: '', stopName: '', stopLat: '', stopLng: '', nfcCardUid: '', phone: '', airlineId, cityId: '', status: 'active' });
+
+function parseCsvDocument(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (index === 0 && char === '\uFEFF') continue;
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') { value += '"'; index++; }
+      else if (char === '"') quoted = false;
+      else value += char;
+      continue;
+    }
+    if (char === '"' && value.length === 0) quoted = true;
+    else if (char === ',') { row.push(value.trim()); value = ''; }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      row.push(value.trim()); value = '';
+      if (row.some(cell => cell.length > 0)) rows.push(row);
+      row = [];
+    } else value += char;
+  }
+  if (quoted) throw new Error('CSV contains an unfinished quoted field');
+  row.push(value.trim());
+  if (row.some(cell => cell.length > 0)) rows.push(row);
+  return rows;
+}
 const DESIGNATIONS = ['Captain', 'Co-Pilot', 'Senior Cabin Crew', 'Cabin Crew', 'Purser', 'Engineer', 'Ground Staff', 'Other'];
 
 // Pakistani phone: +92 3XX XXXXXXX (10 digits after country code, starting with 3)
@@ -520,7 +556,7 @@ export default function AirlinesPage() {
 
   const filteredCrews = allCrews.filter(c => {
     const q = crewSearch.toLowerCase();
-    if (q && !c.name.toLowerCase().includes(q) && !(c.phone ?? '').includes(q) && !(c.designation ?? '').toLowerCase().includes(q)) return false;
+    if (q && !c.name.toLowerCase().includes(q) && !(c.airlineCrewId ?? '').toLowerCase().includes(q) && !(c.phone ?? '').includes(q) && !(c.designation ?? '').toLowerCase().includes(q)) return false;
     if (crewDesignation && c.designation !== crewDesignation) return false;
     if (selectedCityId && c.cityId !== selectedCityId) return false;
     return true;
@@ -789,18 +825,19 @@ export default function AirlinesPage() {
   const openCrewAdd = (airlineId?: string) => { setEditingCrew(null); setCrewForm(blankCrew(airlineId ?? selected?.id ?? '')); setCrewError(''); setCrewViewOnly(false); setCrewModal(true); };
   const openCrewEdit = (c: Crew) => {
     setEditingCrew(c.id);
-    setCrewForm({ name: c.name, designation: c.designation ?? '', stopName: c.stopName ?? '', stopLat: c.stopLat != null ? String(c.stopLat) : '', stopLng: c.stopLng != null ? String(c.stopLng) : '', nfcCardUid: c.nfcCardUid ?? '', phone: formatPakPhone(c.phone ?? ''), airlineId: c.airlineId, cityId: c.cityId ?? '', status: c.status ?? 'active' });
+    setCrewForm({ airlineCrewId: c.airlineCrewId ?? '', name: c.name, designation: c.designation ?? '', stopName: c.stopName ?? '', stopLat: c.stopLat != null ? String(c.stopLat) : '', stopLng: c.stopLng != null ? String(c.stopLng) : '', nfcCardUid: c.nfcCardUid ?? '', phone: formatPakPhone(c.phone ?? ''), airlineId: c.airlineId, cityId: c.cityId ?? '', status: c.status ?? 'active' });
     setCrewError(''); setCrewViewOnly(false); setCrewModal(true);
   };
   const openCrewView = (c: Crew) => {
     setEditingCrew(c.id);
-    setCrewForm({ name: c.name, designation: c.designation ?? '', stopName: c.stopName ?? '', stopLat: c.stopLat != null ? String(c.stopLat) : '', stopLng: c.stopLng != null ? String(c.stopLng) : '', nfcCardUid: c.nfcCardUid ?? '', phone: formatPakPhone(c.phone ?? ''), airlineId: c.airlineId, cityId: c.cityId ?? '', status: c.status ?? 'active' });
+    setCrewForm({ airlineCrewId: c.airlineCrewId ?? '', name: c.name, designation: c.designation ?? '', stopName: c.stopName ?? '', stopLat: c.stopLat != null ? String(c.stopLat) : '', stopLng: c.stopLng != null ? String(c.stopLng) : '', nfcCardUid: c.nfcCardUid ?? '', phone: formatPakPhone(c.phone ?? ''), airlineId: c.airlineId, cityId: c.cityId ?? '', status: c.status ?? 'active' });
     setCrewError(''); setCrewViewOnly(true); setCrewModal(true);
   };
   const saveCrew = async (e: React.FormEvent) => {
     e.preventDefault();
     if (crewViewOnly) return;
     if (!crewForm.name.trim()) { setCrewError('Crew name is required.'); return; }
+    if (!crewForm.airlineCrewId.trim()) { setCrewError('Airline Crew ID is required.'); return; }
     const targetAirlineId = crewForm.airlineId || selected?.id;
     if (!targetAirlineId) { setCrewError('Please select an airline.'); return; }
     if (crewForm.phone && !isPakPhoneValid(crewForm.phone)) {
@@ -813,7 +850,7 @@ export default function AirlinesPage() {
     }
     setCrewSaving(true); setCrewError('');
     try {
-      const payload = { name: crewForm.name.trim(), designation: crewForm.designation.trim() || null, stopName: crewForm.stopName.trim() || null, stopLat: crewForm.stopLat ? parseFloat(crewForm.stopLat) : null, stopLng: crewForm.stopLng ? parseFloat(crewForm.stopLng) : null, nfcCardUid: crewForm.nfcCardUid.trim() || null, phone: phoneStored || null, cityId: crewForm.cityId || null };
+      const payload = { airlineCrewId: crewForm.airlineCrewId.trim(), name: crewForm.name.trim(), designation: crewForm.designation.trim() || null, stopName: crewForm.stopName.trim() || null, stopLat: crewForm.stopLat ? parseFloat(crewForm.stopLat) : null, stopLng: crewForm.stopLng ? parseFloat(crewForm.stopLng) : null, nfcCardUid: crewForm.nfcCardUid.trim() || null, phone: phoneStored || null, cityId: crewForm.cityId || null };
       if (editingCrew) { await api.put(`/airlines/${targetAirlineId}/crews/${editingCrew}`, payload); toast('Crew member updated'); }
       else { await api.post(`/airlines/${targetAirlineId}/crews`, payload); toast('Crew member added'); }
       setCrewModal(false);
@@ -924,11 +961,12 @@ export default function AirlinesPage() {
   };
 
   const exportCrews = () => {
-    const rows = [['ID', 'Name', 'Designation', 'City', 'Airline', 'Stop Name', 'Coordinates', 'NFC Card UID', 'Phone', 'Status', 'Created At']];
+    const rows = [['Crew ID', 'Name', 'Designation', 'Airline ID', 'Airline', 'City', 'Stop Name', 'Coordinates', 'NFC Card UID', 'Phone', 'Status', 'Record UUID', 'Created At']];
     allCrews.forEach(c => {
       const cityName = cities.find(ct => ct.id === c.cityId)?.name ?? '';
+      const airlineDisplayId = airlines.find(airline => airline.id === c.airlineId)?.displayId ?? '';
       const coords = c.stopLat != null && c.stopLng != null ? `${c.stopLat}, ${c.stopLng}` : '';
-      rows.push([c.id, c.name, c.designation ?? '', cityName, c.airlineName ?? '', c.stopName ?? '', coords, c.nfcCardUid ?? '', c.phone ?? '', c.status ?? 'active', fmtDateTime(c.createdAt, 'Asia/Karachi')]);
+      rows.push([c.airlineCrewId ?? '', c.name, c.designation ?? '', String(airlineDisplayId), c.airlineName ?? '', cityName, c.stopName ?? '', coords, c.nfcCardUid ?? '', c.phone ?? '', c.status ?? 'active', c.id, fmtDateTime(c.createdAt, 'Asia/Karachi')]);
     });
     const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -939,6 +977,7 @@ export default function AirlinesPage() {
   // ── Import modals state ───────────────────────────────────────────────────
   const [importModal, setImportModal] = useState<'airlines' | 'crews' | null>(null);
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [crewImportPreview, setCrewImportPreview] = useState<CrewImportPreviewRow[] | null>(null);
   const [importing, setImporting] = useState(false);
   const importFileRef = useRef<HTMLInputElement>(null);
 
@@ -957,125 +996,169 @@ export default function AirlinesPage() {
     const a0 = airlines[0];
     const cityName = cities[0]?.name ?? 'Lahore';
     const content = [
-      `"Name","Designation","Client ID","City","Stop Name","Coordinates","NFC Card UID","Phone"`,
-      `"Ahmed Raza","Cabin Crew","${a0?.displayId ?? 1}","${cityName}","Allama Iqbal Airport","31.52190, 74.40361","04:AB:12:CD","3001234567"`,
-      `"Sara Malik","Captain","${a0?.displayId ?? 1}","${cityName}","Terminal 2","31.52500, 74.40900","","3211234567"`,
+      `"Crew ID","Name","Designation","Airline ID","City","Stop Name","Coordinates","NFC Card UID","Phone","Status"`,
+      `"C0001","Ahmed Raza","Cabin Crew","${a0?.displayId ?? 1}","${cityName}","Allama Iqbal Airport","31.52190, 74.40361","04:AB:12:CD","3001234567","active"`,
+      `"C0002","Sara Malik","Captain","${a0?.displayId ?? 1}","${cityName}","Terminal 2","31.52500, 74.40900","","3211234567","active"`,
     ].join('\n');
     downloadCsv(content, 'sample_crews.csv');
   };
 
+  const previewCrewImport = async () => {
+    if (!importFile) return;
+    setImporting(true);
+    try {
+      const rows = parseCsvDocument(await importFile.text());
+      if (rows.length < 2) { toast('CSV file is empty or has no data rows', 'error'); return; }
+      const header = rows[0].map(value => value.toLowerCase());
+      const crewIdIdx = header.indexOf('crew id');
+      const nameIdx = header.indexOf('name');
+      const airlineIdIdx = header.indexOf('airline id') >= 0 ? header.indexOf('airline id') : header.indexOf('client id');
+      if (crewIdIdx < 0 || nameIdx < 0 || airlineIdIdx < 0) {
+        toast('CSV must include "Crew ID", "Name", and "Airline ID" columns', 'error');
+        return;
+      }
+      const at = (columns: string[], index: number) => index >= 0 ? (columns[index] ?? '').trim() : '';
+      const indexOf = (name: string) => header.indexOf(name);
+      const preview: CrewImportPreviewRow[] = rows.slice(1).map((columns, rowIndex) => {
+        const issues: string[] = [];
+        const airlineCrewId = at(columns, crewIdIdx).trim();
+        const name = at(columns, nameIdx);
+        const airline = airlines.find(item => item.displayId === Number(at(columns, airlineIdIdx)));
+        if (!airlineCrewId) issues.push('Crew ID is required');
+        if (!name) issues.push('Name is required');
+        if (!airline) issues.push('Airline ID does not match an airline');
+
+        let stopLat: number | null = null;
+        let stopLng: number | null = null;
+        const coordIdx = indexOf('coordinates');
+        const latIdx = indexOf('latitude');
+        const lngIdx = indexOf('longitude');
+        const coords = at(columns, coordIdx);
+        if (coords) {
+          const parts = coords.split(',');
+          stopLat = Number(parts[0]);
+          stopLng = Number(parts[1]);
+        } else {
+          const rawLat = at(columns, latIdx);
+          const rawLng = at(columns, lngIdx);
+          if (rawLat || rawLng) {
+            stopLat = rawLat ? Number(rawLat) : null;
+            stopLng = rawLng ? Number(rawLng) : null;
+          }
+        }
+        if ((stopLat === null) !== (stopLng === null)) issues.push('Latitude and longitude must be provided together');
+        if (stopLat !== null && stopLng !== null) {
+          if (!Number.isFinite(stopLat) || !Number.isFinite(stopLng) || Math.abs(stopLat) > 90 || Math.abs(stopLng) > 180) issues.push('Coordinates are invalid');
+          else if (stopLat === 0 && stopLng === 0) issues.push('(0, 0) is not a valid crew location');
+        }
+
+        const cityName = at(columns, indexOf('city'));
+        const city = cityName ? cities.find(item => item.name.toLowerCase() === cityName.toLowerCase()) : null;
+        if (cityName && !city) issues.push(`City "${cityName}" was not found`);
+        const phoneText = at(columns, indexOf('phone'));
+        const phoneDigits = phoneText ? formatPakPhone(phoneText) : '';
+        const phone = phoneText && isPakPhoneValid(phoneDigits) ? storedPhone(phoneDigits) : null;
+        if (phoneText && !phone) issues.push('Phone number is invalid');
+        const existing = airline && airlineCrewId
+          ? allCrews.find(item => item.airlineId === airline.id && item.airlineCrewId === airlineCrewId)
+          : undefined;
+
+        return {
+          sourceRow: rowIndex + 2,
+          airlineId: airline?.id ?? '',
+          airlineName: airline?.name ?? 'Unknown airline',
+          airlineCrewId,
+          name,
+          designation: at(columns, indexOf('designation')) || null,
+          cityId: city?.id ?? null,
+          stopName: at(columns, indexOf('stop name')) || null,
+          stopLat, stopLng,
+          nfcCardUid: at(columns, indexOf('nfc card uid')) || null,
+          phone,
+          status: (at(columns, indexOf('status')) || 'active').toLowerCase(),
+          existingCrewRecordId: existing?.id,
+          issues,
+        };
+      });
+
+      const crewIdRows = new Map<string, CrewImportPreviewRow[]>();
+      for (const row of preview) {
+        if (!row.airlineId || !row.airlineCrewId) continue;
+        const key = `${row.airlineId}\u0000${row.airlineCrewId}`;
+        crewIdRows.set(key, [...(crewIdRows.get(key) ?? []), row]);
+      }
+      for (const duplicates of crewIdRows.values()) {
+        if (duplicates.length > 1) duplicates.forEach(row => row.issues.push('Crew ID is repeated in this file for the same airline'));
+      }
+
+      const phoneRows = new Map<string, CrewImportPreviewRow[]>();
+      for (const row of preview) {
+        if (!row.phone) continue;
+        const existing = allCrews.find(item => item.phone === row.phone && item.id !== row.existingCrewRecordId);
+        if (existing) row.issues.push(`Phone is already used by ${existing.name}`);
+        phoneRows.set(row.phone, [...(phoneRows.get(row.phone) ?? []), row]);
+      }
+      for (const duplicates of phoneRows.values()) {
+        if (duplicates.length > 1) duplicates.forEach(row => row.issues.push('Phone is repeated in this file'));
+      }
+      for (const row of preview) {
+        if (row.status !== 'active' && row.status !== 'inactive') row.issues.push('Status must be active or inactive');
+      }
+      setCrewImportPreview(preview);
+    } catch {
+      toast('Could not read this CSV file', 'error');
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const commitCrewImport = async () => {
+    if (!crewImportPreview) return;
+    setImporting(true);
+    let created = 0;
+    let updated = 0;
+    let failed = 0;
+    for (const row of crewImportPreview) {
+      if (row.issues.length) continue;
+      const payload = {
+        airlineCrewId: row.airlineCrewId,
+        name: row.name,
+        designation: row.designation,
+        cityId: row.cityId,
+        stopName: row.stopName,
+        stopLat: row.stopLat,
+        stopLng: row.stopLng,
+        nfcCardUid: row.nfcCardUid,
+        phone: row.phone,
+        status: row.status,
+      };
+      try {
+        if (row.existingCrewRecordId) {
+          await api.put(`/airlines/${row.airlineId}/crews/${row.existingCrewRecordId}`, payload);
+          updated++;
+        } else {
+          await api.post(`/airlines/${row.airlineId}/crews`, payload);
+          created++;
+        }
+      } catch { failed++; }
+    }
+    const skipped = crewImportPreview.filter(row => row.issues.length).length;
+    toast(`Imported ${created} new, updated ${updated}, skipped ${skipped + failed}`, skipped || failed ? 'error' : 'success');
+    setImporting(false);
+    setImportModal(null); setImportFile(null); setCrewImportPreview(null);
+    if (importFileRef.current) importFileRef.current.value = '';
+    void loadAllCrews();
+    if (selected) void loadCrews(selected.id);
+  };
+
   const handleImportFile = async () => {
     if (!importFile || !importModal) return;
+    if (importModal === 'crews') { await previewCrewImport(); return; }
     setImporting(true);
-    const text = await importFile.text();
-    const lines = text.split('\n').filter(l => l.trim());
-    if (lines.length < 2) { toast('CSV file is empty or has no data rows', 'error'); setImporting(false); return; }
-    const parseRow = (line: string): string[] => {
-      const result: string[] = [];
-      let i = 0;
-      while (i <= line.length) {
-        if (i === line.length) { result.push(''); break; }
-        if (line[i] === '"') {
-          i++;
-          let val = '';
-          while (i < line.length) {
-            if (line[i] === '"' && line[i + 1] === '"') { val += '"'; i += 2; }
-            else if (line[i] === '"') { i++; break; }
-            else { val += line[i++]; }
-          }
-          result.push(val.trim());
-          if (line[i] === ',') i++;
-        } else {
-          const end = line.indexOf(',', i);
-          if (end === -1) { result.push(line.slice(i).trim()); break; }
-          result.push(line.slice(i, end).trim());
-          i = end + 1;
-        }
-      }
-      return result;
-    };
-    const header = parseRow(lines[0]).map(h => h.toLowerCase());
-    let added = 0; let failed = 0;
-
-    if (importModal === 'crews') {
-      const nameIdx = header.indexOf('name'); const clientIdIdx = header.indexOf('client id');
-      const desigIdx = header.indexOf('designation'); const cityColIdx = header.indexOf('city');
-      const stopIdx = header.indexOf('stop name');
-      const coordIdx = header.indexOf('coordinates');
-      const latIdx = header.indexOf('latitude'); const lngIdx = header.indexOf('longitude');
-      const nfcIdx = header.indexOf('nfc card uid'); const phoneIdx = header.indexOf('phone');
-      if (nameIdx === -1 || clientIdIdx === -1) { toast('CSV must have "Name" and "Client ID" columns', 'error'); setImporting(false); return; }
-
-      // parse data rows first so we can check all duplicates upfront
-      type ParsedRow = { name: string; airlineId: string; designation: string | null; cityId: string | null; stopName: string | null; stopLat: number | null; stopLng: number | null; nfcCardUid: string | null; phone: string | null; };
-      const parsed: ParsedRow[] = [];
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseRow(lines[i]);
-        const clientDisplayId = parseInt(cols[clientIdIdx] ?? '', 10);
-        const airline = airlines.find(a => a.displayId === clientDisplayId);
-        if (!airline) { failed++; continue; }
-
-        // coordinates: prefer single "Coordinates" column, fall back to separate lat/lng
-        let stopLat: number | null = null; let stopLng: number | null = null;
-        if (coordIdx >= 0 && cols[coordIdx]) {
-          const parts = cols[coordIdx].split(',');
-          if (parts.length >= 2) { stopLat = parseFloat(parts[0].trim()); stopLng = parseFloat(parts[1].trim()); }
-        } else {
-          if (latIdx >= 0 && cols[latIdx]) stopLat = parseFloat(cols[latIdx]);
-          if (lngIdx >= 0 && cols[lngIdx]) stopLng = parseFloat(cols[lngIdx]);
-        }
-
-        // phone: accept raw digits or +92 prefix
-        let phone: string | null = null;
-        if (phoneIdx >= 0 && cols[phoneIdx]) {
-          const digits = formatPakPhone(cols[phoneIdx]);
-          if (isPakPhoneValid(digits)) phone = storedPhone(digits);
-        }
-
-        // city: match by name (case-insensitive)
-        let cityId: string | null = null;
-        if (cityColIdx >= 0 && cols[cityColIdx]) {
-          const matched = cities.find(ct => ct.name.toLowerCase() === cols[cityColIdx].toLowerCase());
-          if (matched) cityId = matched.id;
-        }
-
-        parsed.push({
-          name: cols[nameIdx] ?? '',
-          airlineId: airline.id,
-          designation: desigIdx >= 0 ? cols[desigIdx] || null : null,
-          cityId,
-          stopName: stopIdx >= 0 ? cols[stopIdx] || null : null,
-          stopLat, stopLng,
-          nfcCardUid: nfcIdx >= 0 ? cols[nfcIdx] || null : null,
-          phone,
-        });
-      }
-
-      // check all phone duplicates against existing crews
-      const duplicateMessages: string[] = [];
-      for (const row of parsed) {
-        if (!row.phone) continue;
-        const existing = allCrews.filter(c => c.phone === row.phone);
-        if (existing.length > 0) {
-          duplicateMessages.push(`${row.phone} already used by: ${existing.map(c => c.name).join(', ')}`);
-        }
-      }
-      if (duplicateMessages.length > 0) {
-        toast(`Duplicate phones found:\n${duplicateMessages.join('\n')}`, 'error');
-        setImporting(false); return;
-      }
-
-      for (const row of parsed) {
-        try {
-          await api.post(`/airlines/${row.airlineId}/crews`, row); added++;
-        } catch { failed++; }
-      }
-      void loadAllCrews();
-    }
-
-    toast(`Imported ${added} row${added !== 1 ? 's' : ''}${failed ? `, ${failed} failed` : ''}`, failed ? 'error' : 'success');
-    setImporting(false); setImportModal(null); setImportFile(null);
-    if (importFileRef.current) importFileRef.current.value = '';
+    const rows = parseCsvDocument(await importFile.text());
+    if (rows.length < 2) { toast('CSV file is empty or has no data rows', 'error'); setImporting(false); return; }
+    toast('Airline CSV import is not available yet', 'error');
+    setImporting(false);
   };
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -1117,6 +1200,7 @@ export default function AirlinesPage() {
                   </span>
                 </div>
                 {infoRow('Airline', airlines.find(a => a.id === crewForm.airlineId)?.name ?? '')}
+                {infoRow('Crew ID', crewForm.airlineCrewId, crewForm.airlineCrewId ? undefined : '#dc2626')}
                 {infoRow('Phone', crewForm.phone ? `+92 ${crewForm.phone}` : '')}
                 {infoRow('City', cities.find(c => c.id === crewForm.cityId)?.name ?? '')}
                 <div style={{ borderTop: `1px solid ${dark ? '#222' : '#f0f0f0'}`, margin: '14px 0', paddingTop: 14 }}>
@@ -1138,6 +1222,9 @@ export default function AirlinesPage() {
                   </select>
                 </FormField>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <FormField label="Crew ID *">
+                    <input style={inputStyle} value={crewForm.airlineCrewId} onChange={e => setCrewForm(f => ({ ...f, airlineCrewId: e.target.value }))} placeholder="Airline-issued Crew ID" maxLength={100} autoCapitalize="none" />
+                  </FormField>
                   <FormField label="Full Name *">
                     <input style={inputStyle} value={crewForm.name} onChange={e => setCrewForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g. Ali Ahmed" autoFocus />
                   </FormField>
@@ -1289,7 +1376,7 @@ export default function AirlinesPage() {
                         <tbody>
                           {recentTrips.map(t => (
                             <tr key={t.t_id}>
-                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_display_id}</div></td>
+                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_airline_id || (t.crew_display_id ? `Legacy record ${t.crew_display_id}` : 'Crew ID missing')}</div></td>
                               <td>{t.t_flight_number || '—'}</td>
                               <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div></td>
                               <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkout_at)}</div></td>
@@ -1436,11 +1523,11 @@ export default function AirlinesPage() {
                   {crewLoading ? <Spinner style={{ height: 200 }} /> : crews.length === 0 ? <div style={{ textAlign: 'center', padding: 40, color: 'var(--muted)', fontSize: 14 }}>No crew members yet.</div> : (
                     <TableCard>
                       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead><tr><th>ID</th><th>Name</th><th>Designation</th><th>City</th><th>Stop Location</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                        <thead><tr><th>Crew ID</th><th>Name</th><th>Designation</th><th>City</th><th>Stop Location</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                         <tbody>
                           {crews.map(c => (
                             <tr key={c.id}>
-                              <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
+                              <td><span style={{ color: c.airlineCrewId ? 'var(--text)' : '#dc2626', fontSize: 12 }}>{c.airlineCrewId || 'Missing ID'}</span></td>
                               <td><div style={{ fontWeight: 500 }}>{c.name}</div>{c.phone && <div style={{ fontSize: 11, color: 'var(--muted)' }}>{c.phone}</div>}</td>
                               <td>{c.designation || '—'}</td>
                               <td>{cities.find(ct => ct.id === c.cityId)?.name || '—'}</td>
@@ -1529,7 +1616,7 @@ export default function AirlinesPage() {
                         <tbody>
                           {trips.map(t => (
                             <tr key={t.t_id}>
-                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{t.crew_designation || ''} · {t.crew_display_id}</div></td>
+                              <td><div style={{ fontWeight: 500 }}>{t.crew_name}</div><div style={{ fontSize: 11, color: 'var(--muted)' }}>{[t.crew_designation, t.crew_airline_id || (t.crew_display_id ? `Legacy record ${t.crew_display_id}` : 'Crew ID missing')].filter(Boolean).join(' · ')}</div></td>
                               <td>{t.t_flight_number || '—'}</td>
                               <td>{t.vehicle_name}<br /><span style={{ fontSize: 11, color: 'var(--muted)' }}>{t.license_plate || ''}</span></td>
                               <td><div style={{ fontSize: 12 }}>{fmtDt(t.t_checkin_at)}</div>{t.t_checkin_stop && <div style={{ fontSize: 11, color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 4 }}><IconMapPin size={11} />{t.t_checkin_stop}</div>}</td>
@@ -1570,7 +1657,7 @@ export default function AirlinesPage() {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 16, alignItems: 'center' }}>
                 <div style={{ position: 'relative', flexShrink: 0 }}>
                   <IconSearch size={14} style={{ position: 'absolute', left: 9, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
-                  <input style={{ height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', width: 200 }} placeholder="Search name or phone…" value={crewSearch} onChange={e => { setCrewSearch(e.target.value); setCrewPage(1); }} />
+                  <input style={{ height: 34, padding: '0 10px 0 30px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, color: 'var(--input-color)', background: 'var(--input-bg)', outline: 'none', width: 200 }} placeholder="Search Crew ID, name or phone…" value={crewSearch} onChange={e => { setCrewSearch(e.target.value); setCrewPage(1); }} />
                 </div>
                 <CustomSelect value={crewDesignation} onChange={v => { setCrewDesignation(v); setCrewPage(1); }} options={[{ value: '', label: 'All Designations' }, ...DESIGNATIONS.map(d => ({ value: d, label: d }))]} />
               </div>
@@ -1579,11 +1666,11 @@ export default function AirlinesPage() {
               ) : (
                 <TableCard>
                   <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                    <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Airline</th><th>Designation</th><th>City</th><th>Stop</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
+                    <thead><tr><th>Crew ID</th><th>Name</th><th>Phone</th><th>Airline</th><th>Designation</th><th>City</th><th>Stop</th><th>Coordinates</th><th>NFC Card</th><th>Status</th><th style={{ textAlign: 'right' }}>Actions</th></tr></thead>
                     <tbody>
                       {pagedCrews.map(c => (
                         <tr key={c.id}>
-                          <td><span style={{ color: 'var(--muted)', fontSize: 12 }}>{c.displayId}</span></td>
+                          <td><span style={{ color: c.airlineCrewId ? 'var(--text)' : '#dc2626', fontSize: 12 }}>{c.airlineCrewId || 'Missing ID'}</span></td>
                           <td><div style={{ fontWeight: 500 }}>{c.name}</div></td>
                           <td>
                             {c.phone ? (
@@ -1983,7 +2070,7 @@ export default function AirlinesPage() {
       {deleteConfirmModal$}
 
       {/* Import modal */}
-      <Modal open={!!importModal} title={importModal === 'airlines' ? 'Import Airlines' : 'Import Crew'} onClose={() => { setImportModal(null); setImportFile(null); }}>
+      <Modal open={!!importModal} title={importModal === 'airlines' ? 'Import Airlines' : 'Import Crew'} onClose={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Step 1: Sample */}
           <div style={{ background: dark ? '#161616' : '#fafafa', border: `1px solid ${dark ? '#222' : '#eee'}`, borderRadius: 10, padding: 16 }}>
@@ -1991,7 +2078,7 @@ export default function AirlinesPage() {
             <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
               {importModal === 'airlines'
                 ? 'CSV columns: Name, IATA Code, Contact Person, Contact Phone'
-                : 'CSV columns: Name, Designation, Airline, Stop Name, Latitude, Longitude, NFC Card UID, Phone'}
+                : 'CSV columns: Crew ID, Name, Designation, Airline ID, City, Stop Name, Coordinates, NFC Card UID, Phone, Status. Crew ID must match the airline source exactly. Older files using Client ID are also accepted.'}
             </div>
             <button
               type="button"
@@ -2013,16 +2100,37 @@ export default function AirlinesPage() {
             }}>
               <IconUpload size={16} />
               {importFile ? importFile.name : 'Click to choose CSV file'}
-              <input ref={importFileRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={e => setImportFile(e.target.files?.[0] ?? null)} />
+              <input ref={importFileRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={e => { setImportFile(e.target.files?.[0] ?? null); setCrewImportPreview(null); }} />
             </label>
           </div>
 
+          {importModal === 'crews' && crewImportPreview && (
+            <div style={{ border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 10, overflow: 'hidden' }}>
+              <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)', background: dark ? '#161616' : '#fafafa' }}>
+                {crewImportPreview.filter(row => !row.issues.length).length} ready · {crewImportPreview.filter(row => row.issues.length).length} need correction. Existing Crew IDs will update the matching record.
+              </div>
+              <div style={{ maxHeight: 260, overflow: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead><tr><th>Row</th><th>Crew ID</th><th>Name</th><th>Airline</th><th>Import result</th></tr></thead>
+                  <tbody>{crewImportPreview.map(row => (
+                    <tr key={`${row.sourceRow}-${row.airlineCrewId}`}>
+                      <td>{row.sourceRow}</td><td>{row.airlineCrewId || '—'}</td><td>{row.name || '—'}</td><td>{row.airlineName}</td>
+                      <td style={{ color: row.issues.length ? '#dc2626' : '#16a34a', maxWidth: 300 }}>
+                        {row.issues.length ? row.issues.join('; ') : row.existingCrewRecordId ? 'Update existing crew' : 'Add new crew'}
+                      </td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {/* Actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" onClick={() => { setImportModal(null); setImportFile(null); }} style={{ padding: '8px 16px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
-            <button type="button" onClick={() => void handleImportFile()} disabled={!importFile || importing}
+            <button type="button" onClick={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }} style={{ padding: '8px 16px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
+            <button type="button" onClick={() => void (importModal === 'crews' && crewImportPreview ? commitCrewImport() : handleImportFile())} disabled={!importFile || importing || (importModal === 'crews' && !!crewImportPreview && crewImportPreview.every(row => row.issues.length))}
               style={{ padding: '8px 18px', background: !importFile || importing ? '#fca5a5' : '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: !importFile || importing ? 'default' : 'pointer' }}>
-              {importing ? 'Importing…' : 'Import'}
+              {importing ? (crewImportPreview ? 'Importing…' : 'Checking…') : importModal === 'crews' && crewImportPreview ? 'Import valid rows' : importModal === 'crews' ? 'Preview import' : 'Import'}
             </button>
           </div>
         </div>
@@ -2036,7 +2144,7 @@ export default function AirlinesPage() {
                 Crew member
                 <select value={selectedCrewTrip.id} disabled={tripDetailLoading}
                   onChange={event => void openTripDetail(tripDetail.groupId, event.target.value)}>
-                  {tripDetail.trips.map(trip => <option key={trip.id} value={trip.id}>{trip.crew_name} · #{trip.crew_display_id}</option>)}
+                  {tripDetail.trips.map(trip => <option key={trip.id} value={trip.id}>{trip.crew_name} · {trip.crew_airline_id || (trip.crew_display_id ? `Legacy record ${trip.crew_display_id}` : 'Crew ID missing')}</option>)}
                 </select>
               </label>
               <div style={{ fontSize: 13, color: 'var(--muted)' }}>
