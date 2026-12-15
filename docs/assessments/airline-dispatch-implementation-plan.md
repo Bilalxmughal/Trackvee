@@ -75,6 +75,8 @@ Use this exact visible column order (Trip ID has no `#` prefix; Crew ID is a sep
 
 ### Phase 0 — Security and rule lock (gate before crew location ingestion)
 
+The current findings, local fixes and remaining decisions are tracked in [Phase 0 readiness](airline-dispatch-phase-0-readiness.md).
+
 1. Fix the existing `DELETE /airlines/trips/bulk` tenant-scope issue and review adjacent airline read/write service methods.
 2. Define airline customer vs transport-vendor ownership and mandatory tenant relationships.
 3. Confirm exact Crew ID format and airline-scoped uniqueness; define how existing crew receive IDs and how the coordinate CSV is cross-walked.

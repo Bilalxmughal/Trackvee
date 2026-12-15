@@ -1,0 +1,77 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+require('reflect-metadata');
+const { AirlinesService } = require('../dist/airlines/airlines.service.js');
+const { DeleteCrewTripsDto } = require('../dist/airlines/dto/airline-request.dto.js');
+const { validate } = require('class-validator');
+const { plainToInstance } = require('class-transformer');
+
+const client = { role: 'client_admin', organizationId: 'org-a' };
+
+function service(overrides = {}) {
+  const calls = { deleted: [], assigned: [] };
+  const airlineRepo = {
+    findOne: async () => ({ id: 'airline-a', organizationId: 'org-a' }),
+    create: value => value,
+    save: async value => value,
+  };
+  const crewRepo = {};
+  const avRepo = {
+    findOne: async () => null,
+    create: value => value,
+    save: async value => { calls.assigned.push(value); return value; },
+  };
+  const tripRepo = { delete: async ids => { calls.deleted.push(ids); } };
+  const airportRepo = { find: async () => { throw new Error('unscoped airport query'); } };
+  const dataSource = { query: async () => [] };
+  const instance = new AirlinesService(
+    airlineRepo, crewRepo, avRepo, tripRepo, airportRepo,
+    { ...dataSource, ...overrides.dataSource }, {},
+  );
+  return { instance, calls };
+}
+
+test('client cannot bulk delete airline trips, including another tenant trip', async () => {
+  const { instance, calls } = service();
+  await assert.rejects(
+    () => instance.deleteCrewTrips(client, ['other-tenant-trip']),
+    error => error.getStatus() === 403,
+  );
+  assert.deepEqual(calls.deleted, []);
+});
+
+test('internal user retains bulk trip deletion', async () => {
+  const { instance, calls } = service();
+  assert.deepEqual(await instance.deleteCrewTrips({ role: 'admin' }, ['trip-a']), { success: true, deleted: 1 });
+  assert.deepEqual(calls.deleted, [['trip-a']]);
+});
+
+test('client cannot assign a vehicle outside its organization', async () => {
+  const { instance, calls } = service();
+  await assert.rejects(
+    () => instance.assignVehicle(client, 'airline-a', 'vehicle-b'),
+    error => error.getStatus() === 404,
+  );
+  assert.deepEqual(calls.assigned, []);
+});
+
+test('client can still assign a vehicle in its organization', async () => {
+  const { instance, calls } = service({ dataSource: { query: async () => [{ id: 'vehicle-a' }] } });
+  await instance.assignVehicle(client, 'airline-a', 'vehicle-a');
+  assert.deepEqual(calls.assigned, [{ airlineId: 'airline-a', vehicleId: 'vehicle-a' }]);
+});
+
+test('client without an organization cannot list airports or create tenantless airline records', async () => {
+  const { instance } = service();
+  const unscoped = { ...client, organizationId: null };
+  await assert.rejects(() => instance.listAirports(unscoped), error => error.getStatus() === 403);
+  await assert.rejects(() => instance.createAirport(unscoped, { name: 'Airport', lat: 1, lng: 1 }), error => error.getStatus() === 403);
+  await assert.rejects(() => instance.createAirline(unscoped, { name: 'Airline' }), error => error.getStatus() === 403);
+});
+
+test('bulk trip deletion DTO rejects empty, repeated, and malformed IDs', async () => {
+  for (const tripIds of [[], ['bad-id'], ['550e8400-e29b-41d4-a716-446655440000', '550e8400-e29b-41d4-a716-446655440000']]) {
+    const dto = plainToInstance(DeleteCrewTripsDto, { tripIds });
+    assert.ok((await validate(dto)).length > 0);
+  }
+});

@@ -134,6 +134,7 @@ export class AirlinesService {
   }
 
   async createAirline(user: User, body: Partial<Airline>) {
+    if (!this.isInternal(user) && !user.organizationId) throw new ForbiddenException('Organization access required');
     const airline = this.airlineRepo.create({
       ...body,
       organizationId: this.isInternal(user) ? (body.organizationId ?? null) : user.organizationId,
@@ -333,6 +334,13 @@ export class AirlinesService {
 
   async assignVehicle(user: User, airlineId: string, vehicleId: string) {
     await this.getAirline(user, airlineId);
+    if (!this.isInternal(user)) {
+      const [vehicle] = await this.dataSource.query(
+        'SELECT id FROM vehicles WHERE id = $1 AND organization_id = $2',
+        [vehicleId, user.organizationId],
+      );
+      if (!vehicle) throw new NotFoundException('Vehicle not found');
+    }
     const existing = await this.avRepo.findOne({ where: { airlineId, vehicleId } });
     if (existing) return existing;
     const av = this.avRepo.create({ airlineId, vehicleId });
@@ -744,6 +752,8 @@ export class AirlinesService {
   }
 
   async deleteCrewTrips(user: User, tripIds: string[]) {
+    // Airline trip deletion is an internal Admin action; client roles have no airline-trip delete grant.
+    if (!this.isInternal(user)) throw new ForbiddenException('Airline trip deletion requires internal access');
     await this.tripRepo.delete(tripIds);
     return { success: true, deleted: tripIds.length };
   }
@@ -752,12 +762,14 @@ export class AirlinesService {
 
   async listAirports(user: User) {
     const orgId = this.orgId(user);
+    if (!this.isInternal(user) && !orgId) throw new ForbiddenException('Organization access required');
     const where = orgId ? { organizationId: orgId } : {};
     return this.airportRepo.find({ where, order: { displayId: 'ASC' } });
   }
 
   async createAirport(user: User, body: { name: string; iataCode?: string | null; cityId?: string | null; lat: number; lng: number }) {
     const orgId = this.isInternal(user) ? null : user.organizationId;
+    if (!this.isInternal(user) && !orgId) throw new ForbiddenException('Organization access required');
     const airport = this.airportRepo.create({ name: body.name, lat: body.lat, lng: body.lng, iataCode: body.iataCode ?? null, cityId: body.cityId ?? null, organizationId: orgId } as any);
     return this.airportRepo.save(airport);
   }

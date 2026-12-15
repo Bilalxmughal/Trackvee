@@ -7,7 +7,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AirlinesService, type AirlineVehicleSession } from './airlines.service.js';
 import { CrewCheckinDto, CrewCheckoutDto } from './dto/trip-scan.dto.js';
-import { CreateAirlineCrewDto, CreateAirlineDto, CreateAirportDto, SetVehiclePinDto, UpdateAirlineCrewDto, UpdateAirlineDto, UpdateAirportDto } from './dto/airline-request.dto.js';
+import { CreateAirlineCrewDto, CreateAirlineDto, CreateAirportDto, DeleteCrewTripsDto, SetVehiclePinDto, UpdateAirlineCrewDto, UpdateAirlineDto, UpdateAirportDto } from './dto/airline-request.dto.js';
 
 @ApiTags('airlines')
 @ApiBearerAuth()
@@ -181,8 +181,8 @@ export class AirlinesController {
   }
 
   @Delete('trips/bulk')
-  deleteCrewTrips(@CurrentUser() user: User, @Body('tripIds') tripIds: string[]) {
-    return this.svc.deleteCrewTrips(user, tripIds);
+  deleteCrewTrips(@CurrentUser() user: User, @Body() body: DeleteCrewTripsDto) {
+    return this.svc.deleteCrewTrips(user, body.tripIds);
   }
 
   @Get('trips/list')

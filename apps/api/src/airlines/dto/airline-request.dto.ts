@@ -1,7 +1,12 @@
 import {
-  IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches,
+  ArrayMaxSize, ArrayNotEmpty, ArrayUnique, IsArray, IsIn, IsNumber, IsOptional, IsString, IsUUID, Matches,
   Max, MaxLength, Min, MinLength,
 } from 'class-validator';
+
+export class DeleteCrewTripsDto {
+  @IsArray() @ArrayNotEmpty() @ArrayMaxSize(100) @ArrayUnique() @IsUUID('4', { each: true })
+  tripIds: string[];
+}
 
 export class CreateAirlineDto {
   @IsString() @MinLength(1) @MaxLength(100) name: string;
