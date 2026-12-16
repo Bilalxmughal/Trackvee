@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeftIcon as IconArrowLeft, PlusIcon as IconPlus, PencilSimpleIcon as IconPencil, TrashIcon as IconTrash, AirplaneIcon as IconPlane, UsersIcon as IconUsers, CarIcon as IconCar, MapPinIcon as IconMapPin, ContactlessPaymentIcon as IconNfc, ArrowClockwiseIcon as IconRefresh, SquaresFourIcon as IconLayoutDashboard, DownloadSimpleIcon as IconDownload, UploadSimpleIcon as IconUpload, CopyIcon as IconCopy, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, MagnifyingGlassIcon as IconSearch, ProhibitIcon as IconBan, CheckCircleIcon as IconCircleCheck, GearIcon as IconSettings, KeyIcon as IconKey, LockIcon as IconLock, SignOutIcon as IconLogout, PlayIcon as IconPlayerPlay, PauseIcon as IconPlayerPause, ArrowClockwiseIcon as IconRotateClockwise } from '@phosphor-icons/react';
+import { ArrowLeftIcon as IconArrowLeft, PlusIcon as IconPlus, PencilSimpleIcon as IconPencil, TrashIcon as IconTrash, AirplaneIcon as IconPlane, UsersIcon as IconUsers, CarIcon as IconCar, MapPinIcon as IconMapPin, ContactlessPaymentIcon as IconNfc, ArrowClockwiseIcon as IconRefresh, SquaresFourIcon as IconLayoutDashboard, CopyIcon as IconCopy, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, MagnifyingGlassIcon as IconSearch, ProhibitIcon as IconBan, CheckCircleIcon as IconCircleCheck, GearIcon as IconSettings, KeyIcon as IconKey, LockIcon as IconLock, SignOutIcon as IconLogout, PlayIcon as IconPlayerPlay, PauseIcon as IconPlayerPause, ArrowClockwiseIcon as IconRotateClockwise } from '@phosphor-icons/react';
 import { MapContainer, TileLayer, Marker, Polyline, Tooltip, useMapEvents, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -11,6 +11,8 @@ import { useToast } from '../contexts/ToastContext';
 import { useTheme } from '../contexts/ThemeContext';
 import PageHeader from '../components/PageHeader';
 import Modal from '../components/Modal';
+import ImportExportActions from '../components/ImportExportActions';
+import CsvImportModal from '../components/CsvImportModal';
 import FormField, { inputStyle, selectStyle, FormActions } from '../components/FormField';
 import Spinner from '../components/Spinner';
 import { useAuth } from '../contexts/AuthContext';
@@ -984,7 +986,6 @@ export default function AirlinesPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [crewImportPreview, setCrewImportPreview] = useState<CrewImportPreviewRow[] | null>(null);
   const [importing, setImporting] = useState(false);
-  const importFileRef = useRef<HTMLInputElement>(null);
 
   const downloadCsv = (content: string, filename: string) => {
     const blob = new Blob([content], { type: 'text/csv' });
@@ -1151,7 +1152,6 @@ export default function AirlinesPage() {
     toast(`Imported ${created} new, updated ${updated}, skipped ${skipped + failed}`, skipped || failed ? 'error' : 'success');
     setImporting(false);
     setImportModal(null); setImportFile(null); setCrewImportPreview(null);
-    if (importFileRef.current) importFileRef.current.value = '';
     void loadAllCrews();
     if (selected) void loadCrews(selected.id);
   };
@@ -1417,16 +1417,13 @@ export default function AirlinesPage() {
         {view === 'airlines' && !selected && (
           <div>
             <PageHeader title="Airline Clients" subtitle="Manage airline clients and their crew transport">
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={exportAirlines} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>
-                  <IconDownload size={14} /> Export
-                </button>
+              <ImportExportActions onExport={exportAirlines}>
                 {can('add') && (
                   <button onClick={openAirlineAdd} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
                     <IconPlus size={15} /> Add Airline
                   </button>
                 )}
-              </div>
+              </ImportExportActions>
             </PageHeader>
             <div style={{ padding: '0 24px 24px' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 16, alignItems: 'center' }}>
@@ -1666,19 +1663,11 @@ export default function AirlinesPage() {
         {view === 'crews' && (
           <div>
             <PageHeader title="All Crew Members" subtitle="All crew across all airlines">
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button onClick={exportCrews} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>
-                  <IconDownload size={14} /> Export
-                </button>
+              <ImportExportActions onExport={exportCrews} onImport={can('add') ? () => { setImportFile(null); setCrewImportPreview(null); setImportModal('crews'); } : undefined}>
                 {can('add') && (
-                  <>
-                    <button onClick={() => { setImportFile(null); setImportModal('crews'); }} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '7px 12px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>
-                      <IconUpload size={14} /> Import
-                    </button>
-                    <button onClick={() => openCrewAdd()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><IconPlus size={15} /> Add Crew</button>
-                  </>
+                  <button onClick={() => openCrewAdd()} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: 'pointer' }}><IconPlus size={15} /> Add Crew</button>
                 )}
-              </div>
+              </ImportExportActions>
             </PageHeader>
             <div style={{ padding: '0 24px 24px' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingBottom: 16, alignItems: 'center' }}>
@@ -2116,72 +2105,43 @@ export default function AirlinesPage() {
       {deleteConfirmModal$}
       {bulkDeleteConfirmModal$}
 
-      {/* Import modal */}
-      <Modal open={!!importModal} title={importModal === 'airlines' ? 'Import Airlines' : 'Import Crew'} onClose={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* Step 1: Sample */}
-          <div style={{ background: dark ? '#161616' : '#fafafa', border: `1px solid ${dark ? '#222' : '#eee'}`, borderRadius: 10, padding: 16 }}>
-            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Step 1 — Download Sample</div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
-              {importModal === 'airlines'
-                ? 'CSV columns: Name, IATA Code, Contact Person, Contact Phone'
-                : 'CSV columns: Crew ID, Name, Designation, Airline ID, City, Stop Name, Coordinates, NFC Card UID, Phone, Status. Crew ID must match the airline source exactly. Older files using Client ID are also accepted.'}
+      <CsvImportModal
+        open={!!importModal}
+        title={importModal === 'airlines' ? 'Import Airlines' : 'Import Crew'}
+        description={importModal === 'airlines'
+          ? 'CSV columns: Name, IATA Code, Contact Person, Contact Phone.'
+          : 'CSV columns: Crew ID, Name, Designation, Airline ID, City, Stop Name, Coordinates, NFC Card UID, Phone, Status. Crew ID must match the airline source exactly. Older files using Client ID are also accepted.'}
+        file={importFile}
+        loading={importing}
+        loadingLabel={crewImportPreview ? 'Importing…' : 'Checking…'}
+        submitLabel={importModal === 'crews' && crewImportPreview ? 'Import valid rows' : importModal === 'crews' ? 'Preview import' : 'Import'}
+        submitDisabled={importModal === 'crews' && !!crewImportPreview && crewImportPreview.every(row => row.issues.length > 0)}
+        onDownloadSample={importModal === 'airlines' ? downloadSampleAirlines : downloadSampleCrews}
+        onFileChange={file => { setImportFile(file); setCrewImportPreview(null); }}
+        onSubmit={() => void (importModal === 'crews' && crewImportPreview ? commitCrewImport() : handleImportFile())}
+        onClose={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }}
+      >
+        {importModal === 'crews' && crewImportPreview && (
+          <div style={{ border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 10, overflow: 'hidden' }}>
+            <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)', background: dark ? '#161616' : '#fafafa' }}>
+              {crewImportPreview.filter(row => !row.issues.length).length} ready · {crewImportPreview.filter(row => row.issues.length).length} need correction. Existing Crew IDs will update the matching record.
             </div>
-            <button
-              type="button"
-              onClick={importModal === 'airlines' ? downloadSampleAirlines : downloadSampleCrews}
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '7px 14px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: dark ? '#1e1e1e' : '#fff', color: 'var(--text)', fontSize: 13, cursor: 'pointer' }}>
-              <IconDownload size={14} /> Download Sample CSV
-            </button>
-          </div>
-
-          {/* Step 2: Upload */}
-          <div style={{ background: dark ? '#161616' : '#fafafa', border: `1px solid ${dark ? '#222' : '#eee'}`, borderRadius: 10, padding: 16 }}>
-            <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>Step 2 — Upload CSV File</div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>Fill the sample and upload it here.</div>
-            <label style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-              padding: '24px 16px', border: `2px dashed ${importFile ? '#dc2626' : (dark ? '#333' : '#ddd')}`,
-              borderRadius: 10, cursor: 'pointer', color: importFile ? '#dc2626' : 'var(--muted)', fontSize: 13,
-              background: importFile ? (dark ? 'rgba(220,38,38,0.05)' : '#fff5f5') : 'transparent',
-            }}>
-              <IconUpload size={16} />
-              {importFile ? importFile.name : 'Click to choose CSV file'}
-              <input ref={importFileRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={e => { setImportFile(e.target.files?.[0] ?? null); setCrewImportPreview(null); }} />
-            </label>
-          </div>
-
-          {importModal === 'crews' && crewImportPreview && (
-            <div style={{ border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 10, overflow: 'hidden' }}>
-              <div style={{ padding: '10px 14px', fontSize: 12, color: 'var(--muted)', background: dark ? '#161616' : '#fafafa' }}>
-                {crewImportPreview.filter(row => !row.issues.length).length} ready · {crewImportPreview.filter(row => row.issues.length).length} need correction. Existing Crew IDs will update the matching record.
-              </div>
-              <div style={{ maxHeight: 260, overflow: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead><tr><th>Row</th><th>Crew ID</th><th>Name</th><th>Airline</th><th>Import result</th></tr></thead>
-                  <tbody>{crewImportPreview.map(row => (
-                    <tr key={`${row.sourceRow}-${row.airlineCrewId}`}>
-                      <td>{row.sourceRow}</td><td>{row.airlineCrewId || '—'}</td><td>{row.name || '—'}</td><td>{row.airlineName}</td>
-                      <td style={{ color: row.issues.length ? '#dc2626' : '#16a34a', maxWidth: 300 }}>
-                        {row.issues.length ? row.issues.join('; ') : row.existingCrewRecordId ? 'Update existing crew' : 'Add new crew'}
-                      </td>
-                    </tr>
-                  ))}</tbody>
-                </table>
-              </div>
+            <div style={{ maxHeight: 260, overflow: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead><tr><th>Row</th><th>Crew ID</th><th>Name</th><th>Airline</th><th>Import result</th></tr></thead>
+                <tbody>{crewImportPreview.map(row => (
+                  <tr key={`${row.sourceRow}-${row.airlineCrewId}`}>
+                    <td>{row.sourceRow}</td><td>{row.airlineCrewId || '—'}</td><td>{row.name || '—'}</td><td>{row.airlineName}</td>
+                    <td style={{ color: row.issues.length ? '#dc2626' : '#16a34a', maxWidth: 300 }}>
+                      {row.issues.length ? row.issues.join('; ') : row.existingCrewRecordId ? 'Update existing crew' : 'Add new crew'}
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
             </div>
-          )}
-
-          {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-            <button type="button" onClick={() => { setImportModal(null); setImportFile(null); setCrewImportPreview(null); }} style={{ padding: '8px 16px', border: `1px solid ${dark ? '#333' : '#e8e8e8'}`, borderRadius: 8, background: 'none', color: 'var(--muted)', fontSize: 13, cursor: 'pointer' }}>Cancel</button>
-            <button type="button" onClick={() => void (importModal === 'crews' && crewImportPreview ? commitCrewImport() : handleImportFile())} disabled={!importFile || importing || (importModal === 'crews' && !!crewImportPreview && crewImportPreview.every(row => row.issues.length))}
-              style={{ padding: '8px 18px', background: !importFile || importing ? '#fca5a5' : '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: !importFile || importing ? 'default' : 'pointer' }}>
-              {importing ? (crewImportPreview ? 'Importing…' : 'Checking…') : importModal === 'crews' && crewImportPreview ? 'Import valid rows' : importModal === 'crews' ? 'Preview import' : 'Import'}
-            </button>
           </div>
-        </div>
-      </Modal>
+        )}
+      </CsvImportModal>
 
       <Modal open={!!tripDetail || tripDetailLoading} title="Trip Detail" onClose={closeTripDetail} width={1100}>
         {!tripDetail || !selectedCrewTrip ? <Spinner style={{ height: 300 }} /> : (

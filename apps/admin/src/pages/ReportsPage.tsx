@@ -4,6 +4,7 @@ import { FileXlsIcon as IconFileSpreadsheet, FileCsvIcon as IconFileTypeCsv, Pri
 import CustomSelect from '../components/CustomSelect';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import ExportButton from '../components/ExportButton';
 import Spinner from '../components/Spinner';
 import VehicleMultiSelect, { VehicleOption, VehicleGroup } from '../components/VehicleMultiSelect';
 import { fmtDate, fmtDateTime } from '../utils/date';
@@ -425,7 +426,7 @@ export default function ReportsPage() {
               </div>
             </div>
             <div className="no-print" style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-              <button style={btnS('ghost')} onClick={exportCsv}><IconFileTypeCsv size={14}/>CSV</button>
+              <ExportButton onClick={exportCsv} label="CSV" />
               <button style={btnS('ghost')} onClick={exportExcel}><IconFileSpreadsheet size={14}/>Excel</button>
               <button style={btnS('ghost')} onClick={()=>window.print()}><IconPrinter size={14}/>Print</button>
               <button style={btnS('outline')} onClick={()=>setShowSaveModal(true)}><IconBookmark size={14}/>Save Report</button>

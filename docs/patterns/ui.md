@@ -48,8 +48,16 @@ Display date/time as `01-Jan-2026 10:00 AM` across tables, panels, exports where
 - Top-level admin data-list tables use the shared `tbl-wrap page-table` wrapper for 24px horizontal gutters, matching page cards and filter controls.
 - Tables already contained in padded cards, detail panels, modals, or page sections retain their existing parent spacing; do not add a second gutter.
 
+## Admin CSV import/export
+
+- Use `ImportExportActions` for page-level import/export buttons and add page-specific primary actions as children.
+- Use `ExportButton` when a page has a single export action; it renders through the same shared action component.
+- Use `CsvImportModal` for CSV upload, sample download, and the standard submit/cancel actions. Put page-specific paste fields, previews, and results in its children, and preserve each page's existing parsing and validation flow.
+- Do not hand-style import/export controls per page. Keep permission checks on the page and pass only allowed actions to the shared component.
+
 ## Source references
 
 - Portal vehicle selector: `apps/portal/src/components/VehicleMultiSelect.tsx`.
 - Admin group selector: `apps/admin/src/components/VehicleGroupSelect.tsx`.
 - Shared admin modal: `apps/admin/src/components/Modal.tsx`.
+- Shared admin import/export controls: `apps/admin/src/components/ImportExportActions.tsx`, `ExportButton.tsx`, and `CsvImportModal.tsx`.

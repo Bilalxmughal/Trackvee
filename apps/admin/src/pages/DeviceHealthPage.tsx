@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CpuIcon as IconCpu, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, DownloadSimpleIcon as IconDownload, WifiHighIcon as IconWifi, ClockIcon as IconClock, WifiSlashIcon as IconWifiOff, WarningIcon as IconAlertTriangle } from '@phosphor-icons/react';
+import { CpuIcon as IconCpu, ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, WifiHighIcon as IconWifi, ClockIcon as IconClock, WifiSlashIcon as IconWifiOff, WarningIcon as IconAlertTriangle } from '@phosphor-icons/react';
 import TableCard from '../components/TableCard';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import ExportButton from '../components/ExportButton';
 import MetricCard from '../components/MetricCard';
 import TablePagination, { useTablePagination } from '../components/TablePagination';
 import { useCityFilter } from '../contexts/CityFilterContext';
@@ -138,9 +139,7 @@ export default function DeviceHealthPage() {
           </div>
           {(['all', 'attention', 'offline'] as const).map(value => <button key={value} onClick={() => setFilter(value)} style={{ border: 'none', borderBottom: `2px solid ${filter === value ? '#dc2626' : 'transparent'}`, padding: '8px 10px', background: 'transparent', color: filter === value ? '#dc2626' : 'var(--muted)', fontSize: 12, cursor: 'pointer', textTransform: 'capitalize' }}>{value === 'all' ? `All (${rows.length})` : value === 'attention' ? `Needs attention (${counts.issues})` : `Offline (${counts.offline})`}</button>)}
           <span style={{ ...muted, marginLeft: 'auto' }}>Auto-refreshes every 30 seconds</span>
-          <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Export
-          </button>
+          <ExportButton onClick={exportCSV} />
         </div>
 
         {error && <div role="alert" style={{ padding: 12, marginBottom: 10, borderLeft: '3px solid #dc2626', background: 'rgba(220,38,38,0.06)', color: '#b91c1c', fontSize: 12 }}>{error}</div>}

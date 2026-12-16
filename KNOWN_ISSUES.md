@@ -881,7 +881,7 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-084 — Keep airline base grouping separate from optimization
 
-**Status:** Flights catalog, CSV import/export and Duty Sheet base filters implemented locally; migration 070 not pushed
+**Status:** Flights catalog, CSV import/export and Duty Sheet base filters are pushed to `main`; migration 070 production deployment is not verified
 
 **Area:** Airline duty sheet / city-based dispatch
 

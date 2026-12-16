@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef, FormEvent } from 'react';
-import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, DownloadSimpleIcon as IconDownload, UploadSimpleIcon as IconUpload, FileArrowUpIcon as IconFileImport, ArrowsLeftRightIcon as IconArrowsExchange, ChatTextIcon as IconMessage, CopyIcon as IconCopy, CheckIcon as IconCheck, XIcon as IconXMark, CpuIcon as IconCpu, PackageIcon as IconPackage } from '@phosphor-icons/react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, ArrowsLeftRightIcon as IconArrowsExchange, ChatTextIcon as IconMessage, CopyIcon as IconCopy, CheckIcon as IconCheck, XIcon as IconXMark, CpuIcon as IconCpu, PackageIcon as IconPackage } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
-import ExportButton from '../components/ExportButton';
+import ImportExportActions from '../components/ImportExportActions';
+import CsvImportModal from '../components/CsvImportModal';
 import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { format } from 'date-fns';
@@ -174,7 +175,7 @@ export default function DevicesPage() {
   const [importText, setImportText] = useState('');
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skipped: string[] } | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [smsDevice, setSmsDevice]   = useState<Device | null>(null);
   const [swapDevice, setSwapDevice] = useState<Device | null>(null);
   const [swapTarget, setSwapTarget] = useState('');
@@ -290,13 +291,12 @@ export default function DevicesPage() {
     } catch (err: any) { toast(err?.response?.data?.message ?? 'Import failed', 'error'); } finally { setImporting(false); }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  const handleFileSelect = (file: File | null) => {
+    setImportFile(file);
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => setImportText(ev.target?.result as string ?? '');
     reader.readAsText(file);
-    e.target.value = '';
   };
 
   const exportCSV = () => {
@@ -318,15 +318,15 @@ export default function DevicesPage() {
   return (
     <div>
       <PageHeader title="Devices" count={devices.length} action={
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <button onClick={() => { setImportModal(true); setImportResult(null); setImportText(''); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg2)', color: 'var(--text)', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconFileImport size={13} /> Bulk Import
-          </button>
-          <ExportButton onClick={exportCSV} />
+        <ImportExportActions
+          onImport={() => { setImportModal(true); setImportResult(null); setImportText(''); setImportFile(null); }}
+          importLabel="Bulk Import"
+          onExport={exportCSV}
+        >
           <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add Device
           </button>
-        </div>
+        </ImportExportActions>
       } />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, padding: '14px 24px' }}>
@@ -470,53 +470,46 @@ export default function DevicesPage() {
         )}
       </Modal>
 
-      {/* ── Bulk Import Modal ── */}
-      <Modal open={importModal} onClose={() => { setImportModal(false); setImportResult(null); }} title="Bulk Import Devices" width={560}>
-        <div style={{ padding: '4px 0' }}>
-          <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 12 }}>
-            Paste CSV data (columns: <b>IMEI, Name, SIM Number</b>) or upload a .csv file. First row may be a header. Max 500 devices.
-          </p>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
-            <input type="file" accept=".csv,.txt" ref={fileInputRef} onChange={handleFileSelect} style={{ display: 'none' }} />
-            <button onClick={downloadSampleCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', border: '1px solid #2563eb', borderRadius: 6, background: 'transparent', color: '#2563eb', fontSize: 12, cursor: 'pointer' }}>
-              <IconDownload size={12}/> Download Sample
-            </button>
-            <button onClick={() => fileInputRef.current?.click()} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 10px', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg2)', color: 'var(--text)', fontSize: 12, cursor: 'pointer' }}>
-              <IconUpload size={12}/> Upload CSV
-            </button>
-            <span style={{ fontSize: 11, color: 'var(--muted)', alignSelf: 'center' }}>or paste below</span>
-          </div>
-          <textarea
-            value={importText}
-            onChange={e => setImportText(e.target.value)}
-            placeholder={'863719060123456,Tracker-01,03001234567\n863719060654321,Tracker-02,\n...'}
-            rows={8}
-            style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontFamily: 'monospace', resize: 'vertical', background: 'var(--bg2)', color: 'var(--text)', boxSizing: 'border-box' }}
-          />
-          {importResult && (
-            <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 6, background: importResult.imported > 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${importResult.imported > 0 ? '#bbf7d0' : '#fecaca'}` }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: importResult.imported > 0 ? '#16a34a' : '#dc2626', marginBottom: 4 }}>
-                {importResult.imported} device(s) imported successfully
-              </div>
-              {importResult.skipped.length > 0 && (
-                <div style={{ fontSize: 11, color: '#dc2626' }}>
-                  <b>Skipped ({importResult.skipped.length}):</b>
-                  <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
-                    {importResult.skipped.slice(0, 10).map((s, i) => <li key={i}>{s}</li>)}
-                    {importResult.skipped.length > 10 && <li>+{importResult.skipped.length - 10} more</li>}
-                  </ul>
-                </div>
-              )}
+      <CsvImportModal
+        open={importModal}
+        title="Import Devices"
+        description="CSV columns: IMEI, Name, SIM Number. The header row is optional. Maximum 500 devices."
+        uploadInstructions="Upload a CSV file or paste CSV rows below."
+        file={importFile}
+        inputReady={!!importText.trim()}
+        loading={importing}
+        submitLabel="Import Devices"
+        loadingLabel="Importing…"
+        accept=".csv,.txt,text/csv,text/plain"
+        onClose={() => { setImportModal(false); setImportResult(null); setImportFile(null); }}
+        onDownloadSample={downloadSampleCSV}
+        onFileChange={handleFileSelect}
+        onSubmit={() => void handleImport()}
+      >
+        <textarea
+          value={importText}
+          onChange={e => setImportText(e.target.value)}
+          placeholder={'863719060123456,Tracker-01,03001234567\n863719060654321,Tracker-02,\n...'}
+          rows={8}
+          style={{ width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12, fontFamily: 'monospace', resize: 'vertical', background: 'var(--bg2)', color: 'var(--text)', boxSizing: 'border-box' }}
+        />
+        {importResult && (
+          <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 6, background: importResult.imported > 0 ? '#f0fdf4' : '#fef2f2', border: `1px solid ${importResult.imported > 0 ? '#bbf7d0' : '#fecaca'}` }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: importResult.imported > 0 ? '#16a34a' : '#dc2626', marginBottom: 4 }}>
+              {importResult.imported} device(s) imported successfully
             </div>
-          )}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-            <button onClick={() => { setImportModal(false); setImportResult(null); }} style={{ padding: '7px 14px', border: '1px solid var(--border)', borderRadius: 6, background: 'transparent', color: 'var(--text)', fontSize: 12, cursor: 'pointer' }}>Close</button>
-            <button onClick={handleImport} disabled={importing || !importText.trim()} style={{ padding: '7px 16px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: importing ? 'not-allowed' : 'pointer', opacity: importing ? 0.7 : 1 }}>
-              {importing ? 'Importing…' : 'Import Devices'}
-            </button>
+            {importResult.skipped.length > 0 && (
+              <div style={{ fontSize: 11, color: '#dc2626' }}>
+                <b>Skipped ({importResult.skipped.length}):</b>
+                <ul style={{ margin: '4px 0 0 16px', padding: 0 }}>
+                  {importResult.skipped.slice(0, 10).map((s, i) => <li key={i}>{s}</li>)}
+                  {importResult.skipped.length > 10 && <li>+{importResult.skipped.length - 10} more</li>}
+                </ul>
+              </div>
+            )}
           </div>
-        </div>
-      </Modal>
+        )}
+      </CsvImportModal>
     </div>
   );
 }

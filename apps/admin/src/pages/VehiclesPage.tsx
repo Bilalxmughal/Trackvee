@@ -1,7 +1,8 @@
 ﻿import { useEffect, useState, FormEvent, useRef } from 'react';
-import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, DownloadSimpleIcon as IconDownload, FileArrowUpIcon as IconFileImport, UploadSimpleIcon as IconUpload, CarIcon as IconCar, CheckCircleIcon as IconCircleCheck, WarningIcon as IconAlertTriangle, ArchiveIcon as IconArchive } from '@phosphor-icons/react';
+import { PlusIcon as IconPlus, MagnifyingGlassIcon as IconSearch, PencilSimpleIcon as IconEdit, TrashIcon as IconTrash, EyeIcon as IconEye, ClockCounterClockwiseIcon as IconHistory, CarIcon as IconCar, CheckCircleIcon as IconCircleCheck, WarningIcon as IconAlertTriangle, ArchiveIcon as IconArchive } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
-import ExportButton from '../components/ExportButton';
+import ImportExportActions from '../components/ImportExportActions';
+import CsvImportModal from '../components/CsvImportModal';
 import TableCard from '../components/TableCard';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
@@ -82,7 +83,7 @@ export default function VehiclesPage() {
   const [importText, setImportText]     = useState('');
   const [importing, setImporting]       = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skipped: string[] } | null>(null);
-  const importFileRef = useRef<HTMLInputElement>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const { cities, selectedCityId } = useCityFilter();
   const { user } = useAuth();
   const { canOrgDo } = useOrgRolePerms();
@@ -260,12 +261,12 @@ export default function VehiclesPage() {
     } catch (err: any) { toast(err?.response?.data?.message ?? 'Import failed', 'error'); } finally { setImporting(false); }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
+  const handleFileSelect = (file: File | null) => {
+    setImportFile(file);
+    if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => setImportText((ev.target?.result as string) ?? '');
     reader.readAsText(file);
-    e.target.value = '';
   };
 
   const exportCSV = () => {
@@ -279,15 +280,15 @@ export default function VehiclesPage() {
   return (
     <div>
       <PageHeader title="Vehicles" count={vehicles.length} action={
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          {!isOrgRole && canInternalDo(role, 'vehicles', 'export') && <ExportButton onClick={exportCSV} />}
-          {canAdd && !isOrgRole && canInternalDo(role, 'vehicles', 'import') && <button onClick={() => { setImportModal(true); setImportText(''); setImportResult(null); }} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #2563eb', borderRadius: 8, background: 'transparent', color: '#2563eb', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
-            <IconFileImport size={13} /> Bulk Import
-          </button>}
+        <ImportExportActions
+          onExport={!isOrgRole && canInternalDo(role, 'vehicles', 'export') ? exportCSV : undefined}
+          onImport={canAdd && !isOrgRole && canInternalDo(role, 'vehicles', 'import') ? () => { setImportModal(true); setImportText(''); setImportResult(null); setImportFile(null); } : undefined}
+          importLabel="Bulk Import"
+        >
           {canAdd && <button onClick={openAdd} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', background: '#dc2626', color: '#fff', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
             <IconPlus size={13} /> Add Vehicle
           </button>}
-        </div>
+        </ImportExportActions>
       } />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12, padding: '14px 24px' }}>
@@ -481,20 +482,21 @@ export default function VehiclesPage() {
         message={`Remove vehicle "${deleting?.licensePlate ?? deleting?.id}"? Vehicles with history are archived so reports and tracking records remain available.`}
         onConfirm={handleDelete} onClose={() => setDeleting(null)} loading={deletingId} />
 
-      <Modal open={importModal} title="Bulk Import Vehicles" onClose={() => setImportModal(false)} width="min(600px, 96vw)">
-        <div style={{ marginBottom: 12, padding: '10px 14px', background: 'var(--bg2)', borderLeft: '3px solid #2563eb', fontSize: 12, color: 'var(--text2)' }}>
-          <strong>CSV format:</strong> License Plate, Make, Model, Year<br />
-          Header row is optional. First column (License Plate) is required.
-        </div>
-        <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-          <button onClick={downloadSampleCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 11px', border: '1px solid #2563eb', borderRadius: 6, background: 'transparent', color: '#2563eb', fontSize: 12, cursor: 'pointer' }}>
-            <IconDownload size={13} /> Download Sample
-          </button>
-          <button onClick={() => importFileRef.current?.click()} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '5px 11px', border: '1px solid var(--border)', borderRadius: 6, background: 'transparent', color: 'var(--text2)', fontSize: 12, cursor: 'pointer' }}>
-            <IconUpload size={13} /> Upload CSV File
-          </button>
-          <input ref={importFileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={handleFileSelect} />
-        </div>
+      <CsvImportModal
+        open={importModal}
+        title="Import Vehicles"
+        description="CSV columns: License Plate, Make, Model, Year. The header row is optional; the first column is required."
+        uploadInstructions="Upload a CSV file or paste CSV rows below."
+        file={importFile}
+        inputReady={!!importText.trim()}
+        loading={importing}
+        submitLabel="Import Vehicles"
+        loadingLabel="Importing…"
+        onClose={() => { setImportModal(false); setImportFile(null); }}
+        onDownloadSample={downloadSampleCSV}
+        onFileChange={handleFileSelect}
+        onSubmit={() => void handleImport()}
+      >
         <textarea value={importText} onChange={e => setImportText(e.target.value)} placeholder={"ABC-123,Toyota,Corolla,2022\nXYZ-456,Honda,Civic,2021"} rows={8}
           style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, fontFamily: 'monospace', background: 'var(--input-bg)', color: 'var(--input-color)', resize: 'vertical', outline: 'none' }} />
         {importResult && (
@@ -503,13 +505,7 @@ export default function VehiclesPage() {
             {importResult.skipped.length > 0 && <div style={{ marginTop: 6, color: 'var(--muted)' }}>Skipped ({importResult.skipped.length}): {importResult.skipped.slice(0, 5).join(', ')}{importResult.skipped.length > 5 ? ` and ${importResult.skipped.length - 5} more` : ''}</div>}
           </div>
         )}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-          <button onClick={() => setImportModal(false)} style={{ height: 34, padding: '0 16px', border: '1px solid var(--border)', background: 'transparent', color: 'var(--text2)', fontSize: 12, cursor: 'pointer', borderRadius: 6 }}>Close</button>
-          <button onClick={() => void handleImport()} disabled={importing || !importText.trim()} style={{ height: 34, padding: '0 16px', border: 0, background: '#2563eb', color: '#fff', fontSize: 12, cursor: 'pointer', borderRadius: 6, opacity: importing || !importText.trim() ? .5 : 1 }}>
-            {importing ? 'Importing…' : 'Import'}
-          </button>
-        </div>
-      </Modal>
+      </CsvImportModal>
     </div>
   );
 }

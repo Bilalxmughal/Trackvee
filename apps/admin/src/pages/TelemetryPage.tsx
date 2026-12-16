@@ -1,10 +1,11 @@
 import { useEffect, useState, useRef } from 'react';
-import { ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch, DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
+import { ArrowClockwiseIcon as IconRefresh, MagnifyingGlassIcon as IconSearch } from '@phosphor-icons/react';
 import CustomSelect from '../components/CustomSelect';
 import type { DateRange } from '../components/DateRangePicker';
 import { isWithinInterval, parseISO, startOfDay, endOfDay } from 'date-fns';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
+import ExportButton from '../components/ExportButton';
 import Spinner from '../components/Spinner';
 import SkeletonTable from '../components/SkeletonTable';
 import TableCard from '../components/TableCard';
@@ -140,13 +141,7 @@ export default function TelemetryPage() {
           <button onClick={load} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', background: 'var(--input-bg)', color: 'var(--text2)', border: '1px solid var(--input-border)', borderRadius: 6, fontSize: 12, cursor: 'pointer' }}>
             <IconRefresh size={13} /> Refresh
           </button>
-          <button
-            onClick={() => exportCSV(filtered, devicePlateMap)}
-            disabled={filtered.length === 0}
-            style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 10px', background: filtered.length === 0 ? 'var(--input-bg)' : '#dc2626', color: filtered.length === 0 ? 'var(--text2)' : '#fff', border: filtered.length === 0 ? '1px solid var(--input-border)' : 'none', borderRadius: 8, fontSize: 12, cursor: filtered.length === 0 ? 'not-allowed' : 'pointer', opacity: filtered.length === 0 ? 0.5 : 1 }}
-          >
-            <IconDownload size={13} /> Export CSV
-          </button>
+          <ExportButton onClick={() => exportCSV(filtered, devicePlateMap)} label="Export CSV" disabled={filtered.length === 0} />
         </div>
       } />
 

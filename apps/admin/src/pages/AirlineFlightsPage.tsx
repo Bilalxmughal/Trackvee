@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AirplaneIcon, DownloadSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AirplaneIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
@@ -7,7 +7,8 @@ import Modal from '../components/Modal';
 import FormField, { FormActions, inputStyle } from '../components/FormField';
 import Spinner from '../components/Spinner';
 import TableCard from '../components/TableCard';
-import ExportButton from '../components/ExportButton';
+import ImportExportActions from '../components/ImportExportActions';
+import CsvImportModal from '../components/CsvImportModal';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
@@ -88,7 +89,6 @@ export default function AirlineFlightsPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: number; skipped: Array<{ rowNumber: number; flightNumber: string; reason: string }> } | null>(null);
-  const importFileRef = useRef<HTMLInputElement>(null);
 
   const refreshRoutes = useCallback(async (id = airlineId) => {
     if (!id) { setRoutes([]); setLoading(false); return; }
@@ -216,9 +216,13 @@ export default function AirlineFlightsPage() {
   return <div>
     <PageHeader title="Airline Flights" subtitle="Assign each flight number to its operating base and city for duty-sheet matching." action={<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
       <select aria-label="Airline client" value={airlineId} onChange={e => setAirlineId(e.target.value)} style={{ ...inputStyle, minWidth: 200 }}><option value="">Select airline client</option>{airlines.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
-      {canExport && <ExportButton onClick={() => void exportFlights()} />}
-      {canImport && <button type="button" onClick={() => { setImportOpen(true); setImportFile(null); setImportResult(null); }} disabled={!airlineId} style={{ display: 'inline-flex', gap: 7, alignItems: 'center', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', padding: '9px 12px', fontWeight: 600, cursor: 'pointer', opacity: airlineId ? 1 : .6 }}><UploadSimpleIcon size={16} />Import</button>}
-      {canAdd && <button type="button" onClick={openCreate} disabled={!airlineId} style={{ display: 'inline-flex', gap: 7, alignItems: 'center', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', padding: '10px 14px', fontWeight: 600, cursor: 'pointer', opacity: airlineId ? 1 : .6 }}><PlusIcon size={16} />Add flight</button>}
+      <ImportExportActions
+        onExport={canExport ? () => void exportFlights() : undefined}
+        onImport={canImport ? () => { setImportOpen(true); setImportFile(null); setImportResult(null); } : undefined}
+        disabled={!airlineId}
+      >
+        {canAdd && <button type="button" onClick={openCreate} disabled={!airlineId} style={{ display: 'inline-flex', gap: 7, alignItems: 'center', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', padding: '7px 14px', fontSize: 13, fontWeight: 500, cursor: 'pointer', opacity: airlineId ? 1 : .6 }}><PlusIcon size={16} />Add flight</button>}
+      </ImportExportActions>
     </div>} />
     {!airlines.length && !loading && <div style={{ margin: '0 24px 16px', padding: 16, border: '1px solid var(--border)', borderRadius: 9, color: 'var(--muted)' }}>No airline is linked to a client organization yet. Link one in Airline Clients, then return here.</div>}
     <div style={{ margin: '0 24px 16px', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)', color: 'var(--muted)', fontSize: 12 }}>
@@ -251,26 +255,23 @@ export default function AirlineFlightsPage() {
         <FormActions onClose={() => setModalOpen(false)} loading={busy} submitLabel={editingId ? 'Save changes' : 'Add flight'} />
       </form>
     </Modal>
-    <Modal open={importOpen} title="Import Airline Flights" onClose={() => { if (!importing) setImportOpen(false); }} width={680}>
-      <div style={{ display: 'grid', gap: 14 }}>
-        <div style={{ padding: 14, border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)', color: 'var(--muted)', fontSize: 12, lineHeight: 1.6 }}>
-          CSV columns: <strong>Flight Number, Base, City, Active</strong>. Download the sample, fill it, then upload it here. Existing flight numbers are skipped; edit an existing row to change its base. Maximum 500 rows per import.
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" onClick={downloadSample} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--border)', borderRadius: 7, background: 'transparent', color: 'var(--text)', padding: '8px 11px', cursor: 'pointer', fontSize: 12 }}><DownloadSimpleIcon size={15} />Download sample CSV</button>
-          <button type="button" onClick={() => importFileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #dc2626', borderRadius: 7, background: 'transparent', color: '#dc2626', padding: '8px 11px', cursor: 'pointer', fontSize: 12 }}><UploadSimpleIcon size={15} />Choose CSV file</button>
-          <input ref={importFileRef} type="file" accept=".csv,text/csv" hidden onChange={event => { setImportFile(event.target.files?.[0] ?? null); setImportResult(null); event.target.value = ''; }} />
-          {importFile && <span style={{ alignSelf: 'center', color: 'var(--muted)', fontSize: 12 }}>{importFile.name}</span>}
-        </div>
-        {importResult && <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}>
+    <CsvImportModal
+      open={importOpen}
+      title="Import Airline Flights"
+      description="CSV columns: Flight Number, Base, City, Active. Existing flight numbers are skipped, so edit an existing row to change its base. Maximum 500 rows per import."
+      file={importFile}
+      loading={importing}
+      loadingLabel="Importing…"
+      submitLabel="Import flights"
+      onDownloadSample={downloadSample}
+      onFileChange={file => { setImportFile(file); setImportResult(null); }}
+      onSubmit={() => void importFlights()}
+      onClose={() => setImportOpen(false)}
+    >
+      {importResult && <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 10, fontSize: 12 }}>
           <strong>{importResult.imported} flight(s) imported</strong><span style={{ color: 'var(--muted)' }}> · {importResult.skipped.length} row(s) skipped</span>
           {!!importResult.skipped.length && <div style={{ maxHeight: 180, overflowY: 'auto', marginTop: 10 }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr>{['Row', 'Flight number', 'Reason'].map(label => <th key={label} style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>{label}</th>)}</tr></thead><tbody>{importResult.skipped.map((item, index) => <tr key={`${item.rowNumber}-${index}`}><td style={{ padding: '6px 8px' }}>{item.rowNumber}</td><td style={{ padding: '6px 8px' }}>{item.flightNumber}</td><td style={{ padding: '6px 8px', color: '#b91c1c' }}>{item.reason}</td></tr>)}</tbody></table></div>}
-        </div>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <button type="button" disabled={importing} onClick={() => setImportOpen(false)} style={{ border: '1px solid var(--border)', borderRadius: 7, background: 'transparent', color: 'var(--text)', padding: '8px 13px', cursor: 'pointer' }}>Close</button>
-          <button type="button" disabled={importing || !importFile} onClick={() => void importFlights()} style={{ border: 0, borderRadius: 7, background: '#dc2626', color: '#fff', padding: '8px 14px', cursor: importing || !importFile ? 'not-allowed' : 'pointer', opacity: importing || !importFile ? .55 : 1 }}>{importing ? 'Importing…' : 'Import flights'}</button>
-        </div>
-      </div>
-    </Modal>
+      </div>}
+    </CsvImportModal>
   </div>;
 }

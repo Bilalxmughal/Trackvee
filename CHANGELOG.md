@@ -10,8 +10,9 @@
 - Deploy migration 069, pass API build/regression checks, restart `trackvee-api`, and verify the API health endpoint (expected unauthenticated HTTP 401) in GitHub Actions run `49628265802`.
 - Fix Duty Sheet airline selection by using a dedicated permission-scoped options route and allowing airlines to be linked to their client organization from Airline Clients.
 - Deploy the Duty Sheet selection fix; API build, 97 regression tests, API health check, and Admin/Portal/website Vercel deployments pass in commit `43fa223` / GitHub Actions run `49631683377`.
-- Add the airline Flights catalog with flight/base CRUD and add LHE/ISB/KHI/Needs review filters to Duty Sheet review. Migration 070 and code are local only; per-base route optimization and saved plans remain unimplemented.
+- Add the airline Flights catalog with flight/base CRUD and add LHE/ISB/KHI/Needs review filters to Duty Sheet review. Source is on `main`; production migration 070 status is not verified. Per-base route optimization and saved plans remain unimplemented.
 - Add Flights CSV import/export and a downloadable sample template. Imports validate flight number/base/city, limit batches to 500, and report invalid/repeated/existing rows without changing existing mappings.
+- Standardize Admin import/export buttons and CSV import modal across Crew, Flights, Vehicles, Devices and other export pages with shared components, while keeping each module's permissions, parsing, previews and result reporting intact.
 
 ### Fixed
 - [Admin/Vercel] Pin deployment installs to pnpm 12.4.2 with the frozen workspace lockfile; npm fallback cannot resolve `workspace:*` packages.

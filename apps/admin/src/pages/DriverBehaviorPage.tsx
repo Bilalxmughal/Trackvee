@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
-import { PulseIcon as IconActivity, XIcon as IconX, EyeIcon as IconEye, TrashIcon as IconTrash, WarningIcon as IconAlertTriangle, GaugeIcon as IconGauge, ArrowRightIcon as IconArrowNarrowRight, ArrowClockwiseIcon as IconRotateClockwise, CaretDownIcon as IconChevronDown, CaretRightIcon as IconChevronRight, MapPinIcon as IconMapPin, ArrowLeftIcon as IconArrowLeft, DownloadSimpleIcon as IconDownload } from '@phosphor-icons/react';
+import { PulseIcon as IconActivity, XIcon as IconX, EyeIcon as IconEye, TrashIcon as IconTrash, WarningIcon as IconAlertTriangle, GaugeIcon as IconGauge, ArrowRightIcon as IconArrowNarrowRight, ArrowClockwiseIcon as IconRotateClockwise, CaretDownIcon as IconChevronDown, CaretRightIcon as IconChevronRight, MapPinIcon as IconMapPin, ArrowLeftIcon as IconArrowLeft } from '@phosphor-icons/react';
 import api from '../api/client';
+import ExportButton from '../components/ExportButton';
 import { useAuth } from '../contexts/AuthContext';
 import { useOrgRolePerms } from '../contexts/OrgRolePermsContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
@@ -614,9 +615,7 @@ export default function DriverBehaviorPage() {
                   />
                 </div>
               )}
-              {(!isAdmin || canExportScores) && <button onClick={exportCSV} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer', marginLeft: isAdmin ? 0 : 'auto' }}>
-                <IconDownload size={13} /> Export
-              </button>}
+              {(!isAdmin || canExportScores) && <div style={{ marginLeft: isAdmin ? 0 : 'auto' }}><ExportButton onClick={exportCSV} /></div>}
             </div>
 
             {loading ? <SkeletonTable cols={isAdmin ? 10 : 9} /> : (
