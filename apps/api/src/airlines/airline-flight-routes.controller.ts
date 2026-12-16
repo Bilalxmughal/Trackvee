@@ -5,7 +5,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { User } from '../users/entities/user.entity.js';
 import { AirlineAccessGuard } from './airline-access.guard.js';
 import { AirlineFlightRoutesService } from './airline-flight-routes.service.js';
-import { CreateAirlineFlightRouteDto, UpdateAirlineFlightRouteDto } from './dto/airline-flight-route.dto.js';
+import { BulkImportAirlineFlightsDto, CreateAirlineFlightRouteDto, UpdateAirlineFlightRouteDto } from './dto/airline-flight-route.dto.js';
 
 @ApiTags('airline-flight-routes')
 @ApiBearerAuth()
@@ -17,6 +17,16 @@ export class AirlineFlightRoutesController {
   @Get()
   list(@CurrentUser() user: User, @Param('airlineId', ParseUUIDPipe) airlineId: string) {
     return this.flights.list(user, airlineId);
+  }
+
+  @Get('export')
+  export(@CurrentUser() user: User, @Param('airlineId', ParseUUIDPipe) airlineId: string) {
+    return this.flights.list(user, airlineId);
+  }
+
+  @Post('import')
+  import(@CurrentUser() user: User, @Param('airlineId', ParseUUIDPipe) airlineId: string, @Body() body: BulkImportAirlineFlightsDto) {
+    return this.flights.bulkImport(user, airlineId, body.items);
   }
 
   @Post()

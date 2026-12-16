@@ -881,10 +881,12 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 ## KI-084 — Keep airline base grouping separate from optimization
 
-**Status:** Flights catalog and Duty Sheet base filters implemented locally; migration 070 not pushed
+**Status:** Flights catalog, CSV import/export and Duty Sheet base filters implemented locally; migration 070 not pushed
 
 **Area:** Airline duty sheet / city-based dispatch
 
 **Cause:** A flight number needs an airline-specific operating base mapping; From/To direction does not reliably describe the fleet's assigned base. An import review filter is also not a route optimizer or saved dispatch plan.
 
 **Rule:** Match each duty-sheet sector by exact normalized flight number to that airline's active Flights catalog; use its assigned base and derived city for the sector and sequence-linked crew rows. Never infer a base from From/To. Keep unmatched and conflicting sequences in Needs review. Do not claim a grouped import is an optimized plan. Persist and optimize each base independently only after the route optimizer and plan-version workflow exist, and flag multi-base crew duties before partitioning.
+
+CSV import rule: treat the sample template as the column contract, validate that city matches base, cap each request at 500 rows, and never overwrite an existing flight-number mapping implicitly. Report skipped row numbers and reasons.

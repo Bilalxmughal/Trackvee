@@ -112,6 +112,8 @@ test('duty-sheet option route uses duty-sheet view instead of airline-client vie
     [{ key: 'airlines.flights', action: 'view' }],
   );
   assert.deepEqual(resolvePermission('POST', '/api/v1/airlines/airline-a/flights'), [{ key: 'airlines.flights', action: 'add' }]);
+  assert.deepEqual(resolvePermission('POST', '/api/v1/airlines/airline-a/flights/import'), [{ key: 'airlines.flights', action: 'import' }]);
+  assert.deepEqual(resolvePermission('GET', '/api/v1/airlines/airline-a/flights/export'), [{ key: 'airlines.flights', action: 'export' }]);
   assert.deepEqual(resolvePermission('PATCH', '/api/v1/airlines/airline-a/flights/route-a'), [{ key: 'airlines.flights', action: 'edit' }]);
   assert.deepEqual(resolvePermission('DELETE', '/api/v1/airlines/airline-a/flights/route-a'), [{ key: 'airlines.flights', action: 'delete' }]);
 });

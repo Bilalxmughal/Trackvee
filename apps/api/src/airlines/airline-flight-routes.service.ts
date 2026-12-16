@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Airline } from './entities/airline.entity.js';
 import { User } from '../users/entities/user.entity.js';
-import { CreateAirlineFlightRouteDto } from './dto/airline-flight-route.dto.js';
+import { AirlineFlightImportItemDto, CreateAirlineFlightRouteDto } from './dto/airline-flight-route.dto.js';
 import { getAirlineBaseCity } from './flight-base.js';
 
 const INTERNAL_ROLES = new Set(['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer']);
@@ -56,6 +56,55 @@ export class AirlineFlightRoutesService {
       if ((error as { code?: string })?.code === '23505') throw new ConflictException('This flight number already exists for this airline');
       throw error;
     }
+  }
+
+  async bulkImport(user: User, airlineId: string, items: AirlineFlightImportItemDto[]) {
+    const airline = await this.ownedAirline(user, airlineId);
+    if (!Array.isArray(items) || items.length < 1 || items.length > 500) {
+      throw new BadRequestException('Import between 1 and 500 flights at a time');
+    }
+    const normalized = items.map((item, index) => {
+      const route = this.normalize(item);
+      const expectedCity = getAirlineBaseCity(route.baseCode);
+      if (item.cityName !== expectedCity) {
+        throw new BadRequestException(`Row ${index + 2}: ${route.baseCode} must use city ${expectedCity}`);
+      }
+      return { ...route, rowNumber: item.sourceRow ?? index + 2 };
+    });
+
+    const unique = new Map<string, (typeof normalized)[number]>();
+    const repeated: Array<{ rowNumber: number; flightNumber: string; reason: string }> = [];
+    for (const item of normalized) {
+      if (unique.has(item.flightNumber)) {
+        repeated.push({ rowNumber: item.rowNumber, flightNumber: item.flightNumber, reason: 'Repeated flight number in this file' });
+      } else unique.set(item.flightNumber, item);
+    }
+    const insertItems = [...unique.values()];
+    const inserted = await this.dataSource.transaction(async manager => {
+      const parameters: unknown[] = [];
+      const tuples = insertItems.map((item, index) => {
+        const offset = index * 7;
+        parameters.push(airline.organizationId, airlineId, item.flightNumber, item.baseCode, item.isActive, user.id, user.id);
+        return `($${offset + 1},$${offset + 2},$${offset + 3},$${offset + 4},$${offset + 5},$${offset + 6},$${offset + 7})`;
+      });
+      return manager.query(`
+        INSERT INTO airline_flight_routes (
+          organization_id, airline_id, flight_number, base_code, is_active, created_by, updated_by
+        ) VALUES ${tuples.join(',')}
+        ON CONFLICT (airline_id, flight_number) DO NOTHING
+        RETURNING flight_number AS "flightNumber"
+      `, parameters) as Promise<Array<{ flightNumber: string }>>;
+    });
+    const insertedNumbers = new Set(inserted.map(item => item.flightNumber));
+    const skipped = [
+      ...repeated,
+      ...insertItems.filter(item => !insertedNumbers.has(item.flightNumber)).map(item => ({
+        rowNumber: item.rowNumber,
+        flightNumber: item.flightNumber,
+        reason: 'Flight number already exists for this airline',
+      })),
+    ];
+    return { imported: inserted.length, skipped };
   }
 
   async update(user: User, airlineId: string, flightId: string, body: CreateAirlineFlightRouteDto) {

@@ -20,6 +20,8 @@ Airline Dispatch Phases 1–3 are deployed; migrations 067–069 are applied. Ph
 
 Airline flight catalog and city-base review are implemented locally: Flights stores one airline-scoped mapping per flight number and base; the city is derived from that base (LHE/Lahore, ISB/Islamabad, KHI/Karachi). Duty Sheet import matches by normalized flight number and filters rows by base. Unmatched flights remain for operator review. Migration 070 and source are not pushed. This prepares city groups; Google route optimization and persisted city plans are still not implemented. A server-side Route Optimization credential and location-data access gates remain prerequisites.
 
+Airline Flights now includes permission-gated CSV import/export and a sample template. Import checks the base/city pair, skips duplicates or already-existing flight numbers, and displays row-level reasons. Admin/API source is local and not pushed.
+
 Duty Sheet airline selection now uses a dedicated `airlines.duty-sheets.view` endpoint. Airline create/edit exposes client organization linking, and the empty selector explains how to link an airline. The code is deployed; verify the existing airline-to-organization assignment in Admin. No production records were changed.
 
 Portal and Mobile dashboards now support combined City and Vehicle Group filters across fleet metrics and dashboard lists. Filter data remains limited to the signed-in user's vehicle scope; Portal build and Mobile typecheck pass locally. Source changes are included in the current push; Vercel and physical-device verification remain pending.

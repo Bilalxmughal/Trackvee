@@ -82,6 +82,8 @@ export function resolvePermission(method: string, rawPath: string, targetRole?: 
     if (parts[1] === 'flight-clients') return [{ key: 'airlines.flights', action: 'view' }];
     if (parts[1] === 'client-organizations') return [{ key: 'airlines.clients', action: 'view' }];
     if (parts[2] === 'flights') {
+      if (parts[3] === 'import') return [{ key: 'airlines.flights', action: 'import' }];
+      if (parts[3] === 'export') return [{ key: 'airlines.flights', action: 'export' }];
       if (parts.length === 3 || parts.length === 4 && parts[3] === '') return [{ key: 'airlines.flights', action: method === 'GET' ? 'view' : 'add' }];
       return [{ key: 'airlines.flights', action: verb === 'delete' ? 'delete' : method === 'GET' ? 'view' : 'edit' }];
     }

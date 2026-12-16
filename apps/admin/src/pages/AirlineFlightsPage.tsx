@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AirplaneIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AirplaneIcon, DownloadSimpleIcon, PencilSimpleIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
@@ -7,6 +7,7 @@ import Modal from '../components/Modal';
 import FormField, { FormActions, inputStyle } from '../components/FormField';
 import Spinner from '../components/Spinner';
 import TableCard from '../components/TableCard';
+import ExportButton from '../components/ExportButton';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useInternalRolePerms } from '../contexts/InternalRolePermsContext';
@@ -25,6 +26,43 @@ const baseOptions = [
 ] as const;
 const getBaseCity = (baseCode: string) => baseOptions.find(item => item.code === baseCode)?.city ?? 'Needs review';
 
+function parseCsvDocument(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let quoted = false;
+  for (let index = 0; index < text.length; index++) {
+    const char = text[index];
+    if (index === 0 && char === '\uFEFF') continue;
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') { value += '"'; index++; }
+      else if (char === '"') quoted = false;
+      else value += char;
+      continue;
+    }
+    if (char === '"' && value.length === 0) quoted = true;
+    else if (char === ',') { row.push(value.trim()); value = ''; }
+    else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[index + 1] === '\n') index++;
+      row.push(value.trim()); value = '';
+      if (row.some(cell => cell.length > 0)) rows.push(row);
+      row = [];
+    } else value += char;
+  }
+  if (quoted) throw new Error('CSV contains an unfinished quoted field');
+  row.push(value.trim());
+  if (row.some(cell => cell.length > 0)) rows.push(row);
+  return rows;
+}
+
+function downloadCsv(filename: string, rows: unknown[][]) {
+  const csv = `\uFEFF${rows.map(row => row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const anchor = Object.assign(document.createElement('a'), { href: url, download: filename });
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export default function AirlineFlightsPage() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -33,6 +71,8 @@ export default function AirlineFlightsPage() {
   const canAdd = can(role, 'airlines.flights', 'add');
   const canEdit = can(role, 'airlines.flights', 'edit');
   const canDelete = can(role, 'airlines.flights', 'delete');
+  const canImport = can(role, 'airlines.flights', 'import');
+  const canExport = can(role, 'airlines.flights', 'export');
   const [airlines, setAirlines] = useState<AirlineOption[]>([]);
   const [airlineId, setAirlineId] = useState('');
   const [routes, setRoutes] = useState<FlightRoute[]>([]);
@@ -44,6 +84,11 @@ export default function AirlineFlightsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FlightForm>(blankForm);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ imported: number; skipped: Array<{ rowNumber: number; flightNumber: string; reason: string }> } | null>(null);
+  const importFileRef = useRef<HTMLInputElement>(null);
 
   const refreshRoutes = useCallback(async (id = airlineId) => {
     if (!id) { setRoutes([]); setLoading(false); return; }
@@ -101,9 +146,78 @@ export default function AirlineFlightsPage() {
     } catch (e: any) { toast(e.response?.data?.message || 'Could not delete flight route', 'error'); }
   };
 
+  const downloadSample = () => downloadCsv('airline-flights-sample.csv', [
+    ['Flight Number', 'Base', 'City', 'Active'],
+    ['100', 'LHE', 'Lahore', 'true'],
+    ['300', 'ISB', 'Islamabad', 'true'],
+    ['500', 'KHI', 'Karachi', 'true'],
+  ]);
+
+  const exportFlights = async () => {
+    if (!airlineId) return;
+    try {
+      const { data } = await api.get<FlightRoute[]>(`/airlines/${airlineId}/flights/export`);
+      downloadCsv(`airline-flights-${new Date().toISOString().slice(0, 10)}.csv`, [
+        ['Flight Number', 'Base', 'City', 'Active'],
+        ...data.filter(route => (baseFilter === 'All' || route.baseCode === baseFilter)
+          && `${route.flightNumber} ${route.baseCode} ${route.cityName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()))
+          .map(route => [route.flightNumber, route.baseCode, route.cityName ?? getBaseCity(route.baseCode), route.isActive ? 'true' : 'false']),
+      ]);
+    } catch (e: any) { toast(e.response?.data?.message || 'Could not export airline flights', 'error'); }
+  };
+
+  const importFlights = async () => {
+    if (!airlineId || !importFile) { toast('Choose a CSV file first', 'error'); return; }
+    if (importFile.size > 1_000_000) { toast('CSV file must be smaller than 1 MB', 'error'); return; }
+    setImporting(true); setImportResult(null);
+    try {
+      const rows = parseCsvDocument(await importFile.text());
+      if (rows.length < 2) throw new Error('CSV must include a header and at least one flight row');
+      const header = rows[0].map(value => value.trim().toLowerCase().replace(/[^a-z]/g, ''));
+      const index = { flightNumber: header.indexOf('flightnumber'), base: header.indexOf('base'), city: header.indexOf('city'), active: header.indexOf('active') };
+      if (index.flightNumber < 0 || index.base < 0 || index.city < 0) throw new Error('CSV must contain Flight Number, Base, and City columns');
+      if (rows.length - 1 > 500) throw new Error('Import is limited to 500 flight rows at a time');
+
+      const skipped: Array<{ rowNumber: number; flightNumber: string; reason: string }> = [];
+      const items: Array<{ flightNumber: string; baseCode: FlightRoute['baseCode']; cityName: string; isActive: boolean; sourceRow: number }> = [];
+      const seen = new Set<string>();
+      rows.slice(1).forEach((cells, offset) => {
+        const rowNumber = offset + 2;
+        const flightNumber = (cells[index.flightNumber] ?? '').trim().toUpperCase();
+        const baseCode = (cells[index.base] ?? '').trim().toUpperCase();
+        const cityName = (cells[index.city] ?? '').trim();
+        const activeValue = index.active < 0 || !(cells[index.active] ?? '').trim() ? 'true' : cells[index.active].trim().toLowerCase();
+        const normalizedCity = baseOptions.find(base => base.city.toLowerCase() === cityName.toLowerCase())?.city;
+        const key = flightNumber;
+        let reason = '';
+        if (!/^[A-Z0-9]{1,20}$/.test(flightNumber)) reason = 'Flight number is missing or invalid';
+        else if (!baseOptions.some(base => base.code === baseCode)) reason = 'Base must be LHE, ISB, or KHI';
+        else if (!normalizedCity || normalizedCity !== getBaseCity(baseCode)) reason = 'City does not match the selected base';
+        else if (!['true', 'false', 'yes', 'no', '1', '0'].includes(activeValue)) reason = 'Active must be true or false';
+        else if (seen.has(key)) reason = 'Flight number is repeated in this file';
+        if (reason) {
+          skipped.push({ rowNumber, flightNumber: flightNumber || '—', reason });
+          return;
+        }
+        seen.add(key);
+        items.push({ flightNumber, baseCode: baseCode as FlightRoute['baseCode'], cityName: normalizedCity!, isActive: ['true', 'yes', '1'].includes(activeValue), sourceRow: rowNumber });
+      });
+      if (!items.length) { setImportResult({ imported: 0, skipped }); return; }
+      const { data } = await api.post<{ imported: number; skipped: typeof skipped }>(`/airlines/${airlineId}/flights/import`, { items });
+      setImportResult({ imported: data.imported, skipped: [...skipped, ...data.skipped] });
+      await refreshRoutes(airlineId);
+      toast(`${data.imported} flight(s) imported`);
+    } catch (e: any) {
+      const message = e.response?.data?.message || e.message || 'Could not import airline flights';
+      toast(Array.isArray(message) ? message.join('; ') : message, 'error');
+    } finally { setImporting(false); }
+  };
+
   return <div>
     <PageHeader title="Airline Flights" subtitle="Assign each flight number to its operating base and city for duty-sheet matching." action={<div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
       <select aria-label="Airline client" value={airlineId} onChange={e => setAirlineId(e.target.value)} style={{ ...inputStyle, minWidth: 200 }}><option value="">Select airline client</option>{airlines.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+      {canExport && <ExportButton onClick={() => void exportFlights()} />}
+      {canImport && <button type="button" onClick={() => { setImportOpen(true); setImportFile(null); setImportResult(null); }} disabled={!airlineId} style={{ display: 'inline-flex', gap: 7, alignItems: 'center', border: '1px solid #dc2626', borderRadius: 8, background: 'transparent', color: '#dc2626', padding: '9px 12px', fontWeight: 600, cursor: 'pointer', opacity: airlineId ? 1 : .6 }}><UploadSimpleIcon size={16} />Import</button>}
       {canAdd && <button type="button" onClick={openCreate} disabled={!airlineId} style={{ display: 'inline-flex', gap: 7, alignItems: 'center', border: 0, borderRadius: 8, background: '#dc2626', color: '#fff', padding: '10px 14px', fontWeight: 600, cursor: 'pointer', opacity: airlineId ? 1 : .6 }}><PlusIcon size={16} />Add flight</button>}
     </div>} />
     {!airlines.length && !loading && <div style={{ margin: '0 24px 16px', padding: 16, border: '1px solid var(--border)', borderRadius: 9, color: 'var(--muted)' }}>No airline is linked to a client organization yet. Link one in Airline Clients, then return here.</div>}
@@ -126,7 +240,7 @@ export default function AirlineFlightsPage() {
       </tr>)}
       {!filtered.length && <tr><td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>{routes.length ? 'No flights match these filters.' : 'No flights configured for this airline yet.'}</td></tr>}</tbody>
     </table></TableCard></div>}
-    <Modal open={modalOpen} title={editingId ? 'Edit flight route' : 'Add flight route'} onClose={() => setModalOpen(false)} width={520}>
+    <Modal open={modalOpen} title={editingId ? 'Edit flight' : 'Add flight'} onClose={() => setModalOpen(false)} width={520}>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
           <FormField label="Flight number"><input required maxLength={20} value={form.flightNumber} onChange={e => setForm(old => ({ ...old, flightNumber: e.target.value.toUpperCase() }))} placeholder="100" style={inputStyle} /></FormField>
@@ -136,6 +250,27 @@ export default function AirlineFlightsPage() {
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--text)', fontSize: 12, margin: '4px 0 14px' }}><input type="checkbox" checked={form.isActive} onChange={e => setForm(old => ({ ...old, isActive: e.target.checked }))} /> Active for duty-sheet matching</label>
         <FormActions onClose={() => setModalOpen(false)} loading={busy} submitLabel={editingId ? 'Save changes' : 'Add flight'} />
       </form>
+    </Modal>
+    <Modal open={importOpen} title="Import Airline Flights" onClose={() => { if (!importing) setImportOpen(false); }} width={680}>
+      <div style={{ display: 'grid', gap: 14 }}>
+        <div style={{ padding: 14, border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)', color: 'var(--muted)', fontSize: 12, lineHeight: 1.6 }}>
+          CSV columns: <strong>Flight Number, Base, City, Active</strong>. Download the sample, fill it, then upload it here. Existing flight numbers are skipped; edit an existing row to change its base. Maximum 500 rows per import.
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" onClick={downloadSample} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid var(--border)', borderRadius: 7, background: 'transparent', color: 'var(--text)', padding: '8px 11px', cursor: 'pointer', fontSize: 12 }}><DownloadSimpleIcon size={15} />Download sample CSV</button>
+          <button type="button" onClick={() => importFileRef.current?.click()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, border: '1px solid #dc2626', borderRadius: 7, background: 'transparent', color: '#dc2626', padding: '8px 11px', cursor: 'pointer', fontSize: 12 }}><UploadSimpleIcon size={15} />Choose CSV file</button>
+          <input ref={importFileRef} type="file" accept=".csv,text/csv" hidden onChange={event => { setImportFile(event.target.files?.[0] ?? null); setImportResult(null); event.target.value = ''; }} />
+          {importFile && <span style={{ alignSelf: 'center', color: 'var(--muted)', fontSize: 12 }}>{importFile.name}</span>}
+        </div>
+        {importResult && <div style={{ padding: 12, border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }}>
+          <strong>{importResult.imported} flight(s) imported</strong><span style={{ color: 'var(--muted)' }}> · {importResult.skipped.length} row(s) skipped</span>
+          {!!importResult.skipped.length && <div style={{ maxHeight: 180, overflowY: 'auto', marginTop: 10 }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr>{['Row', 'Flight number', 'Reason'].map(label => <th key={label} style={{ textAlign: 'left', padding: '6px 8px', borderBottom: '1px solid var(--border)', color: 'var(--muted)' }}>{label}</th>)}</tr></thead><tbody>{importResult.skipped.map((item, index) => <tr key={`${item.rowNumber}-${index}`}><td style={{ padding: '6px 8px' }}>{item.rowNumber}</td><td style={{ padding: '6px 8px' }}>{item.flightNumber}</td><td style={{ padding: '6px 8px', color: '#b91c1c' }}>{item.reason}</td></tr>)}</tbody></table></div>}
+        </div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <button type="button" disabled={importing} onClick={() => setImportOpen(false)} style={{ border: '1px solid var(--border)', borderRadius: 7, background: 'transparent', color: 'var(--text)', padding: '8px 13px', cursor: 'pointer' }}>Close</button>
+          <button type="button" disabled={importing || !importFile} onClick={() => void importFlights()} style={{ border: 0, borderRadius: 7, background: '#dc2626', color: '#fff', padding: '8px 14px', cursor: importing || !importFile ? 'not-allowed' : 'pointer', opacity: importing || !importFile ? .55 : 1 }}>{importing ? 'Importing…' : 'Import flights'}</button>
+        </div>
+      </div>
     </Modal>
   </div>;
 }
