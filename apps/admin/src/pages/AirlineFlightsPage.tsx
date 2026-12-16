@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AirplaneIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
+import { PencilSimpleIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react';
 import type { UserRole } from '@yotrack/types';
 import api from '../api/client';
 import PageHeader from '../components/PageHeader';
@@ -79,6 +79,10 @@ export default function AirlineFlightsPage() {
   const [routes, setRoutes] = useState<FlightRoute[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [selectedRouteIds, setSelectedRouteIds] = useState<Set<string>>(() => new Set());
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [bulkDeleteText, setBulkDeleteText] = useState('');
+  const [bulkDeleteBusy, setBulkDeleteBusy] = useState(false);
   const [error, setError] = useState('');
   const [baseFilter, setBaseFilter] = useState('All');
   const [search, setSearch] = useState('');
@@ -118,6 +122,20 @@ export default function AirlineFlightsPage() {
     (baseFilter === 'All' || route.baseCode === baseFilter)
     && `${route.flightNumber} ${route.baseCode} ${route.cityName ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())),
   [routes, baseFilter, search]);
+  const selectedRoutes = filtered.filter(route => selectedRouteIds.has(route.id));
+  const allFilteredSelected = filtered.length > 0 && filtered.every(route => selectedRouteIds.has(route.id));
+  const someFilteredSelected = filtered.some(route => selectedRouteIds.has(route.id));
+  useEffect(() => { setSelectedRouteIds(new Set()); }, [airlineId, baseFilter, search]);
+  const toggleRouteSelection = (routeId: string, checked: boolean) => setSelectedRouteIds(previous => {
+    const next = new Set(previous);
+    if (checked) next.add(routeId); else next.delete(routeId);
+    return next;
+  });
+  const toggleFilteredSelection = (checked: boolean) => setSelectedRouteIds(previous => {
+    const next = new Set(previous);
+    filtered.forEach(route => checked ? next.add(route.id) : next.delete(route.id));
+    return next;
+  });
   const baseCounts = useMemo(() => Object.fromEntries(baseOptions.map(({ code }) => [code, routes.filter(route => route.baseCode === code).length])), [routes]);
 
   const openCreate = () => { setEditingId(null); setForm(blankForm); setModalOpen(true); };
@@ -144,6 +162,21 @@ export default function AirlineFlightsPage() {
       await api.delete(`/airlines/${airlineId}/flights/${route.id}`);
       toast('Flight deleted'); await refreshRoutes(airlineId);
     } catch (e: any) { toast(e.response?.data?.message || 'Could not delete flight route', 'error'); }
+  };
+  const deleteSelected = async () => {
+    if (!canDelete || bulkDeleteBusy || bulkDeleteText !== 'DELETE' || !airlineId || !selectedRoutes.length) return;
+    setBulkDeleteBusy(true);
+    const results = await Promise.allSettled(selectedRoutes.map(route => api.delete(`/airlines/${airlineId}/flights/${route.id}`)));
+    const deletedIds = new Set<string>();
+    const failedIds = new Set<string>();
+    results.forEach((result, index) => (result.status === 'fulfilled' ? deletedIds : failedIds).add(selectedRoutes[index].id));
+    setSelectedRouteIds(failedIds);
+    setBulkDeleteConfirm(false);
+    setBulkDeleteText('');
+    if (deletedIds.size) toast(`${deletedIds.size} flight${deletedIds.size === 1 ? '' : 's'} deleted`);
+    if (failedIds.size) toast(`${failedIds.size} flight${failedIds.size === 1 ? '' : 's'} could not be deleted`, 'error');
+    await refreshRoutes(airlineId);
+    setBulkDeleteBusy(false);
   };
 
   const downloadSample = () => downloadCsv('airline-flights-sample.csv', [
@@ -230,20 +263,39 @@ export default function AirlineFlightsPage() {
     </div>
     <div style={{ display: 'flex', gap: 8, padding: '0 24px 12px', flexWrap: 'wrap', alignItems: 'center' }}>
       {['All', ...baseOptions.map(item => item.code)].map(base => <button key={base} type="button" onClick={() => setBaseFilter(base)} style={{ border: `1px solid ${baseFilter === base ? '#dc2626' : 'var(--border)'}`, color: baseFilter === base ? '#dc2626' : 'var(--text)', background: baseFilter === base ? '#fff5f5' : 'transparent', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', fontWeight: 600, fontSize: 12 }}>{base === 'All' ? 'All' : `${base} · ${getBaseCity(base)}`} <span style={{ color: 'var(--muted)' }}>{base === 'All' ? routes.length : baseCounts[base as keyof typeof baseCounts]}</span></button>)}
+      {canDelete && selectedRoutes.length > 0 && <>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>{selectedRoutes.length} selected</span>
+        <button type="button" onClick={() => { setBulkDeleteText(''); setBulkDeleteConfirm(true); }} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 11px', border: '1px solid #fecaca', borderRadius: 7, background: '#fff7f7', color: '#dc2626', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
+          <TrashIcon size={14} />Delete selected
+        </button>
+      </>}
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search flight or city" aria-label="Search airline flights" style={{ ...inputStyle, width: 220, marginLeft: 'auto' }} />
     </div>
     {error && <div role="alert" style={{ margin: '0 24px 12px', color: '#b91c1c', fontSize: 12 }}>{error}</div>}
     {loading ? <Spinner style={{ height: 220 }} /> : <div style={{ padding: '0 24px 24px' }}><TableCard style={{ padding: 0 }}><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-      <thead><tr>{['Flight number', 'Base', 'City', 'Status', 'Actions'].map(label => <th key={label} style={{ padding: '11px 12px', textAlign: 'left', color: 'var(--muted)', background: 'var(--surface)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
-      <tbody>{filtered.map(route => <tr key={route.id} style={{ borderBottom: '1px solid var(--border)' }}>
-        <td style={{ padding: '12px', fontWeight: 700, color: 'var(--text)' }}><AirplaneIcon size={15} style={{ verticalAlign: 'middle', marginRight: 7, color: '#dc2626' }} />{route.flightNumber}</td>
-        <td style={{ padding: '12px', fontWeight: 700, color: '#dc2626' }}>{route.baseCode}</td>
+      <thead><tr>{canDelete && <th style={{ width: 38, padding: '11px 12px', background: 'var(--surface)', borderBottom: '1px solid var(--border)' }}><input type="checkbox" aria-label="Select all filtered flights" aria-checked={someFilteredSelected && !allFilteredSelected ? 'mixed' : allFilteredSelected} checked={allFilteredSelected} ref={element => { if (element) element.indeterminate = someFilteredSelected && !allFilteredSelected; }} onChange={event => toggleFilteredSelection(event.currentTarget.checked)} /></th>}{['Flight number', 'Base', 'City', 'Status', 'Actions'].map(label => <th key={label} style={{ padding: '11px 12px', textAlign: 'left', color: 'var(--muted)', background: 'var(--surface)', borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
+      <tbody style={{ fontWeight: 400 }}>{filtered.map(route => <tr key={route.id} style={{ borderBottom: '1px solid var(--border)' }}>
+        {canDelete && <td style={{ padding: '12px' }}><input type="checkbox" aria-label={`Select flight ${route.flightNumber}`} checked={selectedRouteIds.has(route.id)} onChange={event => toggleRouteSelection(route.id, event.currentTarget.checked)} /></td>}
+        <td style={{ padding: '12px', fontWeight: 400, color: 'var(--text)' }}>{route.flightNumber}</td>
+        <td style={{ padding: '12px', fontWeight: 400, color: '#dc2626' }}>{route.baseCode}</td>
         <td style={{ padding: '12px', color: 'var(--text)' }}>{route.cityName ?? getBaseCity(route.baseCode)}</td>
         <td style={{ padding: '12px', color: route.isActive ? '#15803d' : 'var(--muted)' }}>{route.isActive ? 'Active' : 'Inactive'}</td>
         <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{canEdit && <button title="Edit flight" onClick={() => openEdit(route)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: 6, background: 'transparent', color: 'var(--text)', cursor: 'pointer', marginRight: 6 }}><PencilSimpleIcon size={15} /></button>}{canDelete && <button title="Delete flight" onClick={() => void remove(route)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: 6, background: 'transparent', color: '#b91c1c', cursor: 'pointer' }}><TrashIcon size={15} /></button>}</td>
       </tr>)}
-      {!filtered.length && <tr><td colSpan={5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>{routes.length ? 'No flights match these filters.' : 'No flights configured for this airline yet.'}</td></tr>}</tbody>
+      {!filtered.length && <tr><td colSpan={canDelete ? 6 : 5} style={{ padding: 28, textAlign: 'center', color: 'var(--muted)' }}>{routes.length ? 'No flights match these filters.' : 'No flights configured for this airline yet.'}</td></tr>}</tbody>
     </table></TableCard></div>}
+    <Modal open={bulkDeleteConfirm} title="Delete selected flights" onClose={() => { if (!bulkDeleteBusy) { setBulkDeleteConfirm(false); setBulkDeleteText(''); } }} width={460}>
+      <p style={{ fontSize: 13, color: 'var(--text)', marginBottom: 10 }}>This permanently deletes <strong>{selectedRoutes.length} selected flight records</strong>. Type <strong>DELETE</strong> to confirm.</p>
+      <div style={{ maxHeight: 112, overflowY: 'auto', marginBottom: 14, padding: '8px 10px', borderRadius: 8, background: 'var(--surface)', color: 'var(--muted)', fontSize: 12, lineHeight: 1.7 }}>
+        {selectedRoutes.slice(0, 6).map(route => <div key={route.id}>{route.flightNumber} · {route.baseCode} · {route.cityName ?? getBaseCity(route.baseCode)}</div>)}
+        {selectedRoutes.length > 6 && <div>and {selectedRoutes.length - 6} more…</div>}
+      </div>
+      <input style={{ ...inputStyle, marginBottom: 16 }} value={bulkDeleteText} onChange={event => setBulkDeleteText(event.target.value)} placeholder="Type DELETE" autoFocus disabled={bulkDeleteBusy} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <button type="button" disabled={bulkDeleteBusy} onClick={() => { setBulkDeleteConfirm(false); setBulkDeleteText(''); }} style={{ padding: '7px 16px', border: '1px solid var(--border)', borderRadius: 8, background: 'none', color: 'var(--text)', fontSize: 13, cursor: bulkDeleteBusy ? 'not-allowed' : 'pointer' }}>Cancel</button>
+        <button type="button" disabled={bulkDeleteText !== 'DELETE' || bulkDeleteBusy || !selectedRoutes.length} onClick={() => void deleteSelected()} style={{ padding: '7px 16px', background: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? '#dc2626' : 'var(--border)', color: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? '#fff' : 'var(--muted)', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 500, cursor: bulkDeleteText === 'DELETE' && !bulkDeleteBusy ? 'pointer' : 'not-allowed' }}>{bulkDeleteBusy ? 'Deleting…' : 'Delete selected'}</button>
+      </div>
+    </Modal>
     <Modal open={modalOpen} title={editingId ? 'Edit flight' : 'Add flight'} onClose={() => setModalOpen(false)} width={520}>
       <form onSubmit={e => { e.preventDefault(); void save(); }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>

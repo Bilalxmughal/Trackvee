@@ -13,6 +13,7 @@
 - Add the airline Flights catalog with flight/base CRUD and add LHE/ISB/KHI/Needs review filters to Duty Sheet review. Source is on `main`; production migration 070 status is not verified. Per-base route optimization and saved plans remain unimplemented.
 - Add Flights CSV import/export and a downloadable sample template. Imports validate flight number/base/city, limit batches to 500, and report invalid/repeated/existing rows without changing existing mappings.
 - Standardize Admin import/export buttons and CSV import modal across Crew, Flights, Vehicles, Devices and other export pages with shared components, while keeping each module's permissions, parsing, previews and result reporting intact.
+- Remove the flight icon from Airline Flights rows, add delete-permission-gated select-all and confirmed bulk deletion, and render row content in normal font weight.
 
 ### Fixed
 - [Admin/Vercel] Pin deployment installs to pnpm 12.4.2 with the frozen workspace lockfile; npm fallback cannot resolve `workspace:*` packages.
