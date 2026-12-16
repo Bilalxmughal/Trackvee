@@ -33,6 +33,7 @@ import { ToastProvider } from './contexts/ToastContext';
 const LiveSharePage = lazy(() => import('./pages/LiveSharePage'));
 const AirlinesPage = lazy(() => import('./pages/AirlinesPage'));
 const AirlineDutySheetsPage = lazy(() => import('./pages/AirlineDutySheetsPage'));
+const AirlineFlightsPage = lazy(() => import('./pages/AirlineFlightsPage'));
 const PushNotificationsPage = lazy(() => import('./pages/PushNotificationsPage'));
 const AppTrackingPage = lazy(() => import('./pages/AppTrackingPage'));
 const ServerPage = lazy(() => import('./pages/ServerPage'));
@@ -52,6 +53,7 @@ function RoleRoute({ page, children }: { page: string; children: React.ReactNode
   if (loading) return <Spinner style={{ height: '100vh' }} />;
   const airlinePage = page === 'airlines'
     ? (location.pathname.includes('/duty-sheets') ? 'airlines.duty-sheets'
+      : location.pathname.includes('/flights') ? 'airlines.flights'
       : location.pathname.includes('/dashboard') ? 'airlines.dashboard'
       : location.pathname.includes('/crew') ? 'airlines.crew'
         : location.pathname.includes('/vehicles') ? 'airlines.vehicles'
@@ -105,6 +107,7 @@ export default function App() {
         <Route path="/map" element={<RoleRoute page="map"><MapPage /></RoleRoute>} />
         <Route path="/command-center" element={<RoleRoute page="command-center"><CommandCenterPage /></RoleRoute>} />
         <Route path="/airlines/duty-sheets" element={<RoleRoute page="airlines"><AirlineDutySheetsPage /></RoleRoute>} />
+        <Route path="/airlines/flights" element={<RoleRoute page="airlines"><AirlineFlightsPage /></RoleRoute>} />
         <Route path="/airlines/*" element={<RoleRoute page="airlines"><AirlinesPage /></RoleRoute>} />
         <Route path="/client-users" element={<RoleRoute page="client-users"><ClientUsersPage /></RoleRoute>} />
         <Route path="/driver-behavior" element={<RoleRoute page="driver-behavior"><DriverBehaviorPage /></RoleRoute>} />

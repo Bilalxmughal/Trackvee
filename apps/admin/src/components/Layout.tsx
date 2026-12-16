@@ -71,6 +71,7 @@ const NAV_SECTIONS: Section[] = [
           { to: '/airlines/clients', icon: IconPlane, label: 'Clients', permission: 'airlines.clients' },
           { to: '/airlines/crew', icon: IconUsers, label: 'Crew', permission: 'airlines.crew' },
           { to: '/airlines/duty-sheets', icon: IconFilePdf, label: 'Duty Sheets', permission: 'airlines.duty-sheets' },
+          { to: '/airlines/flights', icon: IconPlane, label: 'Flights', permission: 'airlines.flights' },
           { to: '/airlines/vehicles', icon: IconCar, label: 'Vehicles', permission: 'airlines.vehicles' },
           { to: '/airlines/trips', icon: IconHistory, label: 'Trips', permission: 'airlines.trips' },
           { to: '/airlines/settings', icon: IconSettings, label: 'Settings', permission: 'airlines.settings' },

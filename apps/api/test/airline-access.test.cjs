@@ -107,6 +107,13 @@ test('duty-sheet option route uses duty-sheet view instead of airline-client vie
     resolvePermission('GET', '/api/v1/airlines/client-organizations'),
     [{ key: 'airlines.clients', action: 'view' }],
   );
+  assert.deepEqual(
+    resolvePermission('GET', '/api/v1/airlines/flight-clients'),
+    [{ key: 'airlines.flights', action: 'view' }],
+  );
+  assert.deepEqual(resolvePermission('POST', '/api/v1/airlines/airline-a/flights'), [{ key: 'airlines.flights', action: 'add' }]);
+  assert.deepEqual(resolvePermission('PATCH', '/api/v1/airlines/airline-a/flights/route-a'), [{ key: 'airlines.flights', action: 'edit' }]);
+  assert.deepEqual(resolvePermission('DELETE', '/api/v1/airlines/airline-a/flights/route-a'), [{ key: 'airlines.flights', action: 'delete' }]);
 });
 
 test('bulk trip deletion DTO rejects empty, repeated, and malformed IDs', async () => {

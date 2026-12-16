@@ -25,6 +25,8 @@ Follow the same Clean Light look, Trackvee red, expanded Airlines navigation on 
 - Update the existing Crew page and CSV import/export. Include Crew ID as a separate field/column alongside Crew Name, Designation and Location. Import should report missing IDs, duplicate IDs, invalid/missing coordinates and unresolved rows. Do not fuzzy-match by name or silently merge.
 - The supplied coordinate CSV currently has no Crew ID. It must gain a Crew ID column or be accompanied by an approved ID-to-location crosswalk before coordinates can safely join to crew. Invalid `(0,0)` coordinates remain unresolved.
 - Protect exact home coordinates with restricted APIs, role grants, audit and retention rules. Crew names and IDs can be listed for dispatch; residential points are visible only to explicitly authorized dispatch roles.
+- Maintain airline flight routes in **Airlines > Flights** with flight number, From, To and operating base. Match duty sheet sectors on the airline-scoped flight number and exact route. Any sector containing LHE (in either direction) has LHE base. For routes touching both ISB and KHI, require an explicit Flights catalog base instead of guessing.
+- After upload, expose LHE, ISB, KHI and Needs review filters so operators can review each city's imported sector and assigned crew rows separately. Future optimization must create one independent candidate per operating base and must not duplicate a multi-sector crew duty across plans without an explicit cross-base handling rule.
 
 ### Duty-sheet import and operational time
 
@@ -120,6 +122,7 @@ The current findings, local fixes and remaining decisions are tracked in [Phase 
 
 - Implement server-side Google Route Optimization integration and provider adapter; use OAuth secret from Hetzner environment, bounded timeouts, retries, idempotency, quota and spend metrics.
 - Convert crew pickup/dropoff jobs, vehicle capacities, driver windows, waiting service time, buffers and compatibility into an optimization request.
+- Partition a reviewed operational date into independent base requests using the accepted Flights catalog/base rules. Do not mix LHE, ISB and KHI vehicle pools; flag cross-base multi-sector crew work for dispatcher review.
 - Validate all hard constraints again in the API after response. Show skipped/unassigned tasks and infeasibility explanations; never relax hard rules silently.
 - Add provider contract/coverage/latency/cost testing for Lahore and route geometry/display terms. If optimizer limits are discovered, benchmark OR-Tools fallback using Google route matrix inputs.
 

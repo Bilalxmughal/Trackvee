@@ -38,8 +38,6 @@ The deployed tracker communicates with the YoTrack gateway using binary GT06 fra
 **Rule:**
 Protocol changes must be deliberate and tested against actual device packets.
 
----
-
 ## DEC-004 — Strict tenant isolation
 
 **Status:** Accepted
@@ -262,3 +260,15 @@ Server maintenance should use the same tested build, regression, migration, rest
 
 **Rule:**
 Protect Server view and execute separately through internal role permissions. Store any GitHub Actions dispatch credential only in the server environment with repository-scoped Actions write permission; keep it out of frontend variables and responses. Continue auditing each manual dispatch.
+
+---
+
+## DEC-019 — Classify airline flight sectors by an airline flight catalog
+
+**Status:** Accepted
+
+**Decision:**
+Maintain airline flight routes by flight number, From airport, To airport and operating base. Match duty sheet sectors against the airline-scoped route record. A sector touching LHE always belongs to LHE, including both LHE–ISB and ISB–LHE directions. When no route record exists, infer a base only when the sector has one unambiguous known base endpoint; otherwise require operator review.
+
+**Rule:**
+Keep airline-scoped routes and imported base snapshots tenant-safe. Do not infer an ISB/KHI base for a sector touching both bases without an explicit route catalog assignment. Group review and future optimization independently by operating base; do not describe grouped imports as optimized plans until the routing solver and plan persistence exist.

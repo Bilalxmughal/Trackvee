@@ -22,7 +22,7 @@ const typeLabels: Record<string, string> = {
 const sectorFields = [
   ['flightNumber', 'Flight number'], ['aircraft', 'Aircraft'], ['base', 'Base'], ['origin', 'Origin'], ['destination', 'Destination'], ['etdUtcTime', 'ETD (UTC)'], ['etaUtcTime', 'ETA (UTC)'], ['etdLocal', 'ETD (local)'], ['etaLocal', 'ETA (local)'], ['operationalDate', 'Operational date'], ['sequenceNo', 'Duty sequence'],
 ];
-const crewFields = [['crewId', 'Airline Crew ID'], ['name', 'Crew name'], ['designation', 'Designation'], ['sequenceNo', 'Duty sequence']];
+const crewFields = [['crewId', 'Airline Crew ID'], ['name', 'Crew name'], ['designation', 'Designation'], ['sequenceNo', 'Duty sequence'], ['base', 'Operating base']];
 
 export default function AirlineDutySheetsPage() {
   const { toast } = useToast();
@@ -45,6 +45,7 @@ export default function AirlineDutySheetsPage() {
   const [editorType, setEditorType] = useState('');
   const [editorValues, setEditorValues] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [baseFilter, setBaseFilter] = useState('All');
 
   const refreshImports = useCallback(async (id = airlineId) => {
     if (!id) { setImports([]); setSelected(null); return; }
@@ -142,6 +143,14 @@ export default function AirlineDutySheetsPage() {
   };
 
   const allRows = selected?.rows ?? [];
+  useEffect(() => { setBaseFilter('All'); }, [selected?.id]);
+  const baseRows = allRows.filter(row => row.rowType === 'flight-sector');
+  const baseCounts = Object.fromEntries(['LHE', 'ISB', 'KHI'].map(base => [base, baseRows.filter(row => String(row.normalizedData.base ?? '').toUpperCase() === base).length]));
+  const unresolvedBaseCount = baseRows.filter(row => !['LHE', 'ISB', 'KHI'].includes(String(row.normalizedData.base ?? '').toUpperCase())).length;
+  const visibleRows = baseFilter === 'All' ? allRows : allRows.filter(row => {
+    const rowBase = String(row.normalizedData.base ?? '').toUpperCase();
+    return baseFilter === 'Needs review' ? !['LHE', 'ISB', 'KHI'].includes(rowBase) : rowBase === baseFilter;
+  });
   const invalidCount = allRows.filter(row => row.status !== 'valid').length;
   const selectedAirline = airlines.find(item => item.id === airlineId);
   if (pageLoading) return <Spinner style={{ height: '60vh' }} />;
@@ -181,19 +190,32 @@ export default function AirlineDutySheetsPage() {
               : selected.status === 'failed' ? <><IconWarning size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />{selected.failureReason || 'This PDF could not be parsed. Upload the same file again to retry.'}</>
                 : invalidCount ? <><IconWarning size={14} style={{ verticalAlign: 'middle', marginRight: 5 }} />{invalidCount} rows need correction or confirmation. Rows are matched only by exact airline Crew ID.</> : 'All extracted rows passed review checks. Approval keeps this as an import draft; it does not create or publish a dispatch plan.'}
         </div>
-        {allRows.length > 0 && <TableCard style={{ padding: 0 }} maxHeight="calc(100vh - 260px)"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, minWidth: 900 }}>
-          <thead><tr>{['Source', 'Type', 'Sequence', 'Flight / Crew ID', 'Details', 'Validation', ''].map(label => <th key={label} style={{ position: 'sticky', top: 0, zIndex: 1, textAlign: 'left', padding: '10px 9px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
-          <tbody>{allRows.map(row => {
+        {allRows.length > 0 && <>
+          <div style={{ margin: '12px 0', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div><strong style={{ color: 'var(--text)', fontSize: 12 }}>Duty sheet by operating base</strong><div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 3 }}>LHE sectors are grouped at LHE, including both LHE–ISB and ISB–LHE. Unclear bases need review.</div></div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {['All', 'LHE', 'ISB', 'KHI', 'Needs review'].map(base => {
+                  const count = base === 'All' ? baseRows.length : base === 'Needs review' ? unresolvedBaseCount : baseCounts[base] ?? 0;
+                  return <button key={base} type="button" onClick={() => setBaseFilter(base)} style={{ border: `1px solid ${baseFilter === base ? '#dc2626' : 'var(--border)'}`, color: baseFilter === base ? '#dc2626' : 'var(--text)', background: baseFilter === base ? '#fff5f5' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>{base} <span style={{ color: 'var(--muted)' }}>{count}</span></button>;
+                })}
+              </div>
+            </div>
+            <div style={{ color: 'var(--muted)', fontSize: 10, marginTop: 8 }}>City groups are ready for review. Independent optimized plans will require the route-optimization phase.</div>
+          </div>
+          <TableCard style={{ padding: 0 }} maxHeight="calc(100vh - 260px)"><table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11, minWidth: 960 }}>
+          <thead><tr>{['Source', 'Type', 'Base', 'Sequence', 'Flight / Crew ID', 'Details', 'Validation', ''].map(label => <th key={label} style={{ position: 'sticky', top: 0, zIndex: 1, textAlign: 'left', padding: '10px 9px', background: 'var(--surface)', borderBottom: '1px solid var(--border)', color: 'var(--muted)', whiteSpace: 'nowrap' }}>{label}</th>)}</tr></thead>
+          <tbody>{visibleRows.map(row => {
             const data = row.normalizedData;
             const primary = row.rowType === 'flight-sector' ? String(data.flightNumber || 'Unmatched flight') : String(data.crewId || 'Missing Crew ID');
             const detail = row.rowType === 'flight-sector' ? `${data.origin || '—'} → ${data.destination || '—'} · ${data.etdUtcTime || '—'}–${data.etaUtcTime || '—'} UTC` : `${data.name || 'Name needs review'} · ${data.designation || '—'}`;
             return <tr key={row.id} style={{ borderBottom: '1px solid var(--border)' }}>
-              <td style={{ padding: '10px 9px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>Page {row.sourcePage} · row {row.rowIndex}</td><td style={{ padding: '10px 9px', color: 'var(--text)', whiteSpace: 'nowrap' }}>{typeLabels[row.rowType] || row.rowType}</td><td style={{ padding: '10px 9px', color: 'var(--text)' }}>{row.sequenceNo || '—'}</td><td style={{ padding: '10px 9px', color: 'var(--text)', fontWeight: 600 }}>{primary}</td><td style={{ padding: '10px 9px', color: 'var(--text)' }}>{detail}</td>
+              <td style={{ padding: '10px 9px', color: 'var(--muted)', whiteSpace: 'nowrap' }}>Page {row.sourcePage} · row {row.rowIndex}</td><td style={{ padding: '10px 9px', color: 'var(--text)', whiteSpace: 'nowrap' }}>{typeLabels[row.rowType] || row.rowType}</td><td style={{ padding: '10px 9px', color: data.base ? '#dc2626' : '#b45309', fontWeight: 600 }}>{String(data.base || 'Needs review')}</td><td style={{ padding: '10px 9px', color: 'var(--text)' }}>{row.sequenceNo || '—'}</td><td style={{ padding: '10px 9px', color: 'var(--text)', fontWeight: 600 }}>{primary}</td><td style={{ padding: '10px 9px', color: 'var(--text)' }}>{detail}</td>
               <td style={{ padding: '10px 9px', color: row.validationIssues.length ? '#b45309' : '#15803d', maxWidth: 260 }}>{row.validationIssues.length ? row.validationIssues.join('; ') : row.rowType === 'crew-assignment' || row.rowType === 'standby' ? `${String(data.matchStatus || 'unmatched')} by Crew ID` : 'Ready'}</td>
               <td style={{ padding: '8px 9px' }}>{selected.status === 'draft' && canEdit && <button title="Review or correct row" onClick={() => openEditor(row)} style={{ border: '1px solid var(--border)', borderRadius: 6, background: 'transparent', color: 'var(--text)', padding: 6, cursor: 'pointer' }}><IconEdit size={15} /></button>}</td>
             </tr>;
-          })}</tbody>
-        </table></TableCard>}
+          })}{!visibleRows.length && <tr><td colSpan={8} style={{ padding: 18, textAlign: 'center', color: 'var(--muted)' }}>No rows for this base filter.</td></tr>}</tbody>
+        </table></TableCard></>}
         {!allRows.length && selected.status === 'failed' && <div style={{ padding: 20, fontSize: 12, color: 'var(--muted)' }}>No rows were saved from this PDF. Upload the same file again to retry.</div>}
       </section>}
     </div>}

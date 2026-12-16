@@ -24,6 +24,11 @@ export class AirlinesController {
     return this.svc.listDutySheetAirlines(user);
   }
 
+  @Get('flight-clients')
+  listFlightClients(@CurrentUser() user: User) {
+    return this.svc.listDutySheetAirlines(user);
+  }
+
   @Get('client-organizations')
   listClientOrganizations(@CurrentUser() user: User) {
     return this.svc.listAirlineClientOrganizations(user);

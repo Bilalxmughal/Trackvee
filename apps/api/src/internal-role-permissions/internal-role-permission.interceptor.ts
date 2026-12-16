@@ -79,7 +79,12 @@ export function resolvePermission(method: string, rawPath: string, targetRole?: 
   }
   if (root === 'airlines') {
     if (parts[1] === 'duty-sheet-clients') return [{ key: 'airlines.duty-sheets', action: 'view' }];
+    if (parts[1] === 'flight-clients') return [{ key: 'airlines.flights', action: 'view' }];
     if (parts[1] === 'client-organizations') return [{ key: 'airlines.clients', action: 'view' }];
+    if (parts[2] === 'flights') {
+      if (parts.length === 3 || parts.length === 4 && parts[3] === '') return [{ key: 'airlines.flights', action: method === 'GET' ? 'view' : 'add' }];
+      return [{ key: 'airlines.flights', action: verb === 'delete' ? 'delete' : method === 'GET' ? 'view' : 'edit' }];
+    }
     if (parts[2] === 'duty-sheets') {
       const restPath = parts.slice(3);
       const action = restPath.at(-1) === 'approve' ? 'manage'

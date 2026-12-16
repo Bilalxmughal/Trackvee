@@ -10,6 +10,7 @@ import { AirlineDutySheetImport } from './entities/airline-duty-sheet-import.ent
 import { AirlineDutySheetRow } from './entities/airline-duty-sheet-row.entity.js';
 import { parseDutySheetPdf, DUTY_SHEET_PARSER_VERSION, type ParsedDutySheetRow, validateParsedRow } from './duty-sheet-pdf.parser.js';
 import { User } from '../users/entities/user.entity.js';
+import { resolveAirlineFlightBase } from './flight-base.js';
 
 const INTERNAL_ROLES = new Set(['super_admin', 'admin', 'ops', 'live_ops', 'agent', 'chat_support', 'viewer']);
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -143,11 +144,49 @@ export class AirlineDutySheetsService implements OnModuleInit, OnModuleDestroy {
           const parsed = await parseDutySheetPdf(buffer, job.original_file_name);
           const crewList = await this.crews.find({ where: { airlineId: job.airline_id }, select: { id: true, airlineCrewId: true, name: true } });
           const exactCrew = new Map(crewList.filter(crew => crew.airlineCrewId).map(crew => [crew.airlineCrewId!.trim(), crew]));
+          const flightRoutes = await this.dataSource.query(`
+            SELECT flight_number, origin_code, destination_code, base_code
+            FROM airline_flight_routes
+            WHERE organization_id = $1 AND airline_id = $2 AND is_active = true
+          `, [job.organization_id, job.airline_id]) as Array<{ flight_number: string; origin_code: string; destination_code: string; base_code: string }>;
+          const routeKey = (flightNumber: unknown, origin: unknown, destination: unknown) =>
+            [flightNumber, origin, destination].map(value => String(value ?? '').trim().toUpperCase()).join('|');
+          const baseBySequence = new Map<string, Set<string>>();
+          for (const source of parsed.rows.filter(row => row.rowType === 'flight-sector')) {
+            const data = source.normalizedData;
+            const catalog = flightRoutes.find(route => routeKey(route.flight_number, route.origin_code, route.destination_code)
+              === routeKey(data.flightNumber, data.origin, data.destination));
+            const resolved = resolveAirlineFlightBase(data.origin, data.destination, catalog?.base_code);
+            data.base = resolved.base;
+            data.baseSource = resolved.source;
+            if (source.sequenceNo && resolved.base) {
+              const bases = baseBySequence.get(source.sequenceNo) ?? new Set<string>();
+              bases.add(resolved.base);
+              baseBySequence.set(source.sequenceNo, bases);
+            }
+          }
+          for (const source of parsed.rows.filter(row => ['crew-assignment', 'standby', 'deadhead', 'deadhead-transport'].includes(row.rowType))) {
+            const data = source.normalizedData;
+            const bases = source.sequenceNo ? baseBySequence.get(source.sequenceNo) : undefined;
+            if (bases?.size === 1) {
+              data.base = [...bases][0];
+              data.baseSource = 'duty-sequence';
+            } else {
+              data.base = null;
+              data.baseSource = 'needs-review';
+              if (bases && bases.size > 1) data.baseIssue = 'This duty sequence covers more than one base';
+            }
+          }
           await this.dataSource.transaction(async manager => {
             const rowRepo = manager.getRepository(AirlineDutySheetRow);
             const rowEntities = parsed.rows.map((source, rowIndex) => {
               const normalizedData = { ...source.normalizedData };
               const issues = validateParsedRow(source);
+              if (typeof normalizedData.baseIssue === 'string') issues.push(normalizedData.baseIssue);
+              if (['crew-assignment', 'standby', 'deadhead', 'deadhead-transport'].includes(source.rowType)
+                && !['LHE', 'ISB', 'KHI'].includes(String(normalizedData.base ?? '').toUpperCase())) {
+                issues.push('Operating base needs confirmation; assign this row to LHE, ISB or KHI');
+              }
               if (normalizedData.duplicateSourceRow) issues.push('Possible duplicate flight sector; confirm before approval');
               if (['crew-assignment', 'standby', 'deadhead', 'deadhead-transport'].includes(source.rowType)) {
                 const crewId = typeof normalizedData.crewId === 'string' ? normalizedData.crewId.trim() : '';
@@ -219,12 +258,21 @@ export class AirlineDutySheetsService implements OnModuleInit, OnModuleDestroy {
       }
       next[key] = value.trim() || null;
     }
+    if (patch.base !== undefined) {
+      next.baseSource = 'operator';
+      if (['LHE', 'ISB', 'KHI'].includes(String(patch.base).toUpperCase())) delete next.baseIssue;
+    }
     if (typeof patch.sequenceNo === 'string') row.sequenceNo = patch.sequenceNo.trim() || null;
     // Reject anything that could smuggle private contact/location fields into the solver-facing draft.
     for (const key of Object.keys(next)) {
       if (/phone|gender|latitude|longitude|coordinate|address|home/i.test(key)) delete next[key];
     }
     if (row.rowType === 'flight-sector') {
+      const origin = String(next.origin ?? '').trim().toUpperCase();
+      const destination = String(next.destination ?? '').trim().toUpperCase();
+      if ((origin === 'LHE' || destination === 'LHE') && String(next.base ?? '').toUpperCase() !== 'LHE') {
+        throw new BadRequestException('A flight sector containing LHE must use the LHE base');
+      }
       const date = typeof next.operationalDate === 'string' ? next.operationalDate : '';
       const dateValue = new Date(`${date}T00:00:00.000Z`);
       const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(dateValue.getTime()) && dateValue.toISOString().slice(0, 10) === date;

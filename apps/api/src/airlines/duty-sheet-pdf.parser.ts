@@ -74,6 +74,7 @@ function issuesFor(row: ParsedDutySheetRow): string[] {
     if (!data.crewId) issues.push('Airline Crew ID needs review');
     if (!data.name) issues.push('Crew name needs review');
     if (data.sequenceNo == null && row.rowType === 'crew-assignment') issues.push('Duty sequence needs operator confirmation');
+    if (!['LHE', 'ISB', 'KHI'].includes(String(data.base ?? '').toUpperCase())) issues.push('Operating base needs confirmation (LHE, ISB or KHI)');
     return issues;
   }
   return ['This source row could not be classified; review it manually'];

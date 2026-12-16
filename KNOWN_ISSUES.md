@@ -878,3 +878,13 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 **Cause:** Duty Sheets loaded options from `GET /airlines`, which requires `airlines.clients.view`, even when the role only had `airlines.duty-sheets.view`. It then hid every airline without an organization link, but the Airline form did not expose the existing `organizationId` field, so operators could not create that link in the UI.
 
 **Rule:** Load the duty-sheet airline selector through a dedicated internal endpoint guarded by `airlines.duty-sheets.view`. Keep its result limited to airlines linked to an organization. Expose the client-organization association in Airline create/edit, and explain how to link an airline when no eligible option exists. Never make an unlinked or cross-organization airline eligible for duty-sheet imports.
+
+## KI-084 — Keep airline base grouping separate from optimization
+
+**Status:** Flights catalog and Duty Sheet base filters implemented locally; migration 070 not pushed
+
+**Area:** Airline duty sheet / city-based dispatch
+
+**Cause:** A flight sector alone cannot reliably identify its home base for every route. A sector between ISB and KHI is ambiguous, and an import review filter is not a route optimizer or saved dispatch plan.
+
+**Rule:** Resolve a sector touching LHE to LHE in either direction. Use an exact airline flight-route catalog assignment for otherwise ambiguous sectors; keep unresolved rows in Needs review. Do not claim a grouped import is an optimized plan. Persist and optimize each base independently only after the route optimizer and plan-version workflow exist, and flag multi-base crew duties before partitioning.
