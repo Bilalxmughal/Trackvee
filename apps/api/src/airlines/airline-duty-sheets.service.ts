@@ -145,36 +145,34 @@ export class AirlineDutySheetsService implements OnModuleInit, OnModuleDestroy {
           const crewList = await this.crews.find({ where: { airlineId: job.airline_id }, select: { id: true, airlineCrewId: true, name: true } });
           const exactCrew = new Map(crewList.filter(crew => crew.airlineCrewId).map(crew => [crew.airlineCrewId!.trim(), crew]));
           const flightRoutes = await this.dataSource.query(`
-            SELECT flight_number, origin_code, destination_code, base_code
+            SELECT flight_number, base_code
             FROM airline_flight_routes
             WHERE organization_id = $1 AND airline_id = $2 AND is_active = true
-          `, [job.organization_id, job.airline_id]) as Array<{ flight_number: string; origin_code: string; destination_code: string; base_code: string }>;
-          const routeKey = (flightNumber: unknown, origin: unknown, destination: unknown) =>
-            [flightNumber, origin, destination].map(value => String(value ?? '').trim().toUpperCase()).join('|');
+          `, [job.organization_id, job.airline_id]) as Array<{ flight_number: string; base_code: string }>;
+          const baseByFlightNumber = new Map(flightRoutes.map(route => [route.flight_number.trim().toUpperCase(), route.base_code]));
           const baseBySequence = new Map<string, Set<string>>();
           for (const source of parsed.rows.filter(row => row.rowType === 'flight-sector')) {
             const data = source.normalizedData;
-            const catalog = flightRoutes.find(route => routeKey(route.flight_number, route.origin_code, route.destination_code)
-              === routeKey(data.flightNumber, data.origin, data.destination));
-            const resolved = resolveAirlineFlightBase(data.origin, data.destination, catalog?.base_code);
+            const flightNumber = String(data.flightNumber ?? '').trim().toUpperCase();
+            const resolved = resolveAirlineFlightBase(baseByFlightNumber.get(flightNumber));
             data.base = resolved.base;
             data.baseSource = resolved.source;
-            if (source.sequenceNo && resolved.base) {
+            if (source.sequenceNo) {
               const bases = baseBySequence.get(source.sequenceNo) ?? new Set<string>();
-              bases.add(resolved.base);
+              bases.add(resolved.base ?? 'needs-review');
               baseBySequence.set(source.sequenceNo, bases);
             }
           }
           for (const source of parsed.rows.filter(row => ['crew-assignment', 'standby', 'deadhead', 'deadhead-transport'].includes(row.rowType))) {
             const data = source.normalizedData;
             const bases = source.sequenceNo ? baseBySequence.get(source.sequenceNo) : undefined;
-            if (bases?.size === 1) {
+            if (bases?.size === 1 && ['LHE', 'ISB', 'KHI'].includes([...bases][0])) {
               data.base = [...bases][0];
               data.baseSource = 'duty-sequence';
             } else {
               data.base = null;
               data.baseSource = 'needs-review';
-              if (bases && bases.size > 1) data.baseIssue = 'This duty sequence covers more than one base';
+              if (bases && (bases.size > 1 || bases.has('needs-review'))) data.baseIssue = 'This duty sequence has unmatched or mixed-base flight sectors';
             }
           }
           await this.dataSource.transaction(async manager => {
@@ -268,11 +266,6 @@ export class AirlineDutySheetsService implements OnModuleInit, OnModuleDestroy {
       if (/phone|gender|latitude|longitude|coordinate|address|home/i.test(key)) delete next[key];
     }
     if (row.rowType === 'flight-sector') {
-      const origin = String(next.origin ?? '').trim().toUpperCase();
-      const destination = String(next.destination ?? '').trim().toUpperCase();
-      if ((origin === 'LHE' || destination === 'LHE') && String(next.base ?? '').toUpperCase() !== 'LHE') {
-        throw new BadRequestException('A flight sector containing LHE must use the LHE base');
-      }
       const date = typeof next.operationalDate === 'string' ? next.operationalDate : '';
       const dateValue = new Date(`${date}T00:00:00.000Z`);
       const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(dateValue.getTime()) && dateValue.toISOString().slice(0, 10) === date;

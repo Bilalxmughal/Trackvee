@@ -23,6 +23,7 @@ const sectorFields = [
   ['flightNumber', 'Flight number'], ['aircraft', 'Aircraft'], ['base', 'Base'], ['origin', 'Origin'], ['destination', 'Destination'], ['etdUtcTime', 'ETD (UTC)'], ['etaUtcTime', 'ETA (UTC)'], ['etdLocal', 'ETD (local)'], ['etaLocal', 'ETA (local)'], ['operationalDate', 'Operational date'], ['sequenceNo', 'Duty sequence'],
 ];
 const crewFields = [['crewId', 'Airline Crew ID'], ['name', 'Crew name'], ['designation', 'Designation'], ['sequenceNo', 'Duty sequence'], ['base', 'Operating base']];
+const baseCities: Record<string, string> = { LHE: 'Lahore', ISB: 'Islamabad', KHI: 'Karachi' };
 
 export default function AirlineDutySheetsPage() {
   const { toast } = useToast();
@@ -193,11 +194,12 @@ export default function AirlineDutySheetsPage() {
         {allRows.length > 0 && <>
           <div style={{ margin: '12px 0', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-              <div><strong style={{ color: 'var(--text)', fontSize: 12 }}>Duty sheet by operating base</strong><div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 3 }}>LHE sectors are grouped at LHE, including both LHE–ISB and ISB–LHE. Unclear bases need review.</div></div>
+              <div><strong style={{ color: 'var(--text)', fontSize: 12 }}>Duty sheet by operating base</strong><div style={{ color: 'var(--muted)', fontSize: 11, marginTop: 3 }}>Each flight number uses its assigned base and city from Airlines → Flights. Unmatched flights need review.</div></div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {['All', 'LHE', 'ISB', 'KHI', 'Needs review'].map(base => {
                   const count = base === 'All' ? baseRows.length : base === 'Needs review' ? unresolvedBaseCount : baseCounts[base] ?? 0;
-                  return <button key={base} type="button" onClick={() => setBaseFilter(base)} style={{ border: `1px solid ${baseFilter === base ? '#dc2626' : 'var(--border)'}`, color: baseFilter === base ? '#dc2626' : 'var(--text)', background: baseFilter === base ? '#fff5f5' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>{base} <span style={{ color: 'var(--muted)' }}>{count}</span></button>;
+                  const label = baseCities[base] ? `${base} · ${baseCities[base]}` : base;
+                  return <button key={base} type="button" onClick={() => setBaseFilter(base)} style={{ border: `1px solid ${baseFilter === base ? '#dc2626' : 'var(--border)'}`, color: baseFilter === base ? '#dc2626' : 'var(--text)', background: baseFilter === base ? '#fff5f5' : 'transparent', borderRadius: 7, padding: '6px 9px', cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>{label} <span style={{ color: 'var(--muted)' }}>{count}</span></button>;
                 })}
               </div>
             </div>

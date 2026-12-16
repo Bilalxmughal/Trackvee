@@ -263,12 +263,12 @@ Protect Server view and execute separately through internal role permissions. St
 
 ---
 
-## DEC-019 — Classify airline flight sectors by an airline flight catalog
+## DEC-019 — Assign airline flight numbers to an operating base
 
 **Status:** Accepted
 
 **Decision:**
-Maintain airline flight routes by flight number, From airport, To airport and operating base. Match duty sheet sectors against the airline-scoped route record. A sector touching LHE always belongs to LHE, including both LHE–ISB and ISB–LHE directions. When no route record exists, infer a base only when the sector has one unambiguous known base endpoint; otherwise require operator review.
+Maintain an airline-scoped catalog with one record per flight number and its operating base. Derive the displayed city from the selected base (LHE/Lahore, ISB/Islamabad, KHI/Karachi). Match duty-sheet sectors by exact normalized flight number only; use the catalog base for the sector and its linked crew rows. Unmatched flight numbers require operator review.
 
 **Rule:**
-Keep airline-scoped routes and imported base snapshots tenant-safe. Do not infer an ISB/KHI base for a sector touching both bases without an explicit route catalog assignment. Group review and future optimization independently by operating base; do not describe grouped imports as optimized plans until the routing solver and plan persistence exist.
+Keep the catalog and imported base snapshots tenant-safe. Do not infer a base from From/To direction. Group review and future optimization independently by operating base; do not describe grouped imports as optimized plans until the routing solver and plan persistence exist.

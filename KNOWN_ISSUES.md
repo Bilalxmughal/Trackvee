@@ -885,6 +885,6 @@ Before fast-forwarding, the Oracle deployment workflow checks whether the legacy
 
 **Area:** Airline duty sheet / city-based dispatch
 
-**Cause:** A flight sector alone cannot reliably identify its home base for every route. A sector between ISB and KHI is ambiguous, and an import review filter is not a route optimizer or saved dispatch plan.
+**Cause:** A flight number needs an airline-specific operating base mapping; From/To direction does not reliably describe the fleet's assigned base. An import review filter is also not a route optimizer or saved dispatch plan.
 
-**Rule:** Resolve a sector touching LHE to LHE in either direction. Use an exact airline flight-route catalog assignment for otherwise ambiguous sectors; keep unresolved rows in Needs review. Do not claim a grouped import is an optimized plan. Persist and optimize each base independently only after the route optimizer and plan-version workflow exist, and flag multi-base crew duties before partitioning.
+**Rule:** Match each duty-sheet sector by exact normalized flight number to that airline's active Flights catalog; use its assigned base and derived city for the sector and sequence-linked crew rows. Never infer a base from From/To. Keep unmatched and conflicting sequences in Needs review. Do not claim a grouped import is an optimized plan. Persist and optimize each base independently only after the route optimizer and plan-version workflow exist, and flag multi-base crew duties before partitioning.
